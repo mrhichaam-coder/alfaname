@@ -1,0 +1,470 @@
+import {
+  GEO_CITIES,
+  GEO_JOBS,
+  NICHE_RELATED_WORDS,
+  TWO_WORD_POWER_WORDS,
+  type AppraisalMetrics,
+  type AppraisalTier,
+  type DomainAppraisal,
+} from './domainTypes.ts';
+
+export function normalizeAppraisalDomain(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/.*$/, '')
+    .replace(/\s+/g, '');
+}
+
+export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
+  const dotIdx = domain.indexOf('.');
+  const root = dotIdx >= 0 ? domain.slice(0, dotIdx) : domain;
+  const tld = dotIdx >= 0 ? domain.slice(dotIdx) : '';
+  const hasHyphen = root.includes('-');
+  const hasNumber = /\d/.test(root);
+
+  let pattern = 'Brandable Word / Compound';
+  if (hasHyphen && hasNumber) pattern = 'Hyphenated Alphanumeric';
+  else if (hasHyphen) pattern = 'Hyphenated Phrase';
+  else if (hasNumber) pattern = 'Alphanumeric Mix';
+  else if (root.length <= 4) pattern = `${root.length}-Char Short / Acronym`;
+  else if (root.length <= 6) pattern = 'Short Pronounceable';
+  else if (root.length >= 14) pattern = 'Multi-Word / Descriptive';
+
+  const tldLower = tld.toLowerCase();
+  let tldTier = 'Specialty / Niche TLD';
+  if (tldLower === '.com') tldTier = 'Tier 1 Global Standard (.com)';
+  else if (tldLower === '.ai' || tldLower === '.io') tldTier = 'Tier 1 Tech / Startup TLD';
+  else if (tldLower === '.co' || tldLower === '.net' || tldLower === '.org') {
+    tldTier = 'Tier 2 Established Extension';
+  } else if (tldLower === '.app' || tldLower === '.dev' || tldLower === '.shop') {
+    tldTier = 'Tier 2 Vertical Extension';
+  }
+
+  return {
+    root,
+    tld,
+    length: root.length,
+    hasHyphen,
+    hasNumber,
+    pattern,
+    tldTier,
+  };
+}
+
+function fnv1a32(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i++) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function hashFraction(input: string): number {
+  return fnv1a32(input) / 0xffffffff;
+}
+
+function clampScore(value: number): number {
+  return Math.min(99, Math.max(12, Math.round(value)));
+}
+
+function roundAftermarketUsd(rawUsd: number): number {
+  const clamped = Math.max(15, rawUsd);
+  if (clamped < 100) return Math.max(15, Math.round(clamped / 5) * 5);
+  if (clamped < 500) return Math.round(clamped / 10) * 10;
+  if (clamped < 2500) return Math.round(clamped / 50) * 50;
+  if (clamped < 10000) return Math.round(clamped / 100) * 100;
+  if (clamped < 50000) return Math.round(clamped / 500) * 500;
+  return Math.round(clamped / 1000) * 1000;
+}
+
+const CITY_SET: Set<string> = new Set(
+  Object.values(GEO_CITIES)
+    .flat()
+    .map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''))
+    .filter((w) => w.length >= 3)
+);
+
+const SERVICE_SET: Set<string> = new Set(
+  GEO_JOBS.flatMap((job) => {
+    const cleanFull = job.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const tokens = job
+      .toLowerCase()
+      .split(/\s+/)
+      .map((t) => t.replace(/[^a-z0-9]/g, ''))
+      .filter((t) => t.length >= 3);
+    return [cleanFull, ...tokens];
+  }).filter((w) => w.length >= 3)
+);
+
+const HIGH_VALUE_KEYWORDS: Set<string> = new Set([
+  ...TWO_WORD_POWER_WORDS.map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, '')),
+  ...Object.values(NICHE_RELATED_WORDS)
+    .flat()
+    .map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, '')),
+  'ai', 'pay', 'cash', 'bank', 'cloud', 'data', 'flow', 'mint', 'tech', 'shop',
+  'home', 'auto', 'law', 'med', 'care', 'hub', 'lab', 'labs', 'pro', 'app',
+  'dev', 'bot', 'sync', 'grid', 'core', 'base', 'link', 'zone', 'spot', 'name',
+  'mail', 'host', 'code', 'soft', 'ware', 'work', 'team', 'club', 'life', 'city',
+  'group', 'world', 'global', 'smart', 'fast', 'best', 'top', 'new', 'now',
+  'next', 'open', 'blue', 'green', 'gold', 'star', 'fire', 'bold', 'peak', 'edge',
+  'zen', 'nova', 'vera', 'lumen', 'aura', 'vibe', 'echo', 'pulse', 'stack', 'vault',
+  'ledger', 'yield', 'trust', 'scout', 'pilot', 'craft', 'forge', 'spark', 'atlas',
+  'drift', 'orbit', 'nexus', 'prism', 'shift', 'scale', 'boost', 'reach', 'prime',
+  'clear', 'pure', 'true', 'live', 'real', 'safe', 'sure', 'easy', 'fair', 'rich',
+  'wise', 'high', 'deal', 'deals', 'buy', 'sell', 'rent', 'loan', 'fund', 'tax',
+  'insure', 'health', 'fit', 'skin', 'food', 'cook', 'eat', 'trip', 'tour', 'book',
+  'read', 'news', 'blog', 'mart', 'store', 'cart', 'box', 'pack', 'ship', 'move',
+  'clean', 'fix', 'build', 'roof', 'paint', 'solar', 'water', 'air', 'heat',
+  'cool', 'lock', 'guard', 'pet', 'dog', 'cat', 'vet', 'car', 'tire', 'bike',
+  'boat', 'jet', 'fly', 'stay', 'room', 'bed', 'hotel', 'spa', 'gym', 'yoga',
+  'golf', 'game', 'play', 'bet', 'win', 'music', 'art', 'film', 'photo', 'video',
+  'print', 'sign', 'web', 'site', 'seo', 'ads', 'crm', 'erp', 'api', 'saas',
+  'alfa', 'alpha', 'beta', 'meta', 'fin', 'lex', 'ver', 'quant', 'algo',
+  'agent', 'studio', 'agency', 'market', 'trade', 'review', 'reviews', 'analytica',
+  'realty', 'symbol', 'compat', 'compatible', 'accept', 'save', 'mouse', 'cold',
+  'plumber', 'plumbing', 'lawyer', 'dentist', 'roofing', 'realtor', 'doctor',
+  'clinic', 'finance', 'crypto', 'wealth', 'invest', 'estate', 'energy',
+]);
+
+const TLD_CONFIG: Record<string, { multiplier: number; score: number; label: string }> = {
+  '.com': { multiplier: 1.0, score: 98, label: '.com global commercial standard' },
+  '.ai': { multiplier: 0.62, score: 86, label: '.ai high-demand tech extension' },
+  '.io': { multiplier: 0.44, score: 80, label: '.io startup and developer extension' },
+  '.co': { multiplier: 0.28, score: 72, label: '.co concise commercial alternative' },
+  '.net': { multiplier: 0.25, score: 70, label: '.net legacy network extension' },
+  '.org': { multiplier: 0.26, score: 71, label: '.org trusted institution extension' },
+  '.app': { multiplier: 0.22, score: 67, label: '.app product-focused extension' },
+  '.dev': { multiplier: 0.22, score: 66, label: '.dev engineering extension' },
+  '.shop': { multiplier: 0.17, score: 60, label: '.shop retail vertical extension' },
+  '.xyz': { multiplier: 0.13, score: 52, label: '.xyz modern budget extension' },
+  '.si': { multiplier: 0.15, score: 55, label: '.si regional ccTLD' },
+};
+
+interface RootAnalysis {
+  pronounceability: number; // 0..1
+  isGeoService: boolean;
+  isExactKeyword: boolean;
+  matchedParts: string[];
+  hasDoubleHyphen: boolean;
+  digitCount: number;
+  letterRoot: string;
+}
+
+function measurePronounceability(letters: string): number {
+  if (!letters) return 0.2;
+  const vowels = (letters.match(/[aeiouy]/g) || []).length;
+  const vowelRatio = vowels / letters.length;
+
+  let score = 0.55;
+  if (vowelRatio >= 0.28 && vowelRatio <= 0.52) score += 0.28;
+  else if (vowelRatio >= 0.18 && vowelRatio <= 0.62) score += 0.12;
+  else if (vowels === 0) score -= 0.4;
+  else score -= 0.18;
+
+  // Heavy consonant clusters hurt radio-test clarity
+  if (/[bcdfghjklmnpqrstvwxz]{4,}/.test(letters)) score -= 0.28;
+  else if (/[bcdfghjklmnpqrstvwxz]{3}/.test(letters)) score -= 0.1;
+
+  // Awkward letters reduce mainstream brandability slightly
+  const hardLetters = (letters.match(/[qxz]/g) || []).length;
+  score -= hardLetters * 0.05;
+
+  // CVCV-like smooth alternation bonus for short coined words
+  if (letters.length >= 4 && letters.length <= 8) {
+    let alternations = 0;
+    const isVowel = (ch: string) => 'aeiouy'.includes(ch);
+    for (let i = 1; i < letters.length; i++) {
+      if (isVowel(letters[i]) !== isVowel(letters[i - 1])) alternations++;
+    }
+    const altRatio = alternations / (letters.length - 1);
+    if (altRatio >= 0.72) score += 0.18;
+  }
+
+  return Math.min(0.98, Math.max(0.12, score));
+}
+
+function analyzeRoot(root: string): RootAnalysis {
+  const clean = root.toLowerCase();
+  const letterRoot = clean.replace(/[^a-z]/g, '');
+  const digitCount = (clean.match(/\d/g) || []).length;
+  const hasDoubleHyphen = clean.includes('--');
+
+  const isKnownWord = (w: string) =>
+    HIGH_VALUE_KEYWORDS.has(w) || CITY_SET.has(w) || SERVICE_SET.has(w);
+
+  const isExactKeyword = isKnownWord(letterRoot);
+  let matchedParts: string[] = isExactKeyword ? [letterRoot] : [];
+  let isGeoService = false;
+
+  if (!isExactKeyword && letterRoot.length >= 5) {
+    // Look for clean two-word split
+    let bestSplit: [string, string] | null = null;
+    for (let i = 2; i <= letterRoot.length - 2; i++) {
+      const left = letterRoot.slice(0, i);
+      const right = letterRoot.slice(i);
+      const leftKnown = isKnownWord(left);
+      const rightKnown = isKnownWord(right);
+
+      if (leftKnown && rightKnown) {
+        bestSplit = [left, right];
+        if ((CITY_SET.has(left) && SERVICE_SET.has(right)) || (SERVICE_SET.has(left) && CITY_SET.has(right))) {
+          isGeoService = true;
+          break;
+        }
+      } else if (!bestSplit && (leftKnown || rightKnown) && left.length >= 3 && right.length >= 3) {
+        bestSplit = [left, right];
+      }
+    }
+
+    if (bestSplit) {
+      matchedParts = bestSplit;
+    }
+  }
+
+  const pronounceability = measurePronounceability(letterRoot);
+
+  return {
+    pronounceability,
+    isGeoService,
+    isExactKeyword,
+    matchedParts,
+    hasDoubleHyphen,
+    digitCount,
+    letterRoot,
+  };
+}
+
+function resolveTier(midUsd: number): AppraisalTier {
+  if (midUsd >= 25000) return 'Ultra-Premium';
+  if (midUsd >= 5000) return 'Premium Asset';
+  if (midUsd >= 1500) return 'Commercial Strong';
+  if (midUsd >= 350) return 'Brandable Mid';
+  return 'Hand-Reg / Starter';
+}
+
+export function computeDeterministicAppraisal(normalizedDomain: string): {
+  appraisal: DomainAppraisal;
+  metrics: AppraisalMetrics;
+} {
+  const cleanDomain = normalizeAppraisalDomain(normalizedDomain);
+  const metrics = computeAppraisalMetrics(cleanDomain);
+  const analysis = analyzeRoot(metrics.root);
+  const tldLower = metrics.tld.toLowerCase();
+  const tldInfo = TLD_CONFIG[tldLower] ?? {
+    multiplier: 0.14,
+    score: 50,
+    label: `${metrics.tld || 'specialty'} niche extension`,
+  };
+
+  const len = metrics.length;
+  const twoRecognizedWords =
+    analysis.matchedParts.length === 2 &&
+    (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[0]) ||
+      CITY_SET.has(analysis.matchedParts[0]) ||
+      SERVICE_SET.has(analysis.matchedParts[0])) &&
+    (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[1]) ||
+      CITY_SET.has(analysis.matchedParts[1]) ||
+      SERVICE_SET.has(analysis.matchedParts[1]));
+
+  // Base .com equivalent valuation before extension & penalties
+  let baseComValue = 180;
+
+  if (len <= 2 && !metrics.hasHyphen && !metrics.hasNumber) {
+    baseComValue = 165000;
+  } else if (len === 3 && !metrics.hasHyphen && !metrics.hasNumber) {
+    baseComValue = analysis.isExactKeyword ? 85000 : analysis.pronounceability >= 0.65 ? 36000 : 19500;
+  } else if (len === 4 && !metrics.hasHyphen && !metrics.hasNumber) {
+    if (analysis.isExactKeyword) {
+      baseComValue = 28000;
+    } else if (analysis.pronounceability >= 0.72) {
+      baseComValue = 6200;
+    } else if (analysis.pronounceability >= 0.5) {
+      baseComValue = 2600;
+    } else {
+      baseComValue = 1250;
+    }
+  } else if (len <= 6 && !metrics.hasHyphen && !metrics.hasNumber) {
+    if (analysis.isExactKeyword) {
+      baseComValue = 16500;
+    } else if (twoRecognizedWords) {
+      baseComValue = 4800;
+    } else if (analysis.pronounceability >= 0.72) {
+      baseComValue = 2400;
+    } else if (analysis.pronounceability >= 0.52) {
+      baseComValue = 1150;
+    } else {
+      baseComValue = 420;
+    }
+  } else if (len <= 10 && !metrics.hasHyphen && !metrics.hasNumber) {
+    if (analysis.isExactKeyword) {
+      baseComValue = 8200;
+    } else if (analysis.isGeoService) {
+      baseComValue = 3900;
+    } else if (twoRecognizedWords) {
+      baseComValue = 3200;
+    } else if (analysis.matchedParts.length === 2 && analysis.pronounceability >= 0.6) {
+      baseComValue = 1450;
+    } else if (analysis.pronounceability >= 0.72) {
+      baseComValue = 1200;
+    } else if (analysis.pronounceability >= 0.5) {
+      baseComValue = 480;
+    } else {
+      baseComValue = 140;
+    }
+  } else if (len <= 15) {
+    if (analysis.isGeoService) {
+      baseComValue = 2900;
+    } else if (twoRecognizedWords) {
+      baseComValue = 1950;
+    } else if (analysis.isExactKeyword) {
+      baseComValue = 2400;
+    } else if (analysis.matchedParts.length === 2) {
+      baseComValue = 750;
+    } else {
+      baseComValue = analysis.pronounceability >= 0.65 ? 240 : 95;
+    }
+  } else {
+    if (analysis.isGeoService) {
+      baseComValue = 1250;
+    } else if (twoRecognizedWords) {
+      baseComValue = 680;
+    } else {
+      baseComValue = Math.max(40, 180 - (len - 15) * 14);
+    }
+  }
+
+  // Penalties for hyphens & numbers
+  let structureMultiplier = 1.0;
+  if (metrics.hasHyphen) structureMultiplier *= analysis.hasDoubleHyphen ? 0.14 : 0.24;
+  if (metrics.hasNumber) structureMultiplier *= analysis.digitCount > 2 ? 0.22 : 0.38;
+
+  // Deterministic tie-breaker within +/- 12% so similar domains stay differentiated yet fixed forever
+  const deterministicJitter = 0.88 + hashFraction(`alfa-val:${cleanDomain}`) * 0.24;
+
+  const rawMid = baseComValue * tldInfo.multiplier * structureMultiplier * deterministicJitter;
+  const estimatedValueMid = roundAftermarketUsd(rawMid);
+  const estimatedValueLow = Math.min(
+    estimatedValueMid,
+    Math.max(10, roundAftermarketUsd(estimatedValueMid * 0.56))
+  );
+  const estimatedValueHigh = Math.max(
+    estimatedValueMid,
+    roundAftermarketUsd(estimatedValueMid * 1.82)
+  );
+  const tier = resolveTier(estimatedValueMid);
+
+  // Deterministic component scores (1-99)
+  const lengthScore =
+    len <= 4 ? 95 : len <= 6 ? 88 : len <= 9 ? 80 : len <= 12 ? 70 : len <= 15 ? 58 : 42;
+  const radioTestScore = clampScore(
+    analysis.pronounceability * 72 +
+      (metrics.hasHyphen ? -24 : 16) +
+      (metrics.hasNumber ? -18 : 10) +
+      (len <= 10 ? 6 : -6)
+  );
+  const tldPowerScore = tldInfo.score;
+  const brandScore = clampScore(
+    lengthScore * 0.34 +
+      radioTestScore * 0.36 +
+      tldPowerScore * 0.2 +
+      (analysis.isExactKeyword || twoRecognizedWords ? 14 : 4) -
+      (metrics.hasHyphen ? 18 : 0) -
+      (metrics.hasNumber ? 14 : 0)
+  );
+  const seoCommercialScore = clampScore(
+    (analysis.isGeoService ? 88 : analysis.isExactKeyword ? 84 : twoRecognizedWords ? 78 : analysis.matchedParts.length === 2 ? 64 : 44) *
+      0.7 +
+      tldPowerScore * 0.3 -
+      (metrics.hasHyphen ? 10 : 0)
+  );
+  const liquidityScore = clampScore(
+    tldPowerScore * 0.42 +
+      lengthScore * 0.32 +
+      (analysis.isExactKeyword || analysis.isGeoService || twoRecognizedWords ? 24 : analysis.pronounceability * 18) -
+      (metrics.hasHyphen ? 22 : 0) -
+      (metrics.hasNumber ? 16 : 0)
+  );
+  const overallScore = clampScore(
+    brandScore * 0.35 + seoCommercialScore * 0.3 + liquidityScore * 0.2 + tldPowerScore * 0.15
+  );
+
+  // Deterministic concise 1-sentence valuationSummary aligned to the exact price & tier
+  let valuationSummary = '';
+  if (analysis.isGeoService) {
+    valuationSummary = `Exact-match local service ${metrics.tld} combining "${analysis.matchedParts.join(' + ')}" with strong buyer-intent SEO and direct lead-generation demand.`;
+  } else if (len <= 4 && !metrics.hasHyphen && !metrics.hasNumber) {
+    valuationSummary = `Scarce ${len}-character ${tldInfo.label} prized by founders and domain investors for instant recall and compact branding.`;
+  } else if (twoRecognizedWords) {
+    valuationSummary = `Clean two-word compound ("${analysis.matchedParts[0]}" + "${analysis.matchedParts[1]}") on ${tldInfo.label} with clear commercial positioning.`;
+  } else if (analysis.isExactKeyword) {
+    valuationSummary = `Direct category keyword on ${tldInfo.label} offering immediate authority, type-in trust, and strong B2B buyer appeal.`;
+  } else if (metrics.hasHyphen || metrics.hasNumber) {
+    valuationSummary = `Structurally discounted ${len}-character ${metrics.tld} domain where ${metrics.hasHyphen ? 'hyphens' : 'digits'} limit mainstream end-user liquidity.`;
+  } else if (analysis.pronounceability >= 0.65 && len <= 9) {
+    valuationSummary = `Pronounceable ${len}-character ${tldInfo.label} brandable suited for a modern startup seeking a memorable, clean identity.`;
+  } else {
+    valuationSummary = `${len}-character ${tldInfo.label} name positioned in the ${tier} tier based on extension authority, readability, and commercial appeal.`;
+  }
+
+  const buyerPersonas = analysis.isGeoService
+    ? ['Local service operators seeking exact-match lead flow', 'Regional marketing agencies', 'Multi-location home/pro service franchises']
+    : ['Venture-backed startups & SaaS teams', 'Digital brand studios & product launches', 'Domain portfolio investors'];
+
+  const valueDrivers = [
+    tldInfo.label,
+    len <= 10 ? `Compact ${len}-character root length` : `Descriptive ${len}-character keyword footprint`,
+    radioTestScore >= 75 ? 'High spoken clarity (passes the radio test)' : 'Distinct niche positioning',
+  ];
+
+  const valueRisks = [
+    metrics.hasHyphen || metrics.hasNumber
+      ? 'Hyphens or digits reduce type-in traffic and resale demand'
+      : tldLower === '.com'
+        ? 'End-user sale timeline depends on finding the right motivated buyer'
+        : `Non-.com extension (${metrics.tld}) trades at a discount relative to .com`,
+  ];
+
+  const monetizationAngles = analysis.isGeoService
+    ? ['Local lead-generation site & call tracking', 'Direct outbound sale to top regional businesses']
+    : ['Primary flagship company brand', 'Outbound acquisition to funded category startups'];
+
+  const comparablePatterns = [
+    {
+      archetype: `${metrics.pattern} (${metrics.tld})`,
+      priceBand: `$${estimatedValueLow.toLocaleString('en-US')} – $${estimatedValueHigh.toLocaleString('en-US')}`,
+      note: `Reflects typical aftermarket appetite for ${len}-character ${metrics.tld} assets of similar clarity.`,
+    },
+    {
+      archetype: analysis.isGeoService ? 'City + Service Lead-Gen Asset' : 'Brandable Startup Domain',
+      priceBand: `$${Math.max(250, roundAftermarketUsd(estimatedValueMid * 0.6)).toLocaleString('en-US')} – $${roundAftermarketUsd(estimatedValueMid * 1.6).toLocaleString('en-US')}`,
+      note: 'Comparable end-user pricing tier for clean, commercial naming.',
+    },
+  ];
+
+  return {
+    metrics,
+    appraisal: {
+      domain: cleanDomain,
+      estimatedValueLow,
+      estimatedValueMid,
+      estimatedValueHigh,
+      tier,
+      overallScore,
+      brandScore,
+      seoCommercialScore,
+      liquidityScore,
+      tldPowerScore,
+      radioTestScore,
+      valuationSummary,
+      buyerPersonas,
+      valueDrivers,
+      valueRisks,
+      monetizationAngles,
+      comparablePatterns,
+    },
+  };
+}

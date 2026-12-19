@@ -7,6 +7,7 @@ import {
   List,
   RotateCcw,
   Search,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { SortOption } from '../../shared/domainTypes.ts';
 
@@ -37,6 +38,7 @@ interface ResultsToolbarProps {
   onExportCsv: () => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
+  onOpenMobileFilters?: () => void;
 }
 
 export function ResultsToolbar({
@@ -64,6 +66,7 @@ export function ResultsToolbar({
   onExportCsv,
   onResetFilters,
   hasActiveFilters,
+  onOpenMobileFilters,
 }: ResultsToolbarProps) {
   const [copiedAll, setCopiedAll] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,11 +100,22 @@ export function ResultsToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {onOpenMobileFilters && (
+            <button
+              type="button"
+              onClick={onOpenMobileFilters}
+              className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#E3FF00] px-3 text-xs font-bold text-black transition-colors hover:bg-[#d2ec00] lg:hidden"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Edit Controls</span>
+            </button>
+          )}
+
           {hasActiveFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-200/70 hover:text-black sm:h-8 dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Reset</span>
@@ -113,7 +127,7 @@ export function ResultsToolbar({
             type="button"
             onClick={() => onAvailableOnlyFilterChange(!availableOnlyFilter)}
             aria-pressed={availableOnlyFilter}
-            className={`inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-10 items-center whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition-colors sm:h-9 ${
               availableOnlyFilter
                 ? 'border-black bg-black text-[#E3FF00] dark:border-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
                 : 'border-neutral-300 bg-white text-neutral-700 hover:border-black dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-neutral-300 dark:hover:border-[#E3FF00]'
@@ -126,14 +140,14 @@ export function ResultsToolbar({
           <div
             role="group"
             aria-label="Results view mode"
-            className="inline-flex h-9 items-center rounded-lg border border-neutral-300 bg-white p-0.5 dark:border-[#2E2E2E] dark:bg-[#0D0D0D]"
+            className="inline-flex h-10 items-center rounded-lg border border-neutral-300 bg-white p-0.5 sm:h-9 dark:border-[#2E2E2E] dark:bg-[#0D0D0D]"
           >
             <button
               type="button"
               onClick={() => onViewModeChange('grid')}
               aria-pressed={viewMode === 'grid'}
               title="Card grid view"
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors sm:h-7 sm:w-7 ${
                 viewMode === 'grid'
                   ? 'bg-[#E3FF00] text-black'
                   : 'text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
@@ -146,7 +160,7 @@ export function ResultsToolbar({
               onClick={() => onViewModeChange('table')}
               aria-pressed={viewMode === 'table'}
               title="Compact table view"
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors sm:h-7 sm:w-7 ${
                 viewMode === 'table'
                   ? 'bg-[#E3FF00] text-black'
                   : 'text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
@@ -160,7 +174,7 @@ export function ResultsToolbar({
             type="button"
             disabled={filteredCount === 0}
             onClick={() => void handleCopyAllClick()}
-            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 sm:h-9 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
           >
             {copiedAll ? (
               <>
@@ -179,7 +193,7 @@ export function ResultsToolbar({
             type="button"
             disabled={filteredCount === 0}
             onClick={onExportCsv}
-            className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 sm:h-9 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export CSV</span>
@@ -192,7 +206,7 @@ export function ResultsToolbar({
             id="nf-sort"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
-            className="h-9 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
+            className="h-10 rounded-lg border border-neutral-300 bg-white px-3 text-base font-medium text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
           >
             <option value="brandability">Sort: Brandability</option>
             <option value="shortest">Sort: Shortest</option>
@@ -210,7 +224,7 @@ export function ResultsToolbar({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Filter current results..."
             aria-label="Filter results by keyword"
-            className="h-9 w-full rounded-lg border border-neutral-300 bg-white pl-8 pr-3 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
+            className="h-10 w-full rounded-lg border border-neutral-300 bg-white pl-8 pr-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
           />
         </div>
 
@@ -218,7 +232,7 @@ export function ResultsToolbar({
           value={tldFilter}
           onChange={(e) => onTldFilterChange(e.target.value)}
           aria-label="Filter by TLD"
-          className="h-9 rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
+          className="h-10 rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
         >
           <option value="all">All TLDs</option>
           {availableTlds.map((tld) => (
@@ -232,7 +246,7 @@ export function ResultsToolbar({
           value={styleFilter}
           onChange={(e) => onStyleFilterChange(e.target.value)}
           aria-label="Filter by naming style"
-          className="h-9 rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
+          className="h-10 rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:focus:border-[#E3FF00]"
         >
           <option value="all">All Naming Styles</option>
           {availableStyles.map((style) => (

@@ -80,7 +80,7 @@ export function DomainCard({
 
   return (
     <article
-      className={`group relative flex min-h-[272px] flex-col justify-between rounded-xl border bg-white p-5 transition-colors duration-150 dark:bg-[#0D0D0D] ${
+      className={`group relative flex min-h-[240px] flex-col justify-between rounded-xl border bg-white p-4 transition-colors duration-150 sm:min-h-[272px] sm:p-5 dark:bg-[#0D0D0D] ${
         isVariation
           ? 'border-black/50 hover:border-black dark:border-[#E3FF00]/50 dark:hover:border-[#E3FF00]'
           : 'border-neutral-200 hover:border-black dark:border-[#262626] dark:hover:border-[#E3FF00]/60'
@@ -109,7 +109,7 @@ export function DomainCard({
               onClick={handleCopy}
               aria-label={copied ? `Copied ${idea.domain}` : `Copy ${idea.domain}`}
               title={copied ? 'Copied!' : 'Copy domain'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-black focus-visible:outline-2 focus-visible:outline-black dark:text-neutral-500 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00] dark:focus-visible:outline-[#E3FF00]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-black focus-visible:outline-2 focus-visible:outline-black sm:h-8 sm:w-8 dark:text-neutral-500 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00] dark:focus-visible:outline-[#E3FF00]"
             >
               {copied ? (
                 <Check className="h-4 w-4 text-black dark:text-[#E3FF00]" />
@@ -128,7 +128,7 @@ export function DomainCard({
               }
               aria-pressed={isShortlisted}
               title={isShortlisted ? 'Saved to shortlist' : 'Save to shortlist'}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-black dark:focus-visible:outline-[#E3FF00] ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-black sm:h-8 sm:w-8 dark:focus-visible:outline-[#E3FF00] ${
                 isShortlisted
                   ? 'bg-[#E3FF00] text-black hover:bg-[#d2ec00]'
                   : 'text-neutral-400 hover:bg-neutral-100 hover:text-black dark:text-neutral-500 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]'
@@ -225,7 +225,7 @@ export function DomainCard({
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             aria-label={`Register or verify ${idea.domain}`}
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border border-neutral-300 bg-neutral-50 px-2.5 text-xs font-medium text-black transition-colors hover:border-black hover:bg-[#E3FF00] focus-visible:outline-2 focus-visible:outline-black dark:border-[#333333] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black dark:focus-visible:outline-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md border border-neutral-300 bg-neutral-50 px-3 text-xs font-medium text-black transition-colors hover:border-black hover:bg-[#E3FF00] focus-visible:outline-2 focus-visible:outline-black sm:h-8 sm:px-2.5 dark:border-[#333333] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black dark:focus-visible:outline-[#E3FF00]"
           >
             <span>
               {idea.availabilityStatus === 'Available' ||
@@ -294,7 +294,7 @@ export function DomainCard({
           onClick={() => onGenerateVariations(idea)}
           disabled={isGeneratingVariations}
           aria-label={`Generate variations similar to ${idea.domain}`}
-          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold text-black transition-colors hover:bg-[#E3FF00] focus-visible:outline-2 focus-visible:outline-black disabled:opacity-60 dark:text-[#E3FF00] dark:hover:bg-[#E3FF00]/15 dark:focus-visible:outline-[#E3FF00]"
+          className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold text-black transition-colors hover:bg-[#E3FF00] focus-visible:outline-2 focus-visible:outline-black disabled:opacity-60 sm:h-8 sm:px-2.5 dark:text-[#E3FF00] dark:hover:bg-[#E3FF00]/15 dark:focus-visible:outline-[#E3FF00]"
         >
           {isGeneratingVariations ? (
             <>

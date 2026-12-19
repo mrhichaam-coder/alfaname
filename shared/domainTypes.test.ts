@@ -7,6 +7,7 @@ import {
   type DeepAnalysis,
   type DomainIdea,
 } from './domainTypes';
+import { computeDeterministicAppraisal } from './domainAppraisal';
 
 const makeIdea = (overrides: Partial<DomainIdea> = {}): DomainIdea => ({
   domain: 'mintflow.com',
@@ -238,5 +239,29 @@ describe('safeParseShortlist', () => {
       items: [],
       droppedCount: 0,
     });
+  });
+});
+
+describe('computeDeterministicAppraisal', () => {
+  it('returns byte-for-byte identical appraisal values, scores, tier, and summary across repeated calls and formatting variants', () => {
+    const first = computeDeterministicAppraisal('mintflow.com');
+    const second = computeDeterministicAppraisal('mintflow.com');
+    const uppercaseWithProto = computeDeterministicAppraisal('HTTPS://WWW.MintFlow.COM/pricing');
+
+    expect(second).toEqual(first);
+    expect(uppercaseWithProto).toEqual(first);
+  });
+
+  it('orders domain quality tiers realistically (.com compound > hyphenated budget .xyz)', () => {
+    const premiumCom = computeDeterministicAppraisal('mintflow.com').appraisal;
+    const geoCom = computeDeterministicAppraisal('austinplumber.com').appraisal;
+    const shortCom = computeDeterministicAppraisal('rvsz.com').appraisal;
+    const weakXyz = computeDeterministicAppraisal('cheap-123-store-online.xyz').appraisal;
+
+    expect(premiumCom.estimatedValueMid).toBeGreaterThan(weakXyz.estimatedValueMid);
+    expect(geoCom.estimatedValueMid).toBeGreaterThan(weakXyz.estimatedValueMid);
+    expect(shortCom.estimatedValueMid).toBeGreaterThan(weakXyz.estimatedValueMid);
+    expect(premiumCom.estimatedValueLow).toBeLessThanOrEqual(premiumCom.estimatedValueMid);
+    expect(premiumCom.estimatedValueMid).toBeLessThanOrEqual(premiumCom.estimatedValueHigh);
   });
 });

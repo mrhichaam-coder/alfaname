@@ -48,7 +48,7 @@ export function HomeHeroPage({
 
   return (
     <section
-      className="relative flex min-h-[calc(100vh-60px)] w-full flex-col items-center justify-center overflow-hidden bg-black px-4 py-16 text-white sm:px-6 lg:px-8"
+      className="relative flex min-h-[calc(100svh-144px)] w-full flex-col items-center justify-center overflow-hidden bg-black px-4 py-10 text-white sm:min-h-[calc(100vh-100px)] sm:px-6 sm:py-16 lg:px-8"
       aria-label="Alfa Name Home"
     >
       {/* Atmospheric black-to-lime radial aura matching Alfa Name brand palette */}
@@ -88,14 +88,14 @@ export function HomeHeroPage({
         <div
           role="tablist"
           aria-label="Search action"
-          className="mt-8 inline-flex items-center rounded-full border border-white/15 bg-white/8 p-1 backdrop-blur-md"
+          className="mt-6 inline-flex items-center rounded-full border border-white/15 bg-white/8 p-1 backdrop-blur-md sm:mt-8"
         >
           <button
             type="button"
             role="tab"
             aria-selected={heroMode === 'generate'}
             onClick={() => setHeroMode('generate')}
-            className={`h-8 rounded-full px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 rounded-full px-4 text-xs font-semibold transition-colors sm:h-8 ${
               heroMode === 'generate'
                 ? 'bg-[#E3FF00] text-black shadow-sm'
                 : 'text-white/80 hover:text-white'
@@ -108,7 +108,7 @@ export function HomeHeroPage({
             role="tab"
             aria-selected={heroMode === 'check'}
             onClick={() => setHeroMode('check')}
-            className={`h-8 rounded-full px-4 text-xs font-semibold transition-colors ${
+            className={`h-9 rounded-full px-4 text-xs font-semibold transition-colors sm:h-8 ${
               heroMode === 'check'
                 ? 'bg-[#E3FF00] text-black shadow-sm'
                 : 'text-white/80 hover:text-white'
@@ -121,7 +121,7 @@ export function HomeHeroPage({
         {/* Main Search Pill */}
         <form
           onSubmit={handleSubmit}
-          className="mt-5 flex w-full max-w-[680px] items-center gap-2 rounded-full border border-white/20 bg-[#0E0E0E]/90 p-1.5 pl-4 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl transition-colors focus-within:border-[#E3FF00]/65 sm:pl-5"
+          className="mt-4 flex w-full max-w-[680px] items-center gap-1.5 rounded-full border border-white/20 bg-[#0E0E0E]/90 p-1.5 pl-3.5 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl transition-colors focus-within:border-[#E3FF00]/65 sm:mt-5 sm:gap-2 sm:pl-5"
         >
           <Search className="h-4 w-4 shrink-0 text-white/55" />
           <input
@@ -130,15 +130,15 @@ export function HomeHeroPage({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               heroMode === 'generate'
-                ? 'Search or describe your business idea...'
-                : 'Search for a domain name (e.g. mintflow.com)...'
+                ? 'Describe your business idea...'
+                : 'Enter domain (e.g. mintflow.com)...'
             }
             aria-label={
               heroMode === 'generate'
                 ? 'Describe your business idea to generate domain names'
                 : 'Enter a domain name to check availability'
             }
-            className="h-11 min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/45 focus:outline-none"
+            className="h-11 min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/45 focus:outline-none sm:text-sm"
           />
 
           <button
@@ -152,18 +152,18 @@ export function HomeHeroPage({
 
           <button
             type="submit"
-            className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#E3FF00] px-6 text-xs font-bold text-black shadow-sm transition-colors hover:bg-[#d2ec00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E3FF00]"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[#E3FF00] px-4 text-xs font-bold text-black shadow-sm transition-colors hover:bg-[#d2ec00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E3FF00] sm:px-6"
           >
             Search
           </button>
         </form>
 
         {/* Dedicated Generator Quick Pills */}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate('description')}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#101010]/85 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#101010]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00] sm:h-9 sm:gap-2 sm:px-4"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#E3FF00]" />
             <span>Description</span>
@@ -172,7 +172,7 @@ export function HomeHeroPage({
           <button
             type="button"
             onClick={() => onNavigate('two-words')}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#E3FF00] px-4 text-xs font-bold text-black shadow-sm transition-colors hover:bg-[#d2ec00]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#E3FF00] px-3.5 text-xs font-bold text-black shadow-sm transition-colors hover:bg-[#d2ec00] sm:h-9 sm:gap-2 sm:px-4"
           >
             <Layers className="h-3.5 w-3.5" />
             <span>Two Words</span>
@@ -181,7 +181,7 @@ export function HomeHeroPage({
           <button
             type="button"
             onClick={() => onNavigate('geo')}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#101010]/85 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#101010]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00] sm:h-9 sm:gap-2 sm:px-4"
           >
             <MapPin className="h-3.5 w-3.5 text-[#E3FF00]" />
             <span>Geo Domains</span>
@@ -189,8 +189,17 @@ export function HomeHeroPage({
 
           <button
             type="button"
+            onClick={onOpenBulkMode}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#101010]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00] sm:hidden"
+          >
+            <Globe className="h-3.5 w-3.5 text-[#E3FF00]" />
+            <span>Bulk Check</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => onNavigate('appraisal')}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#101010]/85 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#101010]/85 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00] sm:h-9 sm:gap-2 sm:px-4"
           >
             <BadgeDollarSign className="h-3.5 w-3.5 text-[#E3FF00]" />
             <span>Appraisal</span>

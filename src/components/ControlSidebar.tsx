@@ -323,7 +323,7 @@ export function ControlSidebar({
       }`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3.5 dark:border-[#262626]">
+      <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5 sm:px-5 dark:border-[#262626]">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-black dark:text-[#E3FF00]" />
           <h2 className="font-[family-name:var(--font-display)] text-sm font-bold tracking-tight text-black dark:text-white">
@@ -357,7 +357,7 @@ export function ControlSidebar({
             <button
               type="button"
               onClick={onReset}
-              className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-neutral-500 hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-white"
+              className="inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-black sm:h-8 sm:px-2 sm:text-[11px] dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-white"
               title="Reset filters"
             >
               <RotateCcw className="h-3 w-3" />
@@ -368,7 +368,7 @@ export function ControlSidebar({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
               aria-label="Close generator controls"
             >
               <X className="h-4 w-4" />
@@ -378,7 +378,7 @@ export function ControlSidebar({
       </div>
 
       {/* Scrollable Body */}
-      <div className="nf-scroll flex-1 space-y-5 overflow-y-auto px-5 py-5">
+      <div className="nf-scroll flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
         {!lockedMode && (
           <>
             {/* Quick Recipes (NameStation-style presets) */}
@@ -445,7 +445,7 @@ export function ControlSidebar({
               onChange={(e) => setGeoFilter(e.target.value)}
               placeholder="Filter cities or services..."
               aria-label="Filter cities or services"
-              className="h-8 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+              className="h-10 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
             />
 
             {/* 1. Cities */}
@@ -493,7 +493,7 @@ export function ControlSidebar({
                         type="button"
                         onClick={() => setActiveCountry(country)}
                         title={country === 'All' ? 'All countries' : country}
-                        className={`h-7 rounded text-[11px] font-semibold transition-colors ${
+                        className={`h-9 rounded text-[11px] font-semibold transition-colors sm:h-7 ${
                           active
                             ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
                             : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
@@ -539,7 +539,7 @@ export function ControlSidebar({
                 }
                 placeholder="Or add a custom city (e.g., Brooklyn)"
                 maxLength={40}
-                className="mt-2.5 h-8 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:px-2.5 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
               />
             </div>
 
@@ -565,7 +565,7 @@ export function ControlSidebar({
                 </div>
               </div>
 
-              <div className="mb-2.5 grid grid-cols-4 gap-1 rounded-md bg-neutral-200/70 p-0.5 dark:bg-black">
+              <div className="mb-2.5 grid grid-cols-3 gap-1 rounded-md bg-neutral-200/70 p-0.5 sm:grid-cols-4 dark:bg-black">
                 {(['Home Services & Trades', ...GEO_JOB_CATEGORIES.slice(1), 'All'] as const).map(
                   (category) => {
                     const active = activeJobCategory === category;
@@ -589,7 +589,7 @@ export function ControlSidebar({
                         type="button"
                         onClick={() => setActiveJobCategory(category)}
                         title={category === 'All' ? 'All jobs & services' : category}
-                        className={`h-7 truncate rounded px-1 text-[10px] font-semibold transition-colors ${
+                        className={`h-8 truncate rounded px-1 text-[11px] font-semibold transition-colors sm:h-7 sm:text-[10px] ${
                           active
                             ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
                             : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
@@ -640,7 +640,7 @@ export function ControlSidebar({
                 }
                 placeholder="Or add a custom job / service"
                 maxLength={40}
-                className="mt-2.5 h-8 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:px-2.5 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
               />
             </div>
 
@@ -684,7 +684,7 @@ export function ControlSidebar({
                 }
                 placeholder="Or add a custom niche (e.g., Weddings)"
                 maxLength={60}
-                className="mt-2.5 h-8 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:px-2.5 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
               />
             </div>
 
@@ -704,7 +704,7 @@ export function ControlSidebar({
                     geoOrder: e.target.value as GeneratorFormState['geoOrder'],
                   })
                 }
-                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
               >
                 {GEO_ORDERS.map((order) => (
                   <option key={order} value={order}>
@@ -754,7 +754,7 @@ export function ControlSidebar({
                 onChange={(e) => onChange({ ...form, keyword: e.target.value })}
                 placeholder="e.g., AI bookkeeping tool for freelancers, or artisanal coffee roaster"
                 maxLength={1000}
-                className="min-h-[84px] max-h-[380px] w-full resize-y rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-black placeholder:text-neutral-400 transition-colors focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00] dark:focus:bg-black"
+                className="min-h-[88px] max-h-[380px] w-full resize-y rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-base leading-relaxed text-black placeholder:text-neutral-400 transition-colors focus:border-black focus:bg-white focus:outline-none sm:text-sm dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00] dark:focus:bg-black"
               />
               <div className="mt-1.5 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
                 <span>Drag corner or toggle size for longer briefs</span>
@@ -775,7 +775,7 @@ export function ControlSidebar({
                 id={`${idPrefix}-industry`}
                 value={form.industry}
                 onChange={(e) => onChange({ ...form, industry: e.target.value })}
-                className="h-10 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-sm text-black focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                className="h-11 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-base text-black focus:border-black focus:bg-white focus:outline-none sm:h-10 sm:text-sm dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
               >
                 {INDUSTRIES.map((ind) => (
                   <option key={ind} value={ind}>
@@ -793,7 +793,7 @@ export function ControlSidebar({
                   }
                   placeholder="Enter your custom niche"
                   maxLength={60}
-                  className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-sm text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                  className="mt-2.5 h-11 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none sm:h-10 sm:text-sm dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
                 />
               )}
             </div>
@@ -849,7 +849,7 @@ export function ControlSidebar({
                         : 'e.g., Pulse (or leave blank)'
                     }
                     maxLength={30}
-                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                    className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-sm dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
                   />
 
                   <select
@@ -862,7 +862,7 @@ export function ControlSidebar({
                           e.target.value,
                       })
                     }
-                    className="mt-2.5 h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                    className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
                   >
                     {INDUSTRIES.map((ind) => (
                       <option key={ind} value={ind}>
@@ -885,7 +885,7 @@ export function ControlSidebar({
                       }
                       placeholder={`Custom niche for Word ${idx + 1}`}
                       maxLength={60}
-                      className="mt-2 h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      className="mt-2 h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
                     />
                   )}
 
@@ -981,7 +981,7 @@ export function ControlSidebar({
                 onChange={(e) => setPowerWordFilter(e.target.value)}
                 placeholder={`Filter ${TWO_WORD_POWER_WORDS.length} power words...`}
                 aria-label="Filter power words"
-                className="mb-2.5 h-8 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                className="mb-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
               />
 
               <div className="nf-scroll flex h-40 min-h-[104px] max-h-[380px] resize-y flex-wrap content-start gap-1.5 overflow-y-auto pr-0.5">
@@ -1035,7 +1035,7 @@ export function ControlSidebar({
                     wordOrder: e.target.value as GeneratorFormState['wordOrder'],
                   })
                 }
-                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-3 text-xs text-black focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
               >
                 {TWO_WORD_ORDERS.map((order) => (
                   <option key={order} value={order}>
@@ -1235,7 +1235,7 @@ export function ControlSidebar({
                   }
                   placeholder="Prefix (e.g., get)"
                   maxLength={16}
-                  className="h-8 rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white"
+                  className="h-10 rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white"
                 />
                 <input
                   type="text"
@@ -1245,29 +1245,29 @@ export function ControlSidebar({
                   }
                   placeholder="Suffix (e.g., hq)"
                   maxLength={16}
-                  className="h-8 rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white"
+                  className="h-10 rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white"
                 />
               </div>
               <div className="flex items-center gap-4 text-xs text-neutral-600 dark:text-neutral-300">
-                <label className="inline-flex items-center gap-1.5">
+                <label className="inline-flex min-h-[36px] items-center gap-2 sm:min-h-0 sm:gap-1.5">
                   <input
                     type="checkbox"
                     checked={Boolean(form.allowHyphens)}
                     onChange={(e) =>
                       onChange({ ...form, allowHyphens: e.target.checked })
                     }
-                    className="rounded accent-black dark:accent-[#E3FF00]"
+                    className="h-4 w-4 rounded accent-black dark:accent-[#E3FF00]"
                   />
                   <span>Hyphens</span>
                 </label>
-                <label className="inline-flex items-center gap-1.5">
+                <label className="inline-flex min-h-[36px] items-center gap-2 sm:min-h-0 sm:gap-1.5">
                   <input
                     type="checkbox"
                     checked={Boolean(form.allowNumbers)}
                     onChange={(e) =>
                       onChange({ ...form, allowNumbers: e.target.checked })
                     }
-                    className="rounded accent-black dark:accent-[#E3FF00]"
+                    className="h-4 w-4 rounded accent-black dark:accent-[#E3FF00]"
                   />
                   <span>Numbers</span>
                 </label>
@@ -1278,7 +1278,7 @@ export function ControlSidebar({
       </div>
 
       {/* Sticky Footer CTA */}
-      <div className="border-t border-neutral-200 bg-neutral-50 px-5 py-3.5 dark:border-[#262626] dark:bg-[#111111]">
+      <div className="border-t border-neutral-200 bg-neutral-50 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3.5 dark:border-[#262626] dark:bg-[#111111]">
         {validationError && (
           <div
             role="alert"
@@ -1292,7 +1292,7 @@ export function ControlSidebar({
         <button
           type="submit"
           disabled={isGenerating}
-          className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#E3FF00] px-4 text-xs font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E3FF00] px-4 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60 sm:h-10 sm:text-xs"
         >
           {isGenerating ? (
             <>

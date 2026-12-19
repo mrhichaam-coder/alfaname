@@ -954,7 +954,10 @@ export default function App() {
           };
 
   return (
-    <div id="top" className="dark min-h-screen bg-black text-white">
+    <div
+      id="top"
+      className="dark min-h-screen bg-black pb-20 text-white md:pb-0"
+    >
       <Header
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -967,10 +970,10 @@ export default function App() {
 
       <ForSaleBanner />
 
-      {/* Compact Responsive Tabs (below xl breakpoint) */}
+      {/* Tablet Responsive Tabs (md to xl) */}
       <nav
-        aria-label="Workspace pages mobile"
-        className="flex items-center justify-start gap-1 overflow-x-auto border-b border-white/10 bg-black/90 px-4 py-2 text-white sm:justify-center xl:hidden"
+        aria-label="Workspace pages tablet"
+        className="hidden items-center justify-center gap-1 overflow-x-auto border-b border-white/10 bg-black/90 px-4 py-2 text-white md:flex xl:hidden"
       >
         {(
           [
@@ -1098,7 +1101,7 @@ export default function App() {
                 className="absolute inset-0 bg-black/70 backdrop-blur-xs"
                 onClick={() => setMobileFiltersOpen(false)}
               />
-              <div className="relative z-10 h-full w-full max-w-sm shadow-2xl">
+              <div className="relative z-10 h-dvh w-full shadow-2xl sm:max-w-sm">
                 <ControlSidebar
                   form={form}
                   onChange={setForm}
@@ -1115,7 +1118,7 @@ export default function App() {
           )}
 
           {/* Main Workspace */}
-          <main className="relative z-10 min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <main className="relative z-10 min-w-0 flex-1 px-3.5 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             {activeTab === 'checker' && (
               <BulkCheckerView
                 initialDomains={bulkSeedDomains}
@@ -1359,6 +1362,7 @@ export default function App() {
                   onExportCsv={handleExportResultsCsv}
                   onResetFilters={resetFilters}
                   hasActiveFilters={hasActiveFilters}
+                  onOpenMobileFilters={() => setMobileFiltersOpen(true)}
                 />
 
                 {filteredAndSortedResults.length === 0 ? (
@@ -1455,6 +1459,50 @@ export default function App() {
         onUpdateReview={updateShortlistReview}
         onBulkCheckTlds={handleBulkCheckFromModal}
       />
+
+      {/* Mobile Fixed Thumb-Zone Navigation Bar */}
+      <nav
+        aria-label="Workspace pages mobile bottom"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/12 bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+      >
+        <div className="grid grid-cols-6">
+          {(
+            [
+              { id: 'home', label: 'Home', icon: Home },
+              { id: 'description', label: 'Create', icon: Sparkles },
+              { id: 'two-words', label: '2-Word', icon: Layers },
+              { id: 'geo', label: 'Geo', icon: MapPin },
+              { id: 'checker', label: 'Bulk', icon: Globe },
+              { id: 'appraisal', label: 'Value', icon: BadgeDollarSign },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => navigateToTab(tab.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-colors ${
+                  active
+                    ? 'text-[#E3FF00]'
+                    : 'text-white/65 hover:text-white active:text-white'
+                }`}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-[#E3FF00]"
+                  />
+                )}
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

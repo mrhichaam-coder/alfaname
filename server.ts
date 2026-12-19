@@ -10,18 +10,19 @@ import {
   AppraiseRequestSchema,
   BulkCheckRequestSchema,
   DeepAnalysisSchema,
-  DomainAppraisalSchema,
   DomainIdeaSchema,
   GenerateRequestSchema,
   RelatedWordsRequestSchema,
   VariationsRequestSchema,
-  type AppraisalMetrics,
   type AvailabilityStatus,
   type BulkCheckResultItem,
   type DeepAnalysis,
-  type DomainAppraisal,
   type DomainIdea,
 } from './shared/domainTypes.ts';
+import {
+  computeDeterministicAppraisal,
+  normalizeAppraisalDomain,
+} from './shared/domainAppraisal.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -331,140 +332,9 @@ const DEEP_ANALYSIS_SCHEMA: Record<string, unknown> = {
     'socialPlatforms',
     'brandDirections',
     'strengths',
-    'risks',
+      'risks',
   ],
 };
-
-const DOMAIN_APPRAISAL_SCHEMA: Record<string, unknown> = {
-  type: 'object',
-  properties: {
-    domain: { type: 'string' },
-    estimatedValueLow: {
-      type: 'integer',
-      description: 'Conservative wholesale/floor USD valuation integer.',
-    },
-    estimatedValueMid: {
-      type: 'integer',
-      description: 'Realistic fair market USD valuation midpoint integer.',
-    },
-    estimatedValueHigh: {
-      type: 'integer',
-      description: 'End-buyer retail ceiling USD valuation integer.',
-    },
-    tier: {
-      type: 'string',
-      description:
-        'Must be one of: "Hand-Reg / Starter", "Brandable Mid", "Commercial Strong", "Premium Asset", "Ultra-Premium".',
-    },
-    overallScore: { type: 'integer', description: 'Integer 1-100 overall domain quality score.' },
-    brandScore: { type: 'integer', description: 'Integer 1-100 brandability & memorability score.' },
-    seoCommercialScore: { type: 'integer', description: 'Integer 1-100 commercial intent & keyword strength score.' },
-    liquidityScore: { type: 'integer', description: 'Integer 1-100 investor/resale liquidity score.' },
-    tldPowerScore: { type: 'integer', description: 'Integer 1-100 extension authority & buyer trust score.' },
-    radioTestScore: { type: 'integer', description: 'Integer 1-100 audio spelling clarity score.' },
-    valuationSummary: {
-      type: 'string',
-      description: '2 clear sentences explaining why the domain sits in this price band and who the ideal acquirer is.',
-    },
-    buyerPersonas: {
-      type: 'array',
-      items: { type: 'string' },
-      description: '2 to 4 concrete types of businesses or end-buyers likely to acquire this domain.',
-    },
-    valueDrivers: {
-      type: 'array',
-      items: { type: 'string' },
-      description: '2 to 5 concise positive valuation factors.',
-    },
-    valueRisks: {
-      type: 'array',
-      items: { type: 'string' },
-      description: '1 to 4 realistic valuation limitations or risks.',
-    },
-    monetizationAngles: {
-      type: 'array',
-      items: { type: 'string' },
-      description: '2 to 4 practical use cases or monetization strategies.',
-    },
-    comparablePatterns: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          archetype: {
-            type: 'string',
-            description: 'Market archetype or pattern benchmark (do not claim fabricated live transactions), e.g. "4-letter pronounceable .com" or "US City + Service .com".',
-          },
-          priceBand: {
-            type: 'string',
-            description: 'Typical aftermarket range, e.g. "$1,500 – $4,500".',
-          },
-          note: {
-            type: 'string',
-            description: '1 short sentence explaining how the subject domain compares to this pattern.',
-          },
-        },
-        required: ['archetype', 'priceBand', 'note'],
-      },
-      description: '2 to 4 market pattern benchmarks for pricing context.',
-    },
-  },
-  required: [
-    'domain',
-    'estimatedValueLow',
-    'estimatedValueMid',
-    'estimatedValueHigh',
-    'tier',
-    'overallScore',
-    'brandScore',
-    'seoCommercialScore',
-    'liquidityScore',
-    'tldPowerScore',
-    'radioTestScore',
-    'valuationSummary',
-    'buyerPersonas',
-    'valueDrivers',
-    'valueRisks',
-    'monetizationAngles',
-    'comparablePatterns',
-  ],
-};
-
-function computeAppraisalMetrics(domain: string): AppraisalMetrics {
-  const dotIdx = domain.indexOf('.');
-  const root = dotIdx >= 0 ? domain.slice(0, dotIdx) : domain;
-  const tld = dotIdx >= 0 ? domain.slice(dotIdx) : '';
-  const hasHyphen = root.includes('-');
-  const hasNumber = /\d/.test(root);
-
-  let pattern = 'Brandable Word / Compound';
-  if (hasHyphen && hasNumber) pattern = 'Hyphenated Alphanumeric';
-  else if (hasHyphen) pattern = 'Hyphenated Phrase';
-  else if (hasNumber) pattern = 'Alphanumeric Mix';
-  else if (root.length <= 4) pattern = `${root.length}-Char Short / Acronym`;
-  else if (root.length <= 6) pattern = 'Short Pronounceable';
-  else if (root.length >= 14) pattern = 'Multi-Word / Descriptive';
-
-  const tldLower = tld.toLowerCase();
-  let tldTier = 'Specialty / Niche TLD';
-  if (tldLower === '.com') tldTier = 'Tier 1 Global Standard (.com)';
-  else if (tldLower === '.ai' || tldLower === '.io') tldTier = 'Tier 1 Tech / Startup TLD';
-  else if (tldLower === '.co' || tldLower === '.net' || tldLower === '.org') {
-    tldTier = 'Tier 2 Established Extension';
-  } else if (tldLower === '.app' || tldLower === '.dev' || tldLower === '.shop') {
-    tldTier = 'Tier 2 Vertical Extension';
-  }
-
-  return {
-    root,
-    tld,
-    length: root.length,
-    hasHyphen,
-    hasNumber,
-    pattern,
-    tldTier,
-  };
-}
 
 function sanitizeDomainResults(
   raw: unknown,
@@ -1332,13 +1202,7 @@ app.post('/api/domains/appraise', async (req, res) => {
     return;
   }
 
-  const normalizedDomain = parsedBody.data.domain
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .replace(/\/.*$/, '')
-    .replace(/\s+/g, '');
+  const normalizedDomain = normalizeAppraisalDomain(parsedBody.data.domain);
 
   if (!DOMAIN_HOSTNAME_REGEX.test(normalizedDomain)) {
     res.status(400).json({
@@ -1347,68 +1211,11 @@ app.post('/api/domains/appraise', async (req, res) => {
     return;
   }
 
-  const metrics = computeAppraisalMetrics(normalizedDomain);
-  const { industry, context } = parsedBody.data;
-
-  const systemInstruction = [
-    'You are Alfa Name, an institutional domain valuation analyst and aftermarket broker.',
-    'Provide a realistic, well-calibrated, conservative-to-retail domain name appraisal in strict JSON.',
-    'Calibration guidance:',
-    '- Hand-registered / newly inventable or long awkward names typically range $10 – $299.',
-    '- Clean brandable 2-word .com or crisp 5-8L coinages typically range $500 – $3,500.',
-    '- Strong commercial Geo+Service .com or B2B SaaS exact-match .com/.ai typically range $1,200 – $12,000.',
-    '- Ultra-short 3L/4L pronounceable .com or category-defining dictionary .com can command $10,000 – $250,000+.',
-    '- Non-.com extensions (.net, .org, .co, .xyz, .shop) usually carry a significant discount vs .com unless a strong exact match for .ai/.io tech.',
-    '- Penalize hyphens, digits, awkward spelling, or overly long names (>16 chars).',
-    '- Ensure estimatedValueLow <= estimatedValueMid <= estimatedValueHigh.',
-    '- In comparablePatterns, describe market archetype pricing bands rather than claiming fabricated specific historical transactions.',
-    'Return ONLY valid JSON matching the schema.',
-  ].join('\n');
-
-  const prompt = [
-    `Target Domain: ${normalizedDomain}`,
-    `Root Label: "${metrics.root}" (${metrics.length} chars, pattern: ${metrics.pattern})`,
-    `Extension: ${metrics.tld} (${metrics.tldTier})`,
-    `Contains Hyphen: ${metrics.hasHyphen ? 'Yes' : 'No'} | Contains Number: ${metrics.hasNumber ? 'Yes' : 'No'}`,
-    industry ? `Target Industry / Buyer Context: ${industry}` : '',
-    context ? `Additional Seller / Buyer Notes: ${context}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
-
   try {
-    const [availability, rawAppraisal] = await Promise.all([
+    const [{ appraisal, metrics }, availability] = await Promise.all([
+      Promise.resolve(computeDeterministicAppraisal(normalizedDomain)),
       checkDomainAvailability(normalizedDomain),
-      callGeminiJson({
-        systemInstruction,
-        prompt,
-        schema: DOMAIN_APPRAISAL_SCHEMA,
-        thinkingLevel: 'low',
-      }),
     ]);
-
-    const parsed = DomainAppraisalSchema.safeParse(rawAppraisal);
-    if (!parsed.success) {
-      console.error(
-        `[Alfa Name /appraise validation error] ${parsed.error.issues.map((i) => i.path.join('.') + ': ' + i.message).join('; ')}`
-      );
-      res.status(502).json({
-        error: 'The appraisal response did not match the expected format. Please try again.',
-      });
-      return;
-    }
-
-    const low = Math.min(parsed.data.estimatedValueLow, parsed.data.estimatedValueHigh);
-    const high = Math.max(parsed.data.estimatedValueLow, parsed.data.estimatedValueHigh);
-    const mid = Math.min(high, Math.max(low, parsed.data.estimatedValueMid));
-
-    const appraisal: DomainAppraisal = {
-      ...parsed.data,
-      domain: normalizedDomain,
-      estimatedValueLow: low,
-      estimatedValueMid: mid,
-      estimatedValueHigh: high,
-    };
 
     res.json({
       appraisal,

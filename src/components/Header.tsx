@@ -55,14 +55,14 @@ export function Header({
   ];
 
   return (
-    <header className="sticky top-0 z-30 h-[60px] w-full border-b border-white/10 bg-black/80 text-white backdrop-blur-md">
-      <div className="relative flex h-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-30 h-[52px] w-full border-b border-white/10 bg-black/85 text-white backdrop-blur-md sm:h-[60px]">
+      <div className="relative flex h-full items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {isGeneratorTab && (
             <button
               type="button"
               onClick={onOpenMobileFilters}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:border-[#E3FF00]/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E3FF00] lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:border-[#E3FF00]/60 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E3FF00] lg:hidden"
               aria-label="Open generator controls"
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -76,12 +76,12 @@ export function Header({
               onTabChange('home');
             }}
             aria-label="Alfa Name home"
-            className="inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-white"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-white sm:gap-2.5 sm:text-xl"
           >
             <img
               src="/assets/alfaname-icon-white.png"
               alt="AlfaName logo"
-              className="h-8 w-8 shrink-0 select-none object-contain"
+              className="h-7 w-7 shrink-0 select-none object-contain sm:h-8 sm:w-8"
             />
             <span>
               Alfa
@@ -123,7 +123,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenShortlist}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/8 px-3 text-xs font-medium text-white transition-colors hover:border-[#E3FF00]/50 hover:bg-white/15"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-white/8 px-3 text-xs font-medium text-white transition-colors hover:border-[#E3FF00]/50 hover:bg-white/15 sm:h-9"
           >
             <Bookmark className="h-3.5 w-3.5 text-[#E3FF00]" />
             <span className="hidden sm:inline">Shortlist</span>
@@ -135,7 +135,7 @@ export function Header({
           <button
             type="button"
             onClick={onToggleTheme}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:border-[#E3FF00]/50 hover:bg-white/15"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/8 text-white transition-colors hover:border-[#E3FF00]/50 hover:bg-white/15 sm:h-9 sm:w-9"
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           >

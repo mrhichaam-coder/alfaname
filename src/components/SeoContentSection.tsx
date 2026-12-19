@@ -117,7 +117,7 @@ export function SeoContentSection({
 
       {/* Footer with Programmatic SEO Cross-Links */}
       <footer className="mt-12 border-t border-neutral-200 pt-8 pb-4 text-center dark:border-[#262626]">
-        <div className="mx-auto flex max-w-3xl flex-col items-center gap-6">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 sm:gap-6">
           <div className="flex flex-col items-center">
             <a
               href="/#/"
@@ -128,10 +128,10 @@ export function SeoContentSection({
               <img
                 src="/assets/alfaname-logo-white.png"
                 alt="AlfaName"
-                className="h-[104px] w-auto select-none object-contain"
+                className="h-20 w-auto select-none object-contain sm:h-[104px]"
               />
             </a>
-            <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
+            <p className="mx-auto mt-3 max-w-md px-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
               Free AI domain name generator and brandability analyzer with live RDAP/DNS filtering and direct registrar links.
             </p>
           </div>
@@ -140,12 +140,12 @@ export function SeoContentSection({
             <h2 className="text-xs font-semibold text-black dark:text-white">
               Popular Generators
             </h2>
-            <ul className="mt-2.5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs">
+            <ul className="mt-2.5 flex flex-wrap justify-center gap-x-4 gap-y-2.5 px-2 text-xs sm:gap-x-5">
               <li>
                 <a
                   href="/#/"
                   onClick={(e) => handlePresetClick(e, null)}
-                  className={`transition-colors hover:text-black hover:underline dark:hover:text-[#E3FF00] ${
+                  className={`inline-flex min-h-[32px] items-center transition-colors hover:text-black hover:underline sm:min-h-0 dark:hover:text-[#E3FF00] ${
                     activeSlug === null
                       ? 'font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00]'
                       : 'text-neutral-600 dark:text-neutral-400'
@@ -159,7 +159,7 @@ export function SeoContentSection({
                   <a
                     href={preset.path}
                     onClick={(e) => handlePresetClick(e, preset)}
-                    className={`transition-colors hover:text-black hover:underline dark:hover:text-[#E3FF00] ${
+                    className={`inline-flex min-h-[32px] items-center transition-colors hover:text-black hover:underline sm:min-h-0 dark:hover:text-[#E3FF00] ${
                       activeSlug === preset.slug
                         ? 'font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00]'
                         : 'text-neutral-600 dark:text-neutral-400'
@@ -175,7 +175,7 @@ export function SeoContentSection({
 
         <SponsorsBar />
 
-        <p className="mt-6 text-xs text-neutral-400 dark:text-neutral-500">
+        <p className="mt-6 px-2 text-xs text-neutral-400 dark:text-neutral-500">
           © {new Date().getFullYear()} Alfa Name. Confirm final domain availability and pricing directly at registrars.
         </p>
       </footer>

@@ -133,9 +133,9 @@ export function ShortlistDrawer({
         onClick={onClose}
       />
 
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-neutral-200 bg-white shadow-2xl dark:border-[#262626] dark:bg-[#0A0A0A]">
+      <aside className="relative z-10 flex h-dvh w-full flex-col border-l border-neutral-200 bg-white shadow-2xl sm:max-w-md dark:border-[#262626] dark:bg-[#0A0A0A]">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4 dark:border-[#262626]">
+        <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4 dark:border-[#262626]">
           <div className="flex items-center gap-2">
             <Bookmark className="h-4 w-4 text-black dark:text-[#E3FF00]" />
             <h2
@@ -152,7 +152,7 @@ export function ShortlistDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close shortlist drawer"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-black sm:h-9 sm:w-9 dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -291,7 +291,7 @@ export function ShortlistDrawer({
 
         {/* Footer */}
         {items.length > 0 && (
-          <div className="flex items-center justify-between border-t border-neutral-200 px-5 py-3.5 dark:border-[#262626]">
+          <div className="flex items-center justify-between border-t border-neutral-200 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5 dark:border-[#262626]">
             <span className="text-xs text-neutral-500 dark:text-neutral-400">
               Saved locally in this browser
             </span>

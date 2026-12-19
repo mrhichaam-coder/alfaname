@@ -236,21 +236,21 @@ export function BulkCheckerView({
           </p>
         </div>
 
-        <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-1 dark:border-[#2E2E2E] dark:bg-[#0D0D0D]">
+        <div className="grid w-full grid-cols-2 rounded-lg border border-neutral-300 bg-white p-1 sm:inline-flex sm:w-auto dark:border-[#2E2E2E] dark:bg-[#0D0D0D]">
           <button
             type="button"
             onClick={() => {
               setInputMode('root');
               setError(null);
             }}
-            className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors sm:h-8 ${
               inputMode === 'root'
                 ? 'bg-[#E3FF00] text-black'
                 : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>Single Root Word</span>
+            <span>Single Root</span>
           </button>
           <button
             type="button"
@@ -258,14 +258,14 @@ export function BulkCheckerView({
               setInputMode('bulk');
               setError(null);
             }}
-            className={`inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors sm:h-8 ${
               inputMode === 'bulk'
                 ? 'bg-[#E3FF00] text-black'
                 : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
             }`}
           >
             <ListChecks className="h-3.5 w-3.5" />
-            <span>Bulk Paste List</span>
+            <span>Bulk Paste</span>
           </button>
         </div>
       </div>
@@ -273,7 +273,7 @@ export function BulkCheckerView({
       {/* Checker Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-[#262626] dark:bg-[#0D0D0D]"
+        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 dark:border-[#262626] dark:bg-[#0D0D0D]"
       >
         {inputMode === 'root' ? (
           <div className="space-y-4">
@@ -286,13 +286,13 @@ export function BulkCheckerView({
                   onChange={(e) => setRootWord(e.target.value)}
                   placeholder="Enter root brand name (e.g. mintflow)"
                   aria-label="Root brand name"
-                  className="h-11 w-full rounded-lg border border-neutral-300 bg-white pl-10 pr-4 font-mono text-sm text-black placeholder:font-sans placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
+                  className="h-12 w-full rounded-lg border border-neutral-300 bg-white pl-10 pr-4 font-mono text-base text-black placeholder:font-sans placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-11 sm:text-sm dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={isChecking}
-                className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#E3FF00] px-6 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60"
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#E3FF00] px-6 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60 sm:h-11"
               >
                 {isChecking ? (
                   <>
@@ -329,7 +329,7 @@ export function BulkCheckerView({
                       type="button"
                       onClick={() => toggleTld(tld)}
                       aria-pressed={active}
-                      className={`h-8 rounded-md border px-3 font-mono text-xs font-medium transition-colors ${
+                      className={`h-10 rounded-md border px-3.5 font-mono text-xs font-medium transition-colors sm:h-8 sm:px-3 ${
                         active
                           ? 'border-black bg-black text-[#E3FF00] dark:border-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
                           : 'border-neutral-300 bg-neutral-50 text-neutral-600 hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-400 dark:hover:border-[#E3FF00]/60'
@@ -356,16 +356,16 @@ export function BulkCheckerView({
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
               placeholder={'mintflow.com\nmintflow.ai\nmintflow.io\nledgerly.co'}
-              className="w-full rounded-lg border border-neutral-300 bg-white p-3.5 font-mono text-xs leading-relaxed text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
+              className="w-full rounded-lg border border-neutral-300 bg-white p-3.5 font-mono text-base leading-relaxed text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-xs dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
                 Protocols like https:// are stripped automatically. Invalid lines are skipped.
               </span>
               <button
                 type="submit"
                 disabled={isChecking}
-                className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-[#E3FF00] px-5 text-xs font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[#E3FF00] px-5 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60 sm:h-10 sm:w-auto sm:text-xs"
               >
                 {isChecking ? (
                   <>
@@ -417,7 +417,7 @@ export function BulkCheckerView({
                 type="button"
                 onClick={() => setFilterOnlyAvailable((prev) => !prev)}
                 aria-pressed={filterOnlyAvailable}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors sm:h-8 sm:px-2.5 ${
                   filterOnlyAvailable
                     ? 'border-black bg-black text-[#E3FF00] dark:border-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
                     : 'border-neutral-300 bg-white text-neutral-700 hover:border-black dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-neutral-300 dark:hover:border-[#E3FF00]'
@@ -432,7 +432,7 @@ export function BulkCheckerView({
                 onClick={() =>
                   void handleCopy(availableResults.map((r) => r.domain).join('\n'), '__all_avail__')
                 }
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 text-xs font-medium text-black transition-colors hover:border-black disabled:opacity-45 sm:h-8 sm:px-2.5 dark:border-[#2E2E2E] dark:bg-[#0D0D0D] dark:text-white dark:hover:border-[#E3FF00]"
               >
                 {copiedKey === '__all_avail__' ? (
                   <>
@@ -450,7 +450,7 @@ export function BulkCheckerView({
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#E3FF00] px-2.5 text-xs font-semibold text-black transition-colors hover:bg-[#d2ec00]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#E3FF00] px-3 text-xs font-semibold text-black transition-colors hover:bg-[#d2ec00] sm:h-8 sm:px-2.5"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Export CSV</span>
@@ -458,7 +458,104 @@ export function BulkCheckerView({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]">
+          {/* Mobile Card Results */}
+          <div className="space-y-2.5 md:hidden">
+            {visibleResults.map((item) => {
+              const badge = getAvailabilityLabel(item);
+              const urls = buildRegistrarUrls(item.domain);
+              const isShortlisted = shortlistedDomains.has(item.domain);
+              const idea = toDomainIdea(item);
+
+              return (
+                <div
+                  key={`m-${item.domain}`}
+                  className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-[#262626] dark:bg-[#0D0D0D]"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-sm font-bold text-black dark:text-white">
+                        {item.name}
+                        <span className="text-neutral-400 dark:text-neutral-500">{item.tld}</span>
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                        <a
+                          href={urls.namecheap}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-black hover:underline dark:text-[#E3FF00]"
+                        >
+                          <span>Namecheap</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                        <a
+                          href={urls.godaddy}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-neutral-500 hover:underline dark:text-neutral-400"
+                        >
+                          GoDaddy
+                        </a>
+                        <a
+                          href={urls.whois}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-neutral-500 hover:underline dark:text-neutral-400"
+                        >
+                          Whois
+                        </a>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`inline-flex shrink-0 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 dark:border-[#1F1F1F]">
+                    <button
+                      type="button"
+                      onClick={() => onAnalyze(idea)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-neutral-200 bg-neutral-50 px-3 text-xs font-medium text-black dark:border-[#2E2E2E] dark:bg-[#181818] dark:text-white"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>Analyze</span>
+                    </button>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onToggleShortlist(idea)}
+                        aria-label={isShortlisted ? `Remove ${item.domain}` : `Shortlist ${item.domain}`}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${
+                          isShortlisted
+                            ? 'bg-[#E3FF00] text-black'
+                            : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]'
+                        }`}
+                      >
+                        <Star className="h-4 w-4" fill={isShortlisted ? 'currentColor' : 'none'} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy(item.domain, item.domain)}
+                        aria-label={`Copy ${item.domain}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]"
+                      >
+                        {copiedKey === item.domain ? (
+                          <Check className="h-4 w-4 text-emerald-600 dark:text-[#E3FF00]" />
+                        ) : (
+                          <Copy className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-hidden rounded-xl border border-neutral-200 bg-white md:block dark:border-[#262626] dark:bg-[#0D0D0D]">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[680px] border-collapse text-left text-xs">
                 <thead>

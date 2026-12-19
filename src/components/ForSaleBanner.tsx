@@ -52,9 +52,9 @@ export function ForSaleBanner() {
   return (
     <aside
       aria-label="Premium domains for sale"
-      className="relative z-20 flex h-10 w-full items-center gap-3 border-b border-white/10 bg-[#0A0A0A] px-3 sm:px-6 lg:px-8"
+      className="relative z-20 flex h-9 w-full items-center gap-2 border-b border-white/10 bg-[#0A0A0A] px-3 sm:h-10 sm:gap-3 sm:px-6 lg:px-8"
     >
-      <div className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#E3FF00] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-black">
+      <div className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[#E3FF00] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-black sm:gap-1.5 sm:py-1">
         <Tag className="h-3 w-3" aria-hidden="true" />
         <span>For Sale</span>
       </div>

@@ -333,7 +333,7 @@ export function AnalysisModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="analysis-modal-title"
@@ -347,10 +347,10 @@ export function AnalysisModal({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl focus:outline-none dark:border-[#262626] dark:bg-[#0A0A0A]"
+        className="relative z-10 flex h-[92dvh] max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-neutral-200 bg-white shadow-2xl focus:outline-none sm:h-auto sm:max-h-[90vh] sm:rounded-2xl dark:border-[#262626] dark:bg-[#0A0A0A]"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-neutral-200 px-6 py-5 dark:border-[#262626]">
+        <div className="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 py-4 sm:gap-4 sm:px-6 sm:py-5 dark:border-[#262626]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2
@@ -393,12 +393,12 @@ export function AnalysisModal({
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => onToggleShortlist(idea)}
               aria-pressed={isShortlisted}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:h-9 sm:px-3 ${
                 isShortlisted
                   ? 'border-black bg-[#E3FF00] text-black hover:bg-[#d2ec00] dark:border-[#E3FF00]'
                   : 'border-neutral-300 bg-white text-black hover:border-black hover:bg-neutral-100 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]'
@@ -408,7 +408,9 @@ export function AnalysisModal({
                 className="h-3.5 w-3.5"
                 fill={isShortlisted ? 'currentColor' : 'none'}
               />
-              <span>{isShortlisted ? 'Shortlisted' : 'Shortlist'}</span>
+              <span className="hidden sm:inline">
+                {isShortlisted ? 'Shortlisted' : 'Shortlist'}
+              </span>
             </button>
 
             <button
@@ -416,7 +418,7 @@ export function AnalysisModal({
               type="button"
               onClick={onClose}
               aria-label="Close analysis modal"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black sm:h-9 sm:w-9 dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -427,7 +429,7 @@ export function AnalysisModal({
         <div
           role="tablist"
           aria-label="Domain analysis sections"
-          className="flex items-center gap-1 border-b border-neutral-200 bg-neutral-50/70 px-6 dark:border-[#262626] dark:bg-[#101010]"
+          className="flex items-center gap-1 overflow-x-auto whitespace-nowrap border-b border-neutral-200 bg-neutral-50/70 px-4 sm:px-6 dark:border-[#262626] dark:bg-[#101010]"
         >
           {(
             [
@@ -448,7 +450,7 @@ export function AnalysisModal({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-semibold transition-colors sm:py-2.5 ${
                   active
                     ? 'border-black text-black dark:border-[#E3FF00] dark:text-[#E3FF00]'
                     : 'border-transparent text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white'
@@ -462,7 +464,7 @@ export function AnalysisModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="nf-scroll flex-1 overflow-y-auto px-6 py-6">
+        <div className="nf-scroll flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
           {/* Registrar Strip */}
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-[#262626] dark:bg-[#111111]">
             <p className="text-xs text-neutral-600 dark:text-neutral-400">
@@ -840,13 +842,13 @@ export function AnalysisModal({
                   onChange={(e) => setNoteDraft(e.target.value)}
                   onBlur={handleCommitNote}
                   placeholder="Add trademark thoughts, client feedback, or positioning notes..."
-                  className="mt-2 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                  className="mt-2 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-sm dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
                 />
                 <div className="mt-2 flex justify-end">
                   <button
                     type="button"
                     onClick={handleCommitNote}
-                    className="inline-flex h-8 items-center rounded-lg bg-black px-3 text-xs font-semibold text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black"
+                    className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-xs font-semibold text-[#E3FF00] sm:h-8 sm:px-3 dark:bg-[#E3FF00] dark:text-black"
                   >
                     Save note
                   </button>
@@ -857,7 +859,7 @@ export function AnalysisModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-neutral-50 px-6 py-3.5 dark:border-[#262626] dark:bg-[#111111]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-neutral-200 bg-neutral-50 px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5 dark:border-[#262626] dark:bg-[#111111]">
           <button
             type="button"
             onClick={() => {
@@ -865,7 +867,7 @@ export function AnalysisModal({
               onClose();
             }}
             disabled={isGeneratingVariations}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E3FF00] px-3.5 text-xs font-semibold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#E3FF00] px-3.5 text-xs font-semibold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60 sm:h-9"
           >
             {isGeneratingVariations ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -878,7 +880,7 @@ export function AnalysisModal({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 items-center rounded-lg px-4 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-200/70 hover:text-black dark:text-neutral-300 dark:hover:bg-[#1A1A1A] dark:hover:text-white"
+            className="inline-flex h-10 items-center rounded-lg px-4 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-200/70 hover:text-black sm:h-9 dark:text-neutral-300 dark:hover:bg-[#1A1A1A] dark:hover:text-white"
           >
             Done
           </button>
