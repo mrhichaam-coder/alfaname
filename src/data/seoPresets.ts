@@ -29,9 +29,9 @@ export interface NicheSeoPreset {
 }
 
 export const DEFAULT_SEO = {
-  title: 'Free AI Domain Name Generator — Brandable Ideas | Alfa Name',
+  title: 'AI Domain Name Generator & Appraisal Tool | Alfa Name',
   description:
-    "Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and compare ideas fast.",
+    "Generate brandable domain names with Alfa Name's free AI generator. Check live availability, run bulk TLD scans, and get instant domain appraisals.",
   eyebrow: 'Free naming & brandability workspace',
   h1: 'Free AI Domain Name Generator',
   lead: 'Generate short, brandable domain names scored for memorability, radio-test clarity, and SEO fit. Verify real-time availability directly at live registrars.',
@@ -43,9 +43,9 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     slug: 'saas',
     path: '/#/niche/saas',
     navLabel: 'SaaS & Startups',
-    title: 'AI Domain Name Generator for SaaS & Startups | Alfa Name',
+    title: 'SaaS & Startup AI Domain Name Generator | Alfa Name',
     description:
-      'Generate crisp, investor-ready .com, .ai, .io, and .si domain names for SaaS products and tech startups with instant brandability scoring.',
+      'Generate crisp, brandable .com, .ai, .io, and .si domain names for SaaS products and startups with live RDAP/DNS checks and brandability scores.',
     eyebrow: 'SaaS & startup naming preset',
     h1: 'AI Domain Name Generator for SaaS & Startups',
     lead: 'Craft memorable software names built for landing pages, CLI tools, and fundraising decks across .com, .ai, .io, and .si extensions.',
@@ -84,9 +84,9 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     slug: 'restaurant',
     path: '/#/niche/restaurant',
     navLabel: 'Restaurants & Cafes',
-    title: 'Domain Name Generator for Restaurants & Cafes | Alfa Name',
+    title: 'Restaurant & Cafe Domain Name Generator | Alfa Name',
     description:
-      'Find warm, unforgettable domain names for restaurants, bakeries, coffee roasters, and neighborhood bistros with instant brandability checks.',
+      'Find warm, memorable domain names for restaurants, bakeries, and cafes with instant availability checks and effortless radio-test spelling.',
     eyebrow: 'Hospitality & food preset',
     h1: 'Domain Name Generator for Restaurants & Cafes',
     lead: 'Discover inviting, easy-to-remember restaurant, bakery, and cafe domains customers can spell effortlessly after hearing your name.',
@@ -125,9 +125,9 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     slug: 'ecommerce',
     path: '/#/niche/ecommerce',
     navLabel: 'E-Commerce Stores',
-    title: 'Domain Name Generator for E-Commerce Stores | Alfa Name',
+    title: 'E-Commerce & Store Domain Name Generator | Alfa Name',
     description:
-      'Create catchy, high-converting .com and .shop domain names for DTC brands, Shopify stores, and niche online marketplaces.',
+      'Create catchy, high-converting .com and .shop domain names for DTC brands, Shopify stores, and online shops with live availability checks.',
     eyebrow: 'DTC & retail preset',
     h1: 'Domain Name Generator for E-Commerce Stores',
     lead: 'Build distinctive retail store names designed for repeat direct traffic, packaging design, and clean social handles.',
@@ -168,7 +168,7 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     navLabel: 'Local & Geo Domains',
     title: 'Local Business & Geo Domain Generator | Alfa Name',
     description:
-      'Generate exact-match geo domains combining US, UK, Australian, Canadian, Spain, Portugal, Italy, France, and UAE cities with local jobs, trades, and service niches.',
+      'Generate high-intent geo domains combining major cities across the US, UK, Canada, Australia, Europe, and UAE with local services and live DNS.',
     eyebrow: 'Local SEO & geo preset',
     h1: 'Local Business & Geo Domain Generator',
     lead: 'Pair high-value cities across the US, UK, Australia, Canada, Spain, Portugal, Italy, France, and UAE with in-demand local services and niches for strong buyer intent.',

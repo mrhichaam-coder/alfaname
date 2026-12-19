@@ -384,32 +384,59 @@ export default function App() {
 
   // Dynamically update title, description, Open Graph, Twitter Card, and canonical tags
   useEffect(() => {
-    const infoSeoMap: Record<InfoPageTab, { title: string; description: string }> = {
-      privacy: {
-        title: 'Privacy Policy | Alfa Name',
+    const pageSeoMap: Partial<Record<WorkspaceTab, { title: string; description: string }>> = {
+      description: {
+        title: 'AI Domain Name Generator by Description | Alfa Name',
         description:
-          'Learn how Alfa Name handles domain queries, browser localStorage preferences, Google Tag Manager analytics, and third-party registrar links.',
+          'Describe your business or startup idea to generate available, brandable domain names screened live via RDAP and DNS with brandability scoring.',
+      },
+      'two-words': {
+        title: 'Two-Word Domain Name Generator & Blender | Alfa Name',
+        description:
+          'Combine two niche words or custom keywords to generate short, brandable compound domains with instant RDAP and DNS availability verification.',
+      },
+      geo: {
+        title: 'Geo Domain Name Generator for Local SEO | Alfa Name',
+        description:
+          'Pair high-demand cities with local services and business niches to discover available geo domains built for local SEO and lead generation.',
+      },
+      checker: {
+        title: 'Bulk Domain Availability Checker Tool | Alfa Name',
+        description:
+          'Check up to 50 domains or scan one root name across .com, .ai, .io, and .co extensions simultaneously using live RDAP and DNS lookups.',
+      },
+      appraisal: {
+        title: 'Free Domain Name Appraisal & Value Tool | Alfa Name',
+        description:
+          'Get an instant, consistent domain name appraisal with estimated market value, brandability, commercial SEO, and liquidity scores plus live DNS status.',
+      },
+      privacy: {
+        title: 'Privacy Policy — Data & Storage | Alfa Name',
+        description:
+          "Read Alfa Name's Privacy Policy covering search query handling, browser localStorage preferences, Google Tag Manager, and registrar links.",
       },
       terms: {
-        title: 'Terms of Service | Alfa Name',
+        title: 'Terms of Service & Usage Rules | Alfa Name',
         description:
-          'Read the Alfa Name Terms of Service covering domain availability checks, automated domain appraisals, and acceptable platform use.',
+          "Review Alfa Name's Terms of Service covering domain availability checks, automated domain appraisals, trademark clearance, and acceptable use.",
       },
       about: {
-        title: 'About Us | Alfa Name',
+        title: 'About Alfa Name — AI Domain Tools | Alfa Name',
         description:
-          'About Alfa Name — AI domain name generator, bulk availability checker, and deterministic domain appraisal workspace.',
+          "Learn about Alfa Name's free AI domain name generator, bulk TLD checker, geo domain builder, and instant domain appraisal workspace.",
       },
       contact: {
-        title: 'Contact Us | Alfa Name',
+        title: 'Contact Alfa Name — Support & Domain Inquiries',
         description:
-          'Contact Alfa Name for product feedback, domain inquiries, availability lookup questions, or partnerships.',
+          'Contact Alfa Name for product feedback, domain purchase inquiries, RDAP availability questions, or registrar partnership opportunities.',
       },
     };
 
-    const seo = isInfoPage(activeTab)
-      ? infoSeoMap[activeTab]
-      : activePreset ?? DEFAULT_SEO;
+    const isPresetActive =
+      Boolean(activePreset) &&
+      (activeTab === 'description' || activeTab === 'two-words' || activeTab === 'geo');
+
+    const seo = isPresetActive ? activePreset! : pageSeoMap[activeTab] ?? DEFAULT_SEO;
     document.title = seo.title;
 
     const setMeta = (selector: string, attribute: 'content' | 'href', value: string) => {
@@ -420,12 +447,13 @@ export default function App() {
     const canonicalUrl =
       window.location.origin +
       window.location.pathname +
-      (isInfoPage(activeTab)
-        ? `#/${activeTab}`
-        : activePreset
-          ? `#/niche/${activePreset.slug}`
+      (isPresetActive
+        ? `#/niche/${activePreset!.slug}`
+        : activeTab !== 'home'
+          ? `#/${activeTab}`
           : '');
 
+    setMeta('meta[name="title"]', 'content', seo.title);
     setMeta('meta[name="description"]', 'content', seo.description);
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'content', seo.description);
