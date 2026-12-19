@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  BadgeDollarSign,
   Globe,
   Layers,
   MapPin,
@@ -184,6 +185,15 @@ export function HomeHeroPage({
           >
             <MapPin className="h-3.5 w-3.5 text-[#E3FF00]" />
             <span>Geo Domains</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('appraisal')}
+            className="inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#101010]/85 px-4 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00]"
+          >
+            <BadgeDollarSign className="h-3.5 w-3.5 text-[#E3FF00]" />
+            <span>Appraisal</span>
           </button>
         </div>
 

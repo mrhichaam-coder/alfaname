@@ -597,6 +597,74 @@ export interface BulkCheckResultItem {
   availabilitySource: z.infer<typeof AvailabilitySourceSchema>;
 }
 
+export const APPRAISAL_TIERS = [
+  'Hand-Reg / Starter',
+  'Brandable Mid',
+  'Commercial Strong',
+  'Premium Asset',
+  'Ultra-Premium',
+] as const;
+
+export const AppraisalTierSchema = z.enum(APPRAISAL_TIERS);
+export type AppraisalTier = z.infer<typeof AppraisalTierSchema>;
+
+export const AppraiseRequestSchema = z.object({
+  domain: z.string().trim().min(3, 'Enter a valid domain name like example.com.').max(80),
+  industry: z.string().trim().max(60).optional(),
+  context: z.string().trim().max(400).optional(),
+});
+
+export type AppraiseRequest = z.infer<typeof AppraiseRequestSchema>;
+
+export const DomainAppraisalSchema = z.object({
+  domain: z.string().trim().min(3).max(80),
+  estimatedValueLow: z.coerce.number().int().min(0).max(50000000),
+  estimatedValueMid: z.coerce.number().int().min(0).max(50000000),
+  estimatedValueHigh: z.coerce.number().int().min(0).max(50000000),
+  tier: AppraisalTierSchema,
+  overallScore: z.coerce.number().int().min(1).max(100),
+  brandScore: z.coerce.number().int().min(1).max(100),
+  seoCommercialScore: z.coerce.number().int().min(1).max(100),
+  liquidityScore: z.coerce.number().int().min(1).max(100),
+  tldPowerScore: z.coerce.number().int().min(1).max(100),
+  radioTestScore: z.coerce.number().int().min(1).max(100),
+  valuationSummary: z.string().trim().min(10).max(450),
+  buyerPersonas: z.array(z.string().trim().min(2).max(120)).min(2).max(4),
+  valueDrivers: z.array(z.string().trim().min(3).max(160)).min(2).max(5),
+  valueRisks: z.array(z.string().trim().min(3).max(160)).min(1).max(4),
+  monetizationAngles: z.array(z.string().trim().min(3).max(160)).min(2).max(4),
+  comparablePatterns: z
+    .array(
+      z.object({
+        archetype: z.string().trim().min(2).max(90),
+        priceBand: z.string().trim().min(2).max(40),
+        note: z.string().trim().min(4).max(180),
+      })
+    )
+    .min(2)
+    .max(4),
+});
+
+export type DomainAppraisal = z.infer<typeof DomainAppraisalSchema>;
+
+export interface AppraisalMetrics {
+  root: string;
+  tld: string;
+  length: number;
+  hasHyphen: boolean;
+  hasNumber: boolean;
+  pattern: string;
+  tldTier: string;
+}
+
+export interface AppraisalRecord {
+  appraisal: DomainAppraisal;
+  availabilityStatus: AvailabilityStatus;
+  availabilitySource: z.infer<typeof AvailabilitySourceSchema>;
+  metrics: AppraisalMetrics;
+  appraisedAt: string;
+}
+
 export function escapeCsvCell(value: string | number | undefined | null): string {
   let str = String(value ?? '');
   if (/^[=+\-@\t\r]/.test(str)) {

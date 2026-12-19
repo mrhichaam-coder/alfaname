@@ -1,4 +1,5 @@
 import {
+  BadgeDollarSign,
   Bookmark,
   Globe,
   Home,
@@ -16,7 +17,7 @@ export type WorkspaceTab =
   | 'two-words'
   | 'geo'
   | 'checker'
-  | 'shortlist';
+  | 'appraisal';
 
 interface HeaderProps {
   theme: 'light' | 'dark';
@@ -44,14 +45,13 @@ export function Header({
     id: WorkspaceTab;
     label: string;
     icon: typeof Sparkles;
-    badge?: number;
   }> = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'description', label: 'Description', icon: Sparkles },
     { id: 'two-words', label: 'Two Words', icon: Layers },
     { id: 'geo', label: 'Geo', icon: MapPin },
     { id: 'checker', label: 'Bulk Check', icon: Globe },
-    { id: 'shortlist', label: 'Shortlist', icon: Bookmark, badge: shortlistCount },
+    { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
   ];
 
   return (
@@ -113,15 +113,6 @@ export function Header({
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{tab.label}</span>
-                  {typeof tab.badge === 'number' && (
-                    <span
-                      className={`font-mono text-[11px] tabular-nums ${
-                        isActive ? 'opacity-90' : 'text-white/50'
-                      }`}
-                    >
-                      {tab.badge}
-                    </span>
-                  )}
                 </button>
               );
             })}

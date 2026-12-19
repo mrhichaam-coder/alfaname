@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
-  Bookmark,
+  BadgeDollarSign,
   GitBranch,
   Globe,
   Home,
@@ -37,7 +37,7 @@ import { DomainCard } from './components/DomainCard.tsx';
 import { DomainTable } from './components/DomainTable.tsx';
 import { DomainSkeletons } from './components/DomainSkeletons.tsx';
 import { BulkCheckerView } from './components/BulkCheckerView.tsx';
-import { ShortlistReviewView } from './components/ShortlistReviewView.tsx';
+import { AppraisalView } from './components/AppraisalView.tsx';
 import { ShortlistDrawer } from './components/ShortlistDrawer.tsx';
 import { AnalysisModal } from './components/AnalysisModal.tsx';
 import { SeoContentSection } from './components/SeoContentSection.tsx';
@@ -159,7 +159,7 @@ function getInitialTabFromHash(): WorkspaceTab {
   if (h === '#/two-words') return 'two-words';
   if (h === '#/geo') return 'geo';
   if (h === '#/checker') return 'checker';
-  if (h === '#/shortlist') return 'shortlist';
+  if (h === '#/appraisal') return 'appraisal';
   if (h.startsWith('#/niche/')) {
     const preset = getNichePresetFromHash(window.location.hash);
     if (preset?.formPatch?.mode === 'geo') return 'geo';
@@ -979,7 +979,7 @@ export default function App() {
             { id: 'two-words', label: 'Two Words', icon: Layers },
             { id: 'geo', label: 'Geo Domains', icon: MapPin },
             { id: 'checker', label: 'Bulk Check', icon: Globe },
-            { id: 'shortlist', label: `Shortlist (${shortlist.length})`, icon: Bookmark },
+            { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -1128,18 +1128,11 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'shortlist' && (
-              <ShortlistReviewView
-                items={shortlist}
-                activeVariationDomain={activeVariationDomain}
-                onUpdateReview={updateShortlistReview}
-                onRemove={(domain) =>
-                  setShortlist((prev) => prev.filter((item) => item.domain !== domain))
-                }
-                onClearAll={() => setShortlist([])}
+            {activeTab === 'appraisal' && (
+              <AppraisalView
+                shortlistedDomains={shortlistedDomains}
+                onToggleShortlist={toggleShortlist}
                 onAnalyze={(item) => void fetchDeepAnalysis(item)}
-                onGenerateVariations={(item) => void handleGenerateVariations(item)}
-                onSwitchToGenerator={() => navigateToTab('description')}
               />
             )}
 
