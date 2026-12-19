@@ -186,7 +186,7 @@ input[type="range"].nf-slider::-moz-range-thumb {
 .nf-marquee-track-rtl {
   display: flex;
   width: max-content;
-  animation: nf-marquee-rtl 42s linear infinite;
+  animation: nf-marquee-rtl 75s linear infinite;
   will-change: transform;
 }
 
