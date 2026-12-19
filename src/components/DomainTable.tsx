@@ -6,7 +6,6 @@ import {
   GitBranch,
   Loader2,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import {
   buildRegistrarUrls,
@@ -16,9 +15,7 @@ import {
 
 interface DomainTableProps {
   items: DomainIdea[];
-  shortlistedDomains: Set<string>;
   activeVariationDomain: string | null;
-  onToggleShortlist: (idea: DomainIdea) => void;
   onAnalyze: (idea: DomainIdea) => void;
   onGenerateVariations: (idea: DomainIdea) => void;
 }
@@ -65,9 +62,7 @@ export function getAvailabilityLabel(idea: Pick<DomainIdea, 'availabilityStatus'
 
 export function DomainTable({
   items,
-  shortlistedDomains,
   activeVariationDomain,
-  onToggleShortlist,
   onAnalyze,
   onGenerateVariations,
 }: DomainTableProps) {
@@ -96,7 +91,6 @@ export function DomainTable({
       {/* Mobile Stacked List */}
       <div className="space-y-3 md:hidden">
         {items.map((idea) => {
-          const isShortlisted = shortlistedDomains.has(idea.domain);
           const isVarLoading = activeVariationDomain === idea.domain;
           const isCopied = copiedDomain === idea.domain;
           const badge = getAvailabilityLabel(idea);
@@ -170,20 +164,6 @@ export function DomainTable({
 
                   <button
                     type="button"
-                    onClick={() => onToggleShortlist(idea)}
-                    aria-label={isShortlisted ? `Remove ${idea.domain}` : `Shortlist ${idea.domain}`}
-                    aria-pressed={isShortlisted}
-                    className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${
-                      isShortlisted
-                        ? 'bg-[#E3FF00] text-black'
-                        : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]'
-                    }`}
-                  >
-                    <Star className="h-4 w-4" fill={isShortlisted ? 'currentColor' : 'none'} />
-                  </button>
-
-                  <button
-                    type="button"
                     onClick={() => void handleCopy(idea.domain)}
                     aria-label={isCopied ? `Copied ${idea.domain}` : `Copy ${idea.domain}`}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]"
@@ -228,7 +208,6 @@ export function DomainTable({
             </thead>
             <tbody className="divide-y divide-neutral-100 dark:divide-[#1F1F1F]">
               {items.map((idea) => {
-                const isShortlisted = shortlistedDomains.has(idea.domain);
                 const isVarLoading = activeVariationDomain === idea.domain;
                 const isCopied = copiedDomain === idea.domain;
                 const badge = getAvailabilityLabel(idea);
@@ -304,21 +283,6 @@ export function DomainTable({
                           ) : (
                             <GitBranch className="h-3.5 w-3.5" />
                           )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onToggleShortlist(idea)}
-                          title={isShortlisted ? 'Remove from shortlist' : 'Save to shortlist'}
-                          aria-label={isShortlisted ? `Remove ${idea.domain}` : `Shortlist ${idea.domain}`}
-                          aria-pressed={isShortlisted}
-                          className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                            isShortlisted
-                              ? 'bg-[#E3FF00] text-black hover:bg-[#d2ec00]'
-                              : 'text-neutral-500 hover:bg-neutral-200/70 hover:text-black dark:text-neutral-400 dark:hover:bg-[#222222] dark:hover:text-[#E3FF00]'
-                          }`}
-                        >
-                          <Star className="h-3.5 w-3.5" fill={isShortlisted ? 'currentColor' : 'none'} />
                         </button>
 
                         <button

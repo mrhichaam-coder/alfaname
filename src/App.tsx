@@ -14,12 +14,9 @@ import {
 } from 'lucide-react';
 import {
   escapeCsvCell,
-  safeParseShortlist,
   TLDS,
   type DeepAnalysis,
   type DomainIdea,
-  type ReviewStage,
-  type ShortlistItem,
   type SortOption,
 } from '../shared/domainTypes.ts';
 import { Header, type WorkspaceTab } from './components/Header.tsx';
@@ -38,7 +35,7 @@ import { DomainTable } from './components/DomainTable.tsx';
 import { DomainSkeletons } from './components/DomainSkeletons.tsx';
 import { BulkCheckerView } from './components/BulkCheckerView.tsx';
 import { AppraisalView } from './components/AppraisalView.tsx';
-import { ShortlistDrawer } from './components/ShortlistDrawer.tsx';
+import { InfoPagesView, type InfoPageTab } from './components/InfoPagesView.tsx';
 import { AnalysisModal } from './components/AnalysisModal.tsx';
 import { SeoContentSection } from './components/SeoContentSection.tsx';
 import {
@@ -47,7 +44,6 @@ import {
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
 
-const SHORTLIST_STORAGE_KEY = 'nameforge-shortlist-v1';
 const THEME_STORAGE_KEY = 'nameforge-theme';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'alfaname-sidebar-width-v1';
 const DEFAULT_SIDEBAR_WIDTH = 348;
@@ -125,26 +121,17 @@ const INITIAL_FORM: GeneratorFormState = {
   languages: ['English'],
 };
 
-function loadInitialShortlist(): ShortlistItem[] {
-  try {
-    const raw = localStorage.getItem(SHORTLIST_STORAGE_KEY);
-    if (!raw) return [];
-    const { items } = safeParseShortlist(raw);
-    return items.map((item) => ({
-      ...item,
-      stage: item.stage ?? 'Saved',
-      notes: item.notes ?? '',
-    }));
-  } catch {
-    return [];
-  }
-}
-
 function getInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Ignore storage error
+  }
   if (typeof document !== 'undefined') {
     return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
   }
-  return 'dark';
+  return 'light';
 }
 
 function getInitialPreset(): NicheSeoPreset | null {
@@ -154,12 +141,16 @@ function getInitialPreset(): NicheSeoPreset | null {
 
 function getInitialTabFromHash(): WorkspaceTab {
   if (typeof window === 'undefined') return 'home';
-  const h = window.location.hash.toLowerCase();
+  const h = window.location.hash.toLowerCase().replace(/\/+$/, '');
   if (h === '#/description') return 'description';
   if (h === '#/two-words') return 'two-words';
   if (h === '#/geo') return 'geo';
   if (h === '#/checker') return 'checker';
   if (h === '#/appraisal') return 'appraisal';
+  if (h === '#/privacy') return 'privacy';
+  if (h === '#/terms') return 'terms';
+  if (h === '#/about') return 'about';
+  if (h === '#/contact') return 'contact';
   if (h.startsWith('#/niche/')) {
     const preset = getNichePresetFromHash(window.location.hash);
     if (preset?.formPatch?.mode === 'geo') return 'geo';
@@ -167,6 +158,10 @@ function getInitialTabFromHash(): WorkspaceTab {
     return 'description';
   }
   return 'home';
+}
+
+function isInfoPage(tab: WorkspaceTab): tab is InfoPageTab {
+  return tab === 'privacy' || tab === 'terms' || tab === 'about' || tab === 'contact';
 }
 
 function tabToHash(tab: WorkspaceTab): string {
@@ -219,10 +214,6 @@ export default function App() {
   const [minScore, setMinScore] = useState(0);
   const [availableOnlyFilter, setAvailableOnlyFilter] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('brandability');
-
-  // Shortlist (persisted in localStorage)
-  const [shortlist, setShortlist] = useState<ShortlistItem[]>(loadInitialShortlist);
-  const [shortlistOpen, setShortlistOpen] = useState(false);
 
   // Mobile sidebar overlay & desktop resizable sidebar width
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -305,15 +296,6 @@ export default function App() {
     setSidebarWidth((prev) => (prev >= 440 ? DEFAULT_SIDEBAR_WIDTH : 500));
   }, []);
 
-  // Persist shortlist
-  useEffect(() => {
-    try {
-      localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(shortlist));
-    } catch {
-      // Ignore storage error
-    }
-  }, [shortlist]);
-
   const navigateToTab = useCallback((tab: WorkspaceTab, updateHash = true) => {
     setActiveTab(tab);
     setMobileFiltersOpen(false);
@@ -358,6 +340,8 @@ export default function App() {
             ? 'two-words'
             : 'description'
       );
+    } else {
+      setActiveTab('home');
     }
 
     if (updateHash && typeof window !== 'undefined') {
@@ -400,7 +384,32 @@ export default function App() {
 
   // Dynamically update title, description, Open Graph, Twitter Card, and canonical tags
   useEffect(() => {
-    const seo = activePreset ?? DEFAULT_SEO;
+    const infoSeoMap: Record<InfoPageTab, { title: string; description: string }> = {
+      privacy: {
+        title: 'Privacy Policy | Alfa Name',
+        description:
+          'Learn how Alfa Name handles domain queries, browser localStorage preferences, Google Tag Manager analytics, and third-party registrar links.',
+      },
+      terms: {
+        title: 'Terms of Service | Alfa Name',
+        description:
+          'Read the Alfa Name Terms of Service covering domain availability checks, automated domain appraisals, and acceptable platform use.',
+      },
+      about: {
+        title: 'About Us | Alfa Name',
+        description:
+          'About Alfa Name — AI domain name generator, bulk availability checker, and deterministic domain appraisal workspace.',
+      },
+      contact: {
+        title: 'Contact Us | Alfa Name',
+        description:
+          'Contact Alfa Name for product feedback, domain inquiries, availability lookup questions, or partnerships.',
+      },
+    };
+
+    const seo = isInfoPage(activeTab)
+      ? infoSeoMap[activeTab]
+      : activePreset ?? DEFAULT_SEO;
     document.title = seo.title;
 
     const setMeta = (selector: string, attribute: 'content' | 'href', value: string) => {
@@ -411,7 +420,11 @@ export default function App() {
     const canonicalUrl =
       window.location.origin +
       window.location.pathname +
-      (activePreset ? `#/niche/${activePreset.slug}` : '');
+      (isInfoPage(activeTab)
+        ? `#/${activeTab}`
+        : activePreset
+          ? `#/niche/${activePreset.slug}`
+          : '');
 
     setMeta('meta[name="description"]', 'content', seo.description);
     setMeta('meta[property="og:title"]', 'content', seo.title);
@@ -420,69 +433,7 @@ export default function App() {
     setMeta('meta[name="twitter:title"]', 'content', seo.title);
     setMeta('meta[name="twitter:description"]', 'content', seo.description);
     setMeta('#nf-canonical-link', 'href', canonicalUrl);
-  }, [activePreset]);
-
-  const shortlistedDomains = useMemo(
-    () => new Set(shortlist.map((item) => item.domain)),
-    [shortlist]
-  );
-
-  const shortlistByDomain = useMemo(() => {
-    const map = new Map<string, ShortlistItem>();
-    for (const item of shortlist) {
-      map.set(item.domain, item);
-    }
-    return map;
-  }, [shortlist]);
-
-  const toggleShortlist = useCallback((idea: DomainIdea) => {
-    setShortlist((prev) => {
-      const exists = prev.some((item) => item.domain === idea.domain);
-      if (exists) {
-        return prev.filter((item) => item.domain !== idea.domain);
-      }
-      return [
-        {
-          ...idea,
-          savedAt: new Date().toISOString(),
-          stage: 'Saved',
-          notes: '',
-        },
-        ...prev,
-      ];
-    });
-  }, []);
-
-  const updateShortlistReview = useCallback(
-    (domain: string, patch: { stage?: ReviewStage; note?: string }) => {
-      setShortlist((prev) => {
-        const idx = prev.findIndex((item) => item.domain === domain);
-        if (idx === -1) {
-          // If updating from AnalysisModal for a domain not yet shortlisted, auto-save it
-          if (selectedIdea && selectedIdea.domain === domain) {
-            return [
-              {
-                ...selectedIdea,
-                savedAt: new Date().toISOString(),
-                stage: patch.stage ?? 'Saved',
-                notes: patch.note ?? '',
-              },
-              ...prev,
-            ];
-          }
-          return prev;
-        }
-        const next = [...prev];
-        next[idx] = {
-          ...next[idx],
-          ...(patch.stage !== undefined ? { stage: patch.stage } : {}),
-          ...(patch.note !== undefined ? { notes: patch.note } : {}),
-        };
-        return next;
-      });
-    },
-    [selectedIdea]
-  );
+  }, [activePreset, activeTab]);
 
   const handleResetForm = useCallback(() => {
     const locked = tabToMode(activeTab);
@@ -956,15 +907,13 @@ export default function App() {
   return (
     <div
       id="top"
-      className="dark min-h-screen bg-black pb-20 text-white md:pb-0"
+      className="min-h-screen bg-white pb-20 text-neutral-950 transition-colors md:pb-0 dark:bg-black dark:text-white"
     >
       <Header
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         activeTab={activeTab}
         onTabChange={navigateToTab}
-        shortlistCount={shortlist.length}
-        onOpenShortlist={() => setShortlistOpen(true)}
         onOpenMobileFilters={() => setMobileFiltersOpen(true)}
       />
 
@@ -973,7 +922,7 @@ export default function App() {
       {/* Tablet Responsive Tabs (md to xl) */}
       <nav
         aria-label="Workspace pages tablet"
-        className="hidden items-center justify-center gap-1 overflow-x-auto border-b border-white/10 bg-black/90 px-4 py-2 text-white md:flex xl:hidden"
+        className="hidden items-center justify-center gap-1 overflow-x-auto border-b border-neutral-200 bg-white/95 px-4 py-2 text-neutral-900 md:flex xl:hidden dark:border-white/10 dark:bg-black/90 dark:text-white"
       >
         {(
           [
@@ -994,8 +943,8 @@ export default function App() {
               onClick={() => navigateToTab(tab.id)}
               className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors ${
                 active
-                  ? 'bg-[#E3FF00] text-black'
-                  : 'text-white/75 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#E3FF00] text-black shadow-xs'
+                  : 'text-neutral-600 hover:bg-neutral-100 hover:text-black dark:text-white/75 dark:hover:bg-white/10 dark:hover:text-white'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -1007,26 +956,28 @@ export default function App() {
 
       {/* Full-Bleed Home Hero Page */}
       {activeTab === 'home' ? (
-        <div className="bg-black text-white">
+        <div className="bg-white text-neutral-950 dark:bg-black dark:text-white">
           <HomeHeroPage
             onNavigate={navigateToTab}
             onGenerateFromHome={handleGenerateFromHome}
             onCheckDomainFromHome={handleCheckDomainFromHome}
             onOpenBulkMode={handleOpenBulkMode}
           />
-          <div className="relative bg-black px-4 py-4 text-white sm:px-6 lg:px-8">
+          <div className="relative bg-white px-4 py-4 text-neutral-950 sm:px-6 lg:px-8 dark:bg-black dark:text-white">
             <SeoContentSection
               activeSlug={activePreset?.slug ?? null}
+              activePage={activeTab}
               onSelectPreset={(preset) => applyPreset(preset, true)}
+              onSelectPage={(tab) => navigateToTab(tab)}
             />
           </div>
         </div>
       ) : (
-        <div className="relative flex min-h-[calc(100vh-60px)] w-full overflow-x-clip bg-black text-white">
-          {/* Atmospheric radial glow matching HomeHeroPage */}
+        <div className="relative flex min-h-[calc(100vh-60px)] w-full overflow-x-clip bg-white text-neutral-950 dark:bg-black dark:text-white">
+          {/* Atmospheric radial glow (dark mode only) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed inset-0 z-0"
+            className="pointer-events-none fixed inset-0 z-0 hidden dark:block"
             style={{
               background:
                 'radial-gradient(58% 60% at 58% 28%, rgba(227, 255, 0, 0.14) 0%, rgba(124, 145, 0, 0.08) 38%, rgba(12, 14, 3, 0.94) 72%, #000000 100%)',
@@ -1125,17 +1076,18 @@ export default function App() {
                 initialMode={bulkInitialMode}
                 onConsumeInitialMode={() => setBulkInitialMode(undefined)}
                 onConsumeInitialDomains={() => setBulkSeedDomains(undefined)}
-                shortlistedDomains={shortlistedDomains}
-                onToggleShortlist={toggleShortlist}
                 onAnalyze={(item) => void fetchDeepAnalysis(item)}
               />
             )}
 
             {activeTab === 'appraisal' && (
-              <AppraisalView
-                shortlistedDomains={shortlistedDomains}
-                onToggleShortlist={toggleShortlist}
-                onAnalyze={(item) => void fetchDeepAnalysis(item)}
+              <AppraisalView />
+            )}
+
+            {isInfoPage(activeTab) && (
+              <InfoPagesView
+                page={activeTab}
+                onNavigate={(tab) => navigateToTab(tab)}
               />
             )}
 
@@ -1223,27 +1175,27 @@ export default function App() {
           {/* Empty / Welcome State */}
           {!isGenerating && results.length === 0 && !availabilityStats.hasGenerated && (
             <div className="mx-auto max-w-3xl py-10 text-center sm:py-16">
-              <p className="text-xs font-semibold text-[#E3FF00]">
+              <p className="inline-block text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
                 {pageHeading.eyebrow}
               </p>
-              <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl">
+              <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-balance text-neutral-950 sm:text-4xl dark:text-white">
                 {pageHeading.h1}
               </h1>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-neutral-400 sm:text-base">
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-base dark:text-neutral-400">
                 {pageHeading.lead}
               </p>
 
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="mx-auto mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-[#E3FF00] px-5 text-sm font-bold text-black hover:bg-[#d2ec00] lg:hidden"
+                className="mx-auto mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-[#E3FF00] px-5 text-sm font-bold text-black shadow-xs hover:bg-[#d2ec00] lg:hidden"
               >
                 <span>Open Generator Controls</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
 
-              <div className="mt-10 border-t border-white/10 pt-7">
-                <p className="text-center text-xs font-semibold text-white">
+              <div className="mt-10 border-t border-neutral-200 pt-7 dark:border-white/10">
+                <p className="text-center text-xs font-semibold text-neutral-900 dark:text-white">
                   Try a quick brief
                 </p>
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1323,9 +1275,7 @@ export default function App() {
                       <DomainCard
                         key={`var-${idea.domain}`}
                         idea={idea}
-                        isShortlisted={shortlistedDomains.has(idea.domain)}
                         isGeneratingVariations={activeVariationDomain === idea.domain}
-                        onToggleShortlist={toggleShortlist}
                         onAnalyze={(item) => void fetchDeepAnalysis(item)}
                         onGenerateVariations={(item) => void handleGenerateVariations(item)}
                         isVariation
@@ -1384,9 +1334,7 @@ export default function App() {
                 ) : viewMode === 'table' ? (
                   <DomainTable
                     items={filteredAndSortedResults}
-                    shortlistedDomains={shortlistedDomains}
                     activeVariationDomain={activeVariationDomain}
-                    onToggleShortlist={toggleShortlist}
                     onAnalyze={(item) => void fetchDeepAnalysis(item)}
                     onGenerateVariations={(item) => void handleGenerateVariations(item)}
                   />
@@ -1396,9 +1344,7 @@ export default function App() {
                       <DomainCard
                         key={idea.domain}
                         idea={idea}
-                        isShortlisted={shortlistedDomains.has(idea.domain)}
                         isGeneratingVariations={activeVariationDomain === idea.domain}
-                        onToggleShortlist={toggleShortlist}
                         onAnalyze={(item) => void fetchDeepAnalysis(item)}
                         onGenerateVariations={(item) => void handleGenerateVariations(item)}
                       />
@@ -1418,23 +1364,13 @@ export default function App() {
           {/* Below-the-fold SEO Guide, FAQ Accordion & Footer */}
           <SeoContentSection
             activeSlug={activePreset?.slug ?? null}
+            activePage={activeTab}
             onSelectPreset={(preset) => applyPreset(preset, true)}
+            onSelectPage={(tab) => navigateToTab(tab)}
           />
           </main>
         </div>
       )}
-
-      {/* Shortlist Drawer */}
-      <ShortlistDrawer
-        open={shortlistOpen}
-        items={shortlist}
-        onClose={() => setShortlistOpen(false)}
-        onRemove={(domain) =>
-          setShortlist((prev) => prev.filter((item) => item.domain !== domain))
-        }
-        onClearAll={() => setShortlist([])}
-        onAnalyze={(item) => void fetchDeepAnalysis(item)}
-      />
 
       {/* Deep Analysis Modal */}
       <AnalysisModal
@@ -1442,28 +1378,21 @@ export default function App() {
         analysis={selectedIdea ? analysisCache[selectedIdea.domain] ?? null : null}
         isLoading={isAnalyzing}
         error={analysisError}
-        isShortlisted={selectedIdea ? shortlistedDomains.has(selectedIdea.domain) : false}
         isGeneratingVariations={
           selectedIdea ? activeVariationDomain === selectedIdea.domain : false
         }
-        reviewStage={
-          selectedIdea ? shortlistByDomain.get(selectedIdea.domain)?.stage ?? 'Saved' : 'Saved'
-        }
-        reviewNote={selectedIdea ? shortlistByDomain.get(selectedIdea.domain)?.notes ?? '' : ''}
         onClose={() => setSelectedIdea(null)}
         onRetry={() => {
           if (selectedIdea) void fetchDeepAnalysis(selectedIdea, true);
         }}
-        onToggleShortlist={toggleShortlist}
         onGenerateVariations={(item) => void handleGenerateVariations(item)}
-        onUpdateReview={updateShortlistReview}
         onBulkCheckTlds={handleBulkCheckFromModal}
       />
 
       {/* Mobile Fixed Thumb-Zone Navigation Bar */}
       <nav
         aria-label="Workspace pages mobile bottom"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/12 bg-black/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-white/12 dark:bg-black/95"
       >
         <div className="grid grid-cols-6">
           {(
@@ -1486,14 +1415,14 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex h-14 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold transition-colors ${
                   active
-                    ? 'text-[#E3FF00]'
-                    : 'text-white/65 hover:text-white active:text-white'
+                    ? 'text-black dark:text-[#E3FF00]'
+                    : 'text-neutral-500 hover:text-black active:text-black dark:text-white/65 dark:hover:text-white dark:active:text-white'
                 }`}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-[#E3FF00]"
+                    className="absolute top-0 inset-x-3 h-[3px] rounded-b-full bg-black dark:h-0.5 dark:bg-[#E3FF00]"
                   />
                 )}
                 <Icon className="h-4 w-4 shrink-0" />

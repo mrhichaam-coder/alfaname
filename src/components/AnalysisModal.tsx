@@ -6,11 +6,8 @@ import {
   ExternalLink,
   GitBranch,
   Globe,
-  Layers,
   Loader2,
-  MessageSquarePlus,
   Sparkles,
-  Star,
   Volume2,
   X,
 } from 'lucide-react';
@@ -22,29 +19,19 @@ import {
   type DomainIdea,
 } from '../../shared/domainTypes.ts';
 
-export type ReviewStage = 'Saved' | 'Shortlisted' | 'Finalist';
-
 export interface AnalysisModalProps {
   idea: DomainIdea | null;
   analysis: DeepAnalysis | null;
   isLoading: boolean;
   error: string | null;
-  isShortlisted: boolean;
   isGeneratingVariations: boolean;
-  reviewStage?: ReviewStage;
-  reviewNote?: string;
   onClose: () => void;
   onRetry: () => void;
-  onToggleShortlist: (idea: DomainIdea) => void;
   onGenerateVariations: (idea: DomainIdea) => void;
-  onUpdateReview?: (
-    domain: string,
-    patch: { stage?: ReviewStage; note?: string },
-  ) => void;
   onBulkCheckTlds?: (domains: string[]) => void;
 }
 
-type ModalTab = 'overview' | 'extensions' | 'review';
+type ModalTab = 'overview' | 'extensions';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -56,7 +43,6 @@ const FOCUSABLE_SELECTOR = [
 ].join(',');
 
 const COPY_FEEDBACK_MS = 1500;
-const REVIEW_STAGES: ReviewStage[] = ['Saved', 'Shortlisted', 'Finalist'];
 
 const AVAILABILITY_META: Record<
   AvailabilityStatus,
@@ -278,19 +264,13 @@ export function AnalysisModal({
   analysis,
   isLoading,
   error,
-  isShortlisted,
   isGeneratingVariations,
-  reviewStage = 'Saved',
-  reviewNote = '',
   onClose,
   onRetry,
-  onToggleShortlist,
   onGenerateVariations,
-  onUpdateReview,
   onBulkCheckTlds,
 }: AnalysisModalProps) {
   const [activeTab, setActiveTab] = useState<ModalTab>('overview');
-  const [noteDraft, setNoteDraft] = useState(reviewNote);
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -301,8 +281,7 @@ export function AnalysisModal({
   useEffect(() => {
     resetCopy();
     setActiveTab('overview');
-    setNoteDraft(reviewNote);
-  }, [idea?.domain, reviewNote, resetCopy]);
+  }, [idea?.domain, resetCopy]);
 
   useModalLifecycle(Boolean(idea), onClose, panelRef, closeButtonRef);
 
@@ -326,10 +305,6 @@ export function AnalysisModal({
     idea.availabilityStatus ?? 'Check Availability';
   const statusMeta = AVAILABILITY_META[statusKey];
   const primaryUrls = buildRegistrarUrls(idea.domain);
-
-  const handleCommitNote = () => {
-    onUpdateReview?.(idea.domain, { note: noteDraft.trim() });
-  };
 
   return (
     <div
@@ -395,25 +370,6 @@ export function AnalysisModal({
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
-              type="button"
-              onClick={() => onToggleShortlist(idea)}
-              aria-pressed={isShortlisted}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:h-9 sm:px-3 ${
-                isShortlisted
-                  ? 'border-black bg-[#E3FF00] text-black hover:bg-[#d2ec00] dark:border-[#E3FF00]'
-                  : 'border-neutral-300 bg-white text-black hover:border-black hover:bg-neutral-100 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]'
-              }`}
-            >
-              <Star
-                className="h-3.5 w-3.5"
-                fill={isShortlisted ? 'currentColor' : 'none'}
-              />
-              <span className="hidden sm:inline">
-                {isShortlisted ? 'Shortlisted' : 'Shortlist'}
-              </span>
-            </button>
-
-            <button
               ref={closeButtonRef}
               type="button"
               onClick={onClose}
@@ -425,7 +381,7 @@ export function AnalysisModal({
           </div>
         </div>
 
-        {/* NameStation-style Sub-Navigation Tabs */}
+        {/* Sub-Navigation Tabs */}
         <div
           role="tablist"
           aria-label="Domain analysis sections"
@@ -439,7 +395,6 @@ export function AnalysisModal({
                 label: `TLD Matrix (${extensionRows.length})`,
                 icon: Globe,
               },
-              { id: 'review', label: 'Shortlist & Notes', icon: Layers },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
@@ -794,68 +749,6 @@ export function AnalysisModal({
             </div>
           )}
 
-          {activeTab === 'review' && (
-            <div className="space-y-5">
-              <div>
-                <h3 className="text-sm font-semibold text-black dark:text-white">
-                  Shortlist Stage
-                </h3>
-                <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                  Move candidates through review stages before registering.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {REVIEW_STAGES.map((stage) => {
-                    const selected = reviewStage === stage;
-                    return (
-                      <button
-                        key={stage}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() =>
-                          onUpdateReview?.(idea.domain, { stage })
-                        }
-                        className={`inline-flex h-9 items-center rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
-                          selected
-                            ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
-                            : 'border-neutral-300 bg-white text-neutral-700 hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-300'
-                        }`}
-                      >
-                        {stage}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="domain-review-note"
-                  className="flex items-center gap-1.5 text-sm font-semibold text-black dark:text-white"
-                >
-                  <MessageSquarePlus className="h-4 w-4" />
-                  <span>Stakeholder / Naming Notes</span>
-                </label>
-                <textarea
-                  id="domain-review-note"
-                  rows={4}
-                  value={noteDraft}
-                  onChange={(e) => setNoteDraft(e.target.value)}
-                  onBlur={handleCommitNote}
-                  placeholder="Add trademark thoughts, client feedback, or positioning notes..."
-                  className="mt-2 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-sm dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
-                />
-                <div className="mt-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={handleCommitNote}
-                    className="inline-flex h-10 items-center rounded-lg bg-black px-4 text-xs font-semibold text-[#E3FF00] sm:h-8 sm:px-3 dark:bg-[#E3FF00] dark:text-black"
-                  >
-                    Save note
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Footer */}

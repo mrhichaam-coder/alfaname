@@ -6,15 +6,12 @@ import {
   ExternalLink,
   GitBranch,
   Loader2,
-  Star,
 } from 'lucide-react';
 import { buildRegistrarUrls, type DomainIdea } from '../../shared/domainTypes.ts';
 
 interface DomainCardProps {
   idea: DomainIdea;
-  isShortlisted: boolean;
   isGeneratingVariations: boolean;
-  onToggleShortlist: (idea: DomainIdea) => void;
   onAnalyze: (idea: DomainIdea) => void;
   onGenerateVariations: (idea: DomainIdea) => void;
   isVariation?: boolean;
@@ -28,9 +25,7 @@ function getScoreBarClass(score: number): string {
 
 export function DomainCard({
   idea,
-  isShortlisted,
   isGeneratingVariations,
-  onToggleShortlist,
   onAnalyze,
   onGenerateVariations,
   isVariation = false,
@@ -116,28 +111,6 @@ export function DomainCard({
               ) : (
                 <Copy className="h-3.5 w-3.5" />
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onToggleShortlist(idea)}
-              aria-label={
-                isShortlisted
-                  ? `Remove ${idea.domain} from shortlist`
-                  : `Save ${idea.domain} to shortlist`
-              }
-              aria-pressed={isShortlisted}
-              title={isShortlisted ? 'Saved to shortlist' : 'Save to shortlist'}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-black sm:h-8 sm:w-8 dark:focus-visible:outline-[#E3FF00] ${
-                isShortlisted
-                  ? 'bg-[#E3FF00] text-black hover:bg-[#d2ec00]'
-                  : 'text-neutral-400 hover:bg-neutral-100 hover:text-black dark:text-neutral-500 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]'
-              }`}
-            >
-              <Star
-                className="h-4 w-4"
-                fill={isShortlisted ? 'currentColor' : 'none'}
-              />
             </button>
           </div>
         </div>

@@ -18,7 +18,7 @@
     <title>Free AI Domain Name Generator — Brandable Ideas | Alfa Name</title>
     <meta
       name="description"
-      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and shortlist ideas fast."
+      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and compare ideas fast."
     />
     <meta name="robots" content="index, follow" />
 
@@ -28,7 +28,7 @@
     <meta property="og:title" content="Free AI Domain Name Generator — Brandable Ideas | Alfa Name" />
     <meta
       property="og:description"
-      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and shortlist ideas fast."
+      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and compare ideas fast."
     />
     <meta property="og:image" content="/src/assets/images/namefo_og_banner_1797618220660.jpg" />
     <meta property="og:image:alt" content="Alfa Name — Free AI Domain Name Generator & Brandability Analyzer" />
@@ -39,7 +39,7 @@
     <meta name="twitter:title" content="Free AI Domain Name Generator — Brandable Ideas | Alfa Name" />
     <meta
       name="twitter:description"
-      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and shortlist ideas fast."
+      content="Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and compare ideas fast."
     />
     <meta name="twitter:image" content="/src/assets/images/namefo_og_banner_1797618220660.jpg" />
 
@@ -80,7 +80,7 @@
             "name": "Is this AI domain generator free?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Alfa Name is free to use for generating domain ideas, two-word blends, geo domains, brandability scores, and CSV shortlists with no account required."
+              "text": "Yes. Alfa Name is free to use for generating domain ideas, two-word blends, geo domains, brandability scores, and CSV exports with no account required."
             }
           },
           {
@@ -133,12 +133,20 @@
           if (ogUrl) ogUrl.setAttribute('content', url);
         } catch (e) {}
         try {
-          document.documentElement.classList.add('dark');
+          var savedTheme = localStorage.getItem('nameforge-theme');
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-black text-white antialiased">
+  <body class="bg-white text-neutral-950 antialiased dark:bg-black dark:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

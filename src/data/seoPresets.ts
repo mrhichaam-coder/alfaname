@@ -31,7 +31,7 @@ export interface NicheSeoPreset {
 export const DEFAULT_SEO = {
   title: 'Free AI Domain Name Generator — Brandable Ideas | Alfa Name',
   description:
-    "Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and shortlist ideas fast.",
+    "Generate brandable, SEO-ready domain names with Alfa Name's free AI domain name generator. Check live availability, score clarity, and compare ideas fast.",
   eyebrow: 'Free naming & brandability workspace',
   h1: 'Free AI Domain Name Generator',
   lead: 'Generate short, brandable domain names scored for memorability, radio-test clarity, and SEO fit. Verify real-time availability directly at live registrars.',
@@ -238,7 +238,7 @@ export const SEO_FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Is this AI domain generator free?',
     answer:
-      'Yes. Alfa Name is free to use for generating domain ideas, two-word blends, geo domains, brandability scores, and CSV shortlists with no account required.',
+      'Yes. Alfa Name is free to use for generating domain ideas, two-word blends, geo domains, brandability scores, and CSV exports with no account required.',
   },
   {
     question: 'How do I find an available .com domain?',

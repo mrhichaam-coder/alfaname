@@ -7,15 +7,31 @@ import {
   type NicheSeoPreset,
 } from '../data/seoPresets.ts';
 import { SponsorsBar } from './SponsorsBar.tsx';
+import type { WorkspaceTab } from './Header.tsx';
 
 interface SeoContentSectionProps {
   activeSlug: string | null;
+  activePage?: WorkspaceTab;
   onSelectPreset: (preset: NicheSeoPreset | null) => void;
+  onSelectPage?: (tab: WorkspaceTab) => void;
 }
+
+const FOOTER_INFO_PAGES: Array<{
+  id: Extract<WorkspaceTab, 'privacy' | 'terms' | 'about' | 'contact'>;
+  label: string;
+  href: string;
+}> = [
+  { id: 'privacy', label: 'Privacy Policy', href: '/#/privacy' },
+  { id: 'terms', label: 'Terms of Service', href: '/#/terms' },
+  { id: 'about', label: 'About Us', href: '/#/about' },
+  { id: 'contact', label: 'Contact Us', href: '/#/contact' },
+];
 
 export function SeoContentSection({
   activeSlug,
+  activePage,
   onSelectPreset,
+  onSelectPage,
 }: SeoContentSectionProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -126,9 +142,14 @@ export function SeoContentSection({
               className="inline-flex items-center justify-center transition-transform hover:scale-[1.03]"
             >
               <img
+                src="/assets/alfaname-logo-black.png"
+                alt="AlfaName"
+                className="block h-20 w-auto select-none object-contain sm:h-[104px] dark:hidden"
+              />
+              <img
                 src="/assets/alfaname-logo-white.png"
                 alt="AlfaName"
-                className="h-20 w-auto select-none object-contain sm:h-[104px]"
+                className="hidden h-20 w-auto select-none object-contain sm:h-[104px] dark:block"
               />
             </a>
             <p className="mx-auto mt-3 max-w-md px-2 text-xs leading-relaxed text-neutral-500 dark:text-neutral-400">
@@ -146,7 +167,7 @@ export function SeoContentSection({
                   href="/#/"
                   onClick={(e) => handlePresetClick(e, null)}
                   className={`inline-flex min-h-[32px] items-center transition-colors hover:text-black hover:underline sm:min-h-0 dark:hover:text-[#E3FF00] ${
-                    activeSlug === null
+                    activeSlug === null && (!activePage || activePage === 'home')
                       ? 'font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00]'
                       : 'text-neutral-600 dark:text-neutral-400'
                   }`}
@@ -169,6 +190,36 @@ export function SeoContentSection({
                   </a>
                 </li>
               ))}
+            </ul>
+          </nav>
+
+          <nav aria-label="Company and legal">
+            <h2 className="text-xs font-semibold text-black dark:text-white">
+              Company & Legal
+            </h2>
+            <ul className="mt-2.5 flex flex-wrap justify-center gap-x-5 gap-y-2 px-2 text-xs sm:gap-x-6">
+              {FOOTER_INFO_PAGES.map((item) => {
+                const isActive = activePage === item.id;
+                return (
+                  <li key={item.id}>
+                    <a
+                      href={item.href}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onSelectPage?.(item.id);
+                      }}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`inline-flex min-h-[36px] items-center whitespace-nowrap transition-colors hover:text-black hover:underline sm:min-h-0 dark:hover:text-[#E3FF00] ${
+                        isActive
+                          ? 'font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00]'
+                          : 'text-neutral-600 dark:text-neutral-400'
+                      }`}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
         </div>

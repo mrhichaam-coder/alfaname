@@ -10,7 +10,6 @@ import {
   Loader2,
   Search,
   Sparkles,
-  Star,
 } from 'lucide-react';
 import {
   buildRegistrarUrls,
@@ -26,8 +25,6 @@ interface BulkCheckerViewProps {
   initialMode?: 'root' | 'bulk';
   onConsumeInitialMode?: () => void;
   onConsumeInitialDomains?: () => void;
-  shortlistedDomains: Set<string>;
-  onToggleShortlist: (idea: DomainIdea) => void;
   onAnalyze: (idea: DomainIdea) => void;
 }
 
@@ -52,8 +49,6 @@ export function BulkCheckerView({
   initialMode,
   onConsumeInitialMode,
   onConsumeInitialDomains,
-  shortlistedDomains,
-  onToggleShortlist,
   onAnalyze,
 }: BulkCheckerViewProps) {
   const [inputMode, setInputMode] = useState<'root' | 'bulk'>(initialMode ?? 'root');
@@ -223,15 +218,15 @@ export function BulkCheckerView({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-col items-center gap-4 border-b border-white/10 pb-6 text-center">
+      <div className="flex flex-col items-center gap-4 border-b border-neutral-200 pb-6 text-center dark:border-white/10">
         <div>
-          <p className="text-xs font-semibold text-[#E3FF00]">
+          <p className="inline-block text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
             TLD & Bulk Checker
           </p>
-          <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
             Check one name across TLDs or scan a bulk list
           </h1>
-          <p className="mx-auto mt-1.5 max-w-xl text-sm text-neutral-400">
+          <p className="mx-auto mt-1.5 max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
             Runs live RDAP registry lookups with DNS fallback for up to 50 domains at a time.
           </p>
         </div>
@@ -463,7 +458,6 @@ export function BulkCheckerView({
             {visibleResults.map((item) => {
               const badge = getAvailabilityLabel(item);
               const urls = buildRegistrarUrls(item.domain);
-              const isShortlisted = shortlistedDomains.has(item.domain);
               const idea = toDomainIdea(item);
 
               return (
@@ -526,18 +520,6 @@ export function BulkCheckerView({
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => onToggleShortlist(idea)}
-                        aria-label={isShortlisted ? `Remove ${item.domain}` : `Shortlist ${item.domain}`}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${
-                          isShortlisted
-                            ? 'bg-[#E3FF00] text-black'
-                            : 'text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]'
-                        }`}
-                      >
-                        <Star className="h-4 w-4" fill={isShortlisted ? 'currentColor' : 'none'} />
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => void handleCopy(item.domain, item.domain)}
                         aria-label={`Copy ${item.domain}`}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-[#222222]"
@@ -571,7 +553,6 @@ export function BulkCheckerView({
                   {visibleResults.map((item) => {
                     const badge = getAvailabilityLabel(item);
                     const urls = buildRegistrarUrls(item.domain);
-                    const isShortlisted = shortlistedDomains.has(item.domain);
                     const idea = toDomainIdea(item);
 
                     return (
@@ -632,18 +613,6 @@ export function BulkCheckerView({
                             >
                               <Sparkles className="h-3 w-3" />
                               <span>Analyze</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleShortlist(idea)}
-                              title={isShortlisted ? 'Remove from shortlist' : 'Save to shortlist'}
-                              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
-                                isShortlisted
-                                  ? 'bg-[#E3FF00] text-black hover:bg-[#d2ec00]'
-                                  : 'text-neutral-500 hover:bg-neutral-200/70 hover:text-black dark:text-neutral-400 dark:hover:bg-[#222222] dark:hover:text-[#E3FF00]'
-                              }`}
-                            >
-                              <Star className="h-3.5 w-3.5" fill={isShortlisted ? 'currentColor' : 'none'} />
                             </button>
                             <button
                               type="button"

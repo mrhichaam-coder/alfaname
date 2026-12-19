@@ -10,22 +10,17 @@ import {
   History,
   Loader2,
   Search,
-  Star,
   Trash2,
 } from 'lucide-react';
 import {
   buildRegistrarUrls,
   type AppraisalRecord,
-  type DomainIdea,
 } from '../../shared/domainTypes.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
 
 interface AppraisalViewProps {
   initialDomain?: string;
   onConsumeInitialDomain?: () => void;
-  shortlistedDomains: Set<string>;
-  onToggleShortlist: (idea: DomainIdea) => void;
-  onAnalyze?: (idea: DomainIdea) => void;
 }
 
 const APPRAISAL_HISTORY_KEY = 'alfaname-appraisals-v2';
@@ -69,49 +64,30 @@ function loadSavedHistory(): AppraisalRecord[] {
   }
 }
 
-function toDomainIdeaFromAppraisal(record: AppraisalRecord): DomainIdea {
-  const { appraisal, availabilityStatus, availabilitySource, metrics } = record;
-  const displayName = metrics.root.charAt(0).toUpperCase() + metrics.root.slice(1);
-  return {
-    domain: appraisal.domain,
-    name: displayName,
-    tld: metrics.tld,
-    style: appraisal.tier,
-    tagline: `Appraised Value: ${formatUsd(appraisal.estimatedValueMid)}`,
-    rationale: appraisal.valuationSummary,
-    brandabilityScore: appraisal.brandScore,
-    seoScore: appraisal.seoCommercialScore,
-    availabilityStatus,
-    availabilitySource,
-  };
-}
-
 function getTierBadgeClasses(tier: string): string {
   switch (tier) {
     case 'Ultra-Premium':
     case 'Premium Asset':
-      return 'border-[#E3FF00]/60 bg-[#E3FF00]/15 text-[#E3FF00]';
+      return 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]/60 dark:bg-[#E3FF00]/15 dark:text-[#E3FF00]';
     case 'Commercial Strong':
-      return 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300';
+      return 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300';
     case 'Brandable Mid':
-      return 'border-sky-500/40 bg-sky-500/10 text-sky-300';
+      return 'border-sky-500/35 bg-sky-500/12 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300';
     default:
-      return 'border-neutral-700 bg-neutral-900 text-neutral-300';
+      return 'border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300';
   }
 }
 
 function getScoreBarColor(score: number): string {
-  if (score >= 82) return 'bg-[#E3FF00]';
-  if (score >= 65) return 'bg-emerald-400';
-  if (score >= 45) return 'bg-amber-400';
-  return 'bg-neutral-500';
+  if (score >= 82) return 'bg-black dark:bg-[#E3FF00]';
+  if (score >= 65) return 'bg-emerald-600 dark:bg-emerald-400';
+  if (score >= 45) return 'bg-amber-500 dark:bg-amber-400';
+  return 'bg-neutral-400 dark:bg-neutral-500';
 }
 
 export function AppraisalView({
   initialDomain,
   onConsumeInitialDomain,
-  shortlistedDomains,
-  onToggleShortlist,
 }: AppraisalViewProps) {
   const [domainInput, setDomainInput] = useState('');
   const [currentRecord, setCurrentRecord] = useState<AppraisalRecord | null>(null);
@@ -229,21 +205,18 @@ export function AppraisalView({
         availabilitySource: currentRecord.availabilitySource,
       })
     : null;
-  const isShortlisted = currentRecord
-    ? shortlistedDomains.has(currentRecord.appraisal.domain.toLowerCase())
-    : false;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Centered Header */}
-      <div className="flex flex-col items-center gap-2.5 border-b border-white/10 pb-6 text-center">
-        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#E3FF00]">
+      <div className="flex flex-col items-center gap-2.5 border-b border-neutral-200 pb-6 text-center dark:border-white/10">
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
           Domain Valuation
         </p>
-        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white sm:text-3xl">
+        <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
           Domain Name Appraisal
         </h1>
-        <p className="max-w-xl text-sm text-neutral-400">
+        <p className="max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
           Get an instant domain valuation and live RDAP/DNS status.
         </p>
       </div>
@@ -251,7 +224,7 @@ export function AppraisalView({
       {/* Input Card */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-[#262626] bg-[#0D0D0D] p-4 shadow-sm sm:p-5"
+        className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-5 dark:border-[#262626] dark:bg-[#0D0D0D]"
       >
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
@@ -263,7 +236,7 @@ export function AppraisalView({
               placeholder="Enter domain name (e.g., mintflow.com)"
               aria-label="Domain name to appraise"
               maxLength={80}
-              className="h-12 w-full rounded-xl border border-[#2E2E2E] bg-[#141414] pr-4 pl-10 font-mono text-base text-white placeholder:font-sans placeholder:text-neutral-500 focus:border-[#E3FF00] focus:outline-none sm:text-sm"
+              className="h-12 w-full rounded-xl border border-neutral-300 bg-white pr-4 pl-10 font-mono text-base text-black placeholder:font-sans placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-sm dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
             />
           </div>
 
@@ -298,7 +271,7 @@ export function AppraisalView({
                 setDomainInput(sample);
                 void runAppraisal(sample);
               }}
-              className="rounded-md border border-[#2A2A2A] bg-[#141414] px-2.5 py-1.5 font-mono text-[11px] text-neutral-300 transition-colors hover:border-[#E3FF00]/60 hover:text-[#E3FF00] sm:py-1"
+              className="rounded-md border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 font-mono text-[11px] text-neutral-700 transition-colors hover:border-black hover:text-black sm:py-1 dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-neutral-300 dark:hover:border-[#E3FF00]/60 dark:hover:text-[#E3FF00]"
             >
               {sample}
             </button>
@@ -310,7 +283,7 @@ export function AppraisalView({
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-red-900/60 bg-red-950/35 px-4 py-3 text-sm text-red-300"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -319,7 +292,7 @@ export function AppraisalView({
 
       {/* Loading Skeleton */}
       {isAppraising && !currentRecord && (
-        <div className="space-y-4 rounded-2xl border border-[#262626] bg-[#0D0D0D] p-6">
+        <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 dark:border-[#262626] dark:bg-[#0D0D0D]">
           <div className="nf-skeleton h-8 w-52 rounded-lg" />
           <div className="nf-skeleton h-14 w-44 rounded-xl" />
           <div className="grid grid-cols-3 gap-3">
@@ -336,7 +309,7 @@ export function AppraisalView({
           aria-label={`Appraisal for ${currentRecord.appraisal.domain}`}
           className={`space-y-4 transition-opacity ${isAppraising ? 'opacity-60' : 'opacity-100'}`}
         >
-          <div className="rounded-2xl border border-[#262626] bg-[#0D0D0D] p-4 shadow-lg sm:p-6">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D] dark:shadow-lg">
             <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:gap-5 sm:text-left">
               <div className="w-full min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
@@ -355,33 +328,33 @@ export function AppraisalView({
                     </span>
                   )}
 
-                  <span className="rounded-md border border-[#2A2A2A] bg-[#141414] px-2.5 py-1 font-mono text-[11px] text-neutral-300">
+                  <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2.5 py-1 font-mono text-[11px] text-neutral-700 dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-neutral-300">
                     {currentRecord.metrics.length} chars
                   </span>
                 </div>
 
-                <h2 className="mt-3 break-words font-mono text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                <h2 className="mt-3 break-words font-mono text-2xl font-bold tracking-tight text-black sm:text-3xl dark:text-white">
                   {currentRecord.appraisal.domain}
                 </h2>
 
-                <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-400">
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
                   {currentRecord.appraisal.valuationSummary}
                 </p>
               </div>
 
               {/* Exact Estimated Value */}
-              <div className="w-full shrink-0 rounded-2xl border border-[#E3FF00]/40 bg-[#121406] px-6 py-4 text-center sm:w-auto sm:min-w-[210px] sm:px-7 sm:py-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+              <div className="w-full shrink-0 rounded-2xl border border-black/20 bg-[#F6FAD2] px-6 py-4 text-center sm:w-auto sm:min-w-[210px] sm:px-7 sm:py-5 dark:border-[#E3FF00]/40 dark:bg-[#121406]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:text-neutral-400">
                   Appraised Value
                 </p>
-                <p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[#E3FF00] sm:text-4xl">
+                <p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-black sm:text-4xl dark:text-[#E3FF00]">
                   {formatUsd(currentRecord.appraisal.estimatedValueMid)}
                 </p>
               </div>
             </div>
 
             {/* Compact 3-Metric Strip */}
-            <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-white/10 pt-4 sm:mt-6 sm:grid-cols-3 sm:gap-3 sm:pt-5">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-neutral-200 pt-4 sm:mt-6 sm:grid-cols-3 sm:gap-3 sm:pt-5 dark:border-white/10">
               {[
                 { label: 'Brandability', score: currentRecord.appraisal.brandScore },
                 { label: 'Commercial SEO', score: currentRecord.appraisal.seoCommercialScore },
@@ -389,17 +362,17 @@ export function AppraisalView({
               ].map((metric) => (
                 <div
                   key={metric.label}
-                  className="rounded-xl border border-[#222222] bg-[#141414] p-3"
+                  className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 dark:border-[#222222] dark:bg-[#141414]"
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium text-neutral-400 sm:text-[11px]">
+                    <span className="text-xs font-medium text-neutral-600 sm:text-[11px] dark:text-neutral-400">
                       {metric.label}
                     </span>
-                    <span className="font-mono text-xs font-bold tabular-nums text-white">
+                    <span className="font-mono text-xs font-bold tabular-nums text-black dark:text-white">
                       {metric.score}/100
                     </span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-800">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
                     <div
                       className={`h-full rounded-full ${getScoreBarColor(metric.score)}`}
                       style={{ width: `${Math.min(100, Math.max(4, metric.score))}%` }}
@@ -410,32 +383,16 @@ export function AppraisalView({
             </div>
 
             {/* Minimal Quick Links */}
-            <div className="mt-5 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onToggleShortlist(toDomainIdeaFromAppraisal(currentRecord))
-                  }
-                  aria-pressed={isShortlisted}
-                  className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors sm:h-8 ${
-                    isShortlisted
-                      ? 'border-[#E3FF00] bg-[#E3FF00] text-black'
-                      : 'border-[#2E2E2E] bg-[#141414] text-neutral-200 hover:border-[#E3FF00]/60'
-                  }`}
-                >
-                  <Star className={`h-3.5 w-3.5 ${isShortlisted ? 'fill-black' : ''}`} />
-                  <span>{isShortlisted ? 'Shortlisted' : 'Shortlist'}</span>
-                </button>
-
+            <div className="mt-5 flex flex-col gap-3 border-t border-neutral-200 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10">
+              <div className="flex items-center">
                 <button
                   type="button"
                   onClick={() => void handleCopyResult()}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-[#2E2E2E] bg-[#141414] px-3 text-xs font-semibold text-neutral-200 transition-colors hover:border-[#E3FF00]/60 sm:h-8"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black sm:h-8 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-200 dark:hover:border-[#E3FF00]/60"
                 >
                   {copiedKey === 'report' ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-[#E3FF00]" />
+                      <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-[#E3FF00]" />
                       <span>Copied</span>
                     </>
                   ) : (
@@ -453,7 +410,7 @@ export function AppraisalView({
                     href={`https://namebio.com/?s=${encodeURIComponent(currentRecord.metrics.root)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1 font-semibold text-[#E3FF00] hover:underline sm:min-h-0"
+                    className="inline-flex min-h-[36px] items-center gap-1 font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 hover:bg-[#E3FF00] sm:min-h-0 dark:text-[#E3FF00] dark:no-underline dark:hover:bg-transparent dark:hover:underline"
                   >
                     <span>NameBio</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -462,7 +419,7 @@ export function AppraisalView({
                     href={activeUrls.whois}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-300 hover:text-white hover:underline sm:min-h-0"
+                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-600 hover:text-black hover:underline sm:min-h-0 dark:text-neutral-300 dark:hover:text-white"
                   >
                     <span>Whois.com</span>
                     <ExternalLink className="h-3 w-3" />
@@ -471,7 +428,7 @@ export function AppraisalView({
                     href={activeUrls.namecheap}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-300 hover:text-white hover:underline sm:min-h-0"
+                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-600 hover:text-black hover:underline sm:min-h-0 dark:text-neutral-300 dark:hover:text-white"
                   >
                     <span>Namecheap</span>
                     <ExternalLink className="h-3 w-3" />
@@ -480,7 +437,7 @@ export function AppraisalView({
                     href={activeUrls.godaddy}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-300 hover:text-white hover:underline sm:min-h-0"
+                    className="inline-flex min-h-[36px] items-center gap-1 text-neutral-600 hover:text-black hover:underline sm:min-h-0 dark:text-neutral-300 dark:hover:text-white"
                   >
                     <span>GoDaddy</span>
                     <ExternalLink className="h-3 w-3" />
@@ -494,16 +451,16 @@ export function AppraisalView({
 
       {/* Recent Appraisals */}
       {history.length > 0 && (
-        <section className="rounded-2xl border border-[#262626] bg-[#0D0D0D] p-5">
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 dark:border-[#262626] dark:bg-[#0D0D0D]">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              <History className="h-3.5 w-3.5 text-[#E3FF00]" />
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+              <History className="h-3.5 w-3.5 text-black dark:text-[#E3FF00]" />
               <span>Recent ({history.length})</span>
             </div>
             <button
               type="button"
               onClick={() => setHistory([])}
-              className="inline-flex items-center gap-1 text-xs text-neutral-400 transition-colors hover:text-red-400"
+              className="inline-flex items-center gap-1 text-xs text-neutral-500 transition-colors hover:text-red-600 dark:text-neutral-400 dark:hover:text-red-400"
             >
               <Trash2 className="h-3 w-3" />
               <span>Clear</span>
@@ -524,14 +481,14 @@ export function AppraisalView({
                   }}
                   className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                     active
-                      ? 'border-[#E3FF00] bg-[#161807]'
-                      : 'border-[#262626] bg-[#141414] hover:border-[#E3FF00]/50'
+                      ? 'border-black bg-[#F6FAD2] dark:border-[#E3FF00] dark:bg-[#161807]'
+                      : 'border-neutral-200 bg-neutral-50 hover:border-black dark:border-[#262626] dark:bg-[#141414] dark:hover:border-[#E3FF00]/50'
                   }`}
                 >
-                  <span className="truncate font-mono text-xs font-semibold text-white">
+                  <span className="truncate font-mono text-xs font-semibold text-black dark:text-white">
                     {item.appraisal.domain}
                   </span>
-                  <span className="shrink-0 font-mono text-xs font-bold text-[#E3FF00]">
+                  <span className="shrink-0 font-mono text-xs font-bold text-black dark:text-[#E3FF00]">
                     {formatUsd(item.appraisal.estimatedValueMid)}
                   </span>
                 </button>
