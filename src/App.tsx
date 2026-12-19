@@ -23,6 +23,7 @@ import {
   type SortOption,
 } from '../shared/domainTypes.ts';
 import { Header, type WorkspaceTab } from './components/Header.tsx';
+import { ForSaleBanner } from './components/ForSaleBanner.tsx';
 import { HomeHeroPage } from './components/HomeHeroPage.tsx';
 import {
   ControlSidebar,
@@ -903,6 +904,8 @@ export default function App() {
         onOpenShortlist={() => setShortlistOpen(true)}
         onOpenMobileFilters={() => setMobileFiltersOpen(true)}
       />
+
+      <ForSaleBanner />
 
       {/* Compact Responsive Tabs (below xl breakpoint) */}
       <nav

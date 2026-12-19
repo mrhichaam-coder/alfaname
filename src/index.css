@@ -162,6 +162,23 @@ input[type="range"].nf-slider::-moz-range-thumb {
   will-change: transform;
 }
 
-.nf-marquee-mask:hover .nf-marquee-track {
+@keyframes nf-marquee-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.nf-marquee-track-rtl {
+  display: flex;
+  width: max-content;
+  animation: nf-marquee-rtl 42s linear infinite;
+  will-change: transform;
+}
+
+.nf-marquee-mask:hover .nf-marquee-track,
+.nf-marquee-mask:hover .nf-marquee-track-rtl {
   animation-play-state: paused;
 }
