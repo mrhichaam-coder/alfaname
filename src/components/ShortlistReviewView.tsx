@@ -383,7 +383,7 @@ export function ShortlistReviewView({
                               }
                               placeholder="Add review notes (pricing, trademark check, partner feedback)..."
                               aria-label={`Notes for ${item.domain}`}
-                              className="w-full resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-[#262626] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
+                              className="min-h-[64px] max-h-[260px] w-full resize-y rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-[#262626] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
                             />
 
                             {/* Actions */}

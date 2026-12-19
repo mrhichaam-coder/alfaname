@@ -407,7 +407,7 @@ export const TWO_WORD_ORDERS = [
 export const GenerateRequestSchema = z
   .object({
     mode: z.enum(['description', 'two-word', 'geo']).default('description'),
-    keyword: z.string().trim().max(300).default(''),
+    keyword: z.string().trim().max(1000).default(''),
     industry: z.string().trim().min(2).max(60).default('SaaS / Tech'),
     customIndustry: z.string().trim().max(60).optional(),
     wordOne: z.string().trim().max(30).optional(),
@@ -493,7 +493,7 @@ export const VariationsRequestSchema = z.object({
   seedDomain: z.string().trim().min(3).max(60),
   seedName: z.string().trim().min(2).max(40),
   seedTld: z.string().trim().min(2).max(12),
-  keyword: z.string().trim().max(300).optional(),
+  keyword: z.string().trim().max(1000).optional(),
   industry: z.string().trim().max(60).optional(),
   tlds: z.array(z.enum(TLDS)).min(1).max(9).optional(),
   maxLength: z.coerce.number().int().min(6).max(22).optional(),
@@ -555,7 +555,7 @@ export const AnalyzeRequestSchema = z.object({
   tagline: z.string().trim().max(120).optional(),
   rationale: z.string().trim().max(260).optional(),
   industry: z.string().trim().max(60).optional(),
-  keyword: z.string().trim().max(300).optional(),
+  keyword: z.string().trim().max(1000).optional(),
 });
 
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;

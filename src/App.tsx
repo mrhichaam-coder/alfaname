@@ -49,6 +49,22 @@ import {
 
 const SHORTLIST_STORAGE_KEY = 'nameforge-shortlist-v1';
 const THEME_STORAGE_KEY = 'nameforge-theme';
+const SIDEBAR_WIDTH_STORAGE_KEY = 'alfaname-sidebar-width-v1';
+const DEFAULT_SIDEBAR_WIDTH = 348;
+const MIN_SIDEBAR_WIDTH = 290;
+const MAX_SIDEBAR_WIDTH = 620;
+
+function loadInitialSidebarWidth(): number {
+  try {
+    const raw = localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY);
+    if (!raw) return DEFAULT_SIDEBAR_WIDTH;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return DEFAULT_SIDEBAR_WIDTH;
+    return Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, Math.round(parsed)));
+  } catch {
+    return DEFAULT_SIDEBAR_WIDTH;
+  }
+}
 
 interface StarterPrompt {
   label: string;
@@ -208,8 +224,10 @@ export default function App() {
   const [shortlist, setShortlist] = useState<ShortlistItem[]>(loadInitialShortlist);
   const [shortlistOpen, setShortlistOpen] = useState(false);
 
-  // Mobile sidebar overlay
+  // Mobile sidebar overlay & desktop resizable sidebar width
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState<number>(loadInitialSidebarWidth);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
 
   // Deep analysis modal + cache
   const [selectedIdea, setSelectedIdea] = useState<DomainIdea | null>(null);
@@ -244,6 +262,48 @@ export default function App() {
       // Ignore storage error
     }
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(sidebarWidth));
+    } catch {
+      // Ignore storage error
+    }
+  }, [sidebarWidth]);
+
+  const handleStartSidebarResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startWidth = sidebarWidth;
+      setIsResizingSidebar(true);
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        const delta = moveEvent.clientX - startX;
+        const nextWidth = Math.min(
+          MAX_SIDEBAR_WIDTH,
+          Math.max(MIN_SIDEBAR_WIDTH, Math.round(startWidth + delta)),
+        );
+        setSidebarWidth(nextWidth);
+      };
+
+      const handlePointerUp = () => {
+        setIsResizingSidebar(false);
+        window.removeEventListener('pointermove', handlePointerMove);
+        window.removeEventListener('pointerup', handlePointerUp);
+        window.removeEventListener('pointercancel', handlePointerUp);
+      };
+
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+      window.addEventListener('pointercancel', handlePointerUp);
+    },
+    [sidebarWidth],
+  );
+
+  const handleToggleWideSidebar = useCallback(() => {
+    setSidebarWidth((prev) => (prev >= 440 ? DEFAULT_SIDEBAR_WIDTH : 500));
+  }, []);
 
   // Persist shortlist
   useEffect(() => {
@@ -970,9 +1030,14 @@ export default function App() {
             }}
           />
 
-          {/* Desktop Sidebar (Dedicated Generator Pages only) */}
+          {/* Desktop Sidebar (Dedicated Generator Pages only, resizable) */}
           {isGeneratorPage && (
-            <aside className="sticky top-[60px] z-10 hidden h-[calc(100vh-60px)] w-[332px] shrink-0 lg:block">
+            <aside
+              style={{ width: `${sidebarWidth}px` }}
+              className={`sticky top-[60px] z-10 hidden h-[calc(100vh-60px)] shrink-0 lg:block ${
+                isResizingSidebar ? 'select-none' : ''
+              }`}
+            >
               <ControlSidebar
                 form={form}
                 onChange={setForm}
@@ -981,7 +1046,48 @@ export default function App() {
                 isGenerating={isGenerating}
                 validationError={validationError}
                 lockedMode={lockedGeneratorMode}
+                isWidePanel={sidebarWidth >= 440}
+                onToggleWidePanel={handleToggleWideSidebar}
               />
+
+              {/* Drag Handle to resize input sidebar wider or narrower */}
+              <div
+                role="separator"
+                tabIndex={0}
+                aria-orientation="vertical"
+                aria-label="Resize domain info sidebar"
+                aria-valuemin={MIN_SIDEBAR_WIDTH}
+                aria-valuemax={MAX_SIDEBAR_WIDTH}
+                aria-valuenow={sidebarWidth}
+                title="Drag to resize panel (double-click to reset)"
+                onPointerDown={handleStartSidebarResize}
+                onDoubleClick={() => setSidebarWidth(DEFAULT_SIDEBAR_WIDTH)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    setSidebarWidth((prev) =>
+                      Math.min(MAX_SIDEBAR_WIDTH, prev + 24),
+                    );
+                  } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    setSidebarWidth((prev) =>
+                      Math.max(MIN_SIDEBAR_WIDTH, prev - 24),
+                    );
+                  }
+                }}
+                className={`group absolute top-0 -right-1.5 z-20 flex h-full w-3 cursor-col-resize items-center justify-center focus-visible:outline-none ${
+                  isResizingSidebar ? 'bg-[#E3FF00]/15' : ''
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-12 w-1 rounded-full transition-colors ${
+                    isResizingSidebar
+                      ? 'bg-[#E3FF00]'
+                      : 'bg-neutral-300/60 group-hover:bg-[#E3FF00] group-focus-visible:bg-[#E3FF00] dark:bg-white/15'
+                  }`}
+                />
+              </div>
             </aside>
           )}
 

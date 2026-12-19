@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Loader2,
+  Maximize2,
+  Minimize2,
   RefreshCw,
   RotateCcw,
   SlidersHorizontal,
@@ -69,6 +71,8 @@ interface ControlSidebarProps {
   onCloseMobile?: () => void;
   isMobileOverlay?: boolean;
   lockedMode?: 'description' | 'two-word' | 'geo';
+  isWidePanel?: boolean;
+  onToggleWidePanel?: () => void;
 }
 
 const NAMESTATION_PRESETS: Array<{
@@ -117,6 +121,8 @@ export function ControlSidebar({
   onCloseMobile,
   isMobileOverlay = false,
   lockedMode,
+  isWidePanel = false,
+  onToggleWidePanel,
 }: ControlSidebarProps) {
   const [extraWordsBySlot, setExtraWordsBySlot] = useState<{
     wordOne: Record<string, string[]>;
@@ -133,6 +139,7 @@ export function ControlSidebar({
   const [geoFilter, setGeoFilter] = useState('');
   const [powerWordTarget, setPowerWordTarget] = useState<'wordOne' | 'wordTwo'>('wordOne');
   const [powerWordFilter, setPowerWordFilter] = useState('');
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [showModifiers, setShowModifiers] = useState(
     Boolean(
       form.prefixWord ||
@@ -330,6 +337,22 @@ export function ControlSidebar({
           </h2>
         </div>
         <div className="flex items-center gap-1">
+          {!isMobileOverlay && onToggleWidePanel && (
+            <button
+              type="button"
+              onClick={onToggleWidePanel}
+              className="hidden h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-neutral-500 hover:bg-neutral-100 hover:text-black lg:inline-flex dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+              title={isWidePanel ? 'Make sidebar narrower' : 'Make sidebar wider (or drag right edge)'}
+              aria-label={isWidePanel ? 'Make input panel smaller' : 'Make input panel bigger'}
+            >
+              {isWidePanel ? (
+                <Minimize2 className="h-3.5 w-3.5" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5" />
+              )}
+              <span>{isWidePanel ? 'Compact' : 'Wider'}</span>
+            </button>
+          )}
           {onReset && (
             <button
               type="button"
@@ -483,7 +506,7 @@ export function ControlSidebar({
                 )}
               </div>
 
-              <div className="nf-scroll flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pr-0.5">
+              <div className="nf-scroll flex h-40 min-h-[96px] max-h-[420px] resize-y flex-wrap content-start gap-1.5 overflow-y-auto pr-0.5">
                 {visibleGeoCities.map((city) => {
                   const active = form.geoCities.includes(city);
                   return (
@@ -579,7 +602,7 @@ export function ControlSidebar({
                 )}
               </div>
 
-              <div className="nf-scroll flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pr-0.5">
+              <div className="nf-scroll flex h-40 min-h-[96px] max-h-[420px] resize-y flex-wrap content-start gap-1.5 overflow-y-auto pr-0.5">
                 {visibleGeoJobs.map((job) => {
                   const active = form.geoJobs.includes(job);
                   return (
@@ -694,25 +717,49 @@ export function ControlSidebar({
         ) : form.mode === 'description' ? (
           <>
             <div>
-              <label
-                htmlFor={`${idPrefix}-keyword`}
-                className="mb-2 block text-xs font-semibold text-black dark:text-white"
-              >
-                Business description or keywords
-              </label>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label
+                  htmlFor={`${idPrefix}-keyword`}
+                  className="block text-xs font-semibold text-black dark:text-white"
+                >
+                  Business description or keywords
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsDescriptionExpanded((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-black dark:text-neutral-400 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+                  title={
+                    isDescriptionExpanded
+                      ? 'Make text box smaller (or drag bottom corner)'
+                      : 'Make text box bigger (or drag bottom corner)'
+                  }
+                >
+                  {isDescriptionExpanded ? (
+                    <>
+                      <Minimize2 className="h-3 w-3" />
+                      <span>Smaller</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="h-3 w-3" />
+                      <span>Bigger</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <textarea
                 id={`${idPrefix}-keyword`}
-                rows={3}
+                rows={isDescriptionExpanded ? 7 : 3}
                 value={form.keyword}
                 onChange={(e) => onChange({ ...form, keyword: e.target.value })}
                 placeholder="e.g., AI bookkeeping tool for freelancers, or artisanal coffee roaster"
-                maxLength={300}
-                className="w-full resize-none rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-black placeholder:text-neutral-400 transition-colors focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00] dark:focus:bg-black"
+                maxLength={1000}
+                className="min-h-[84px] max-h-[380px] w-full resize-y rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm leading-relaxed text-black placeholder:text-neutral-400 transition-colors focus:border-black focus:bg-white focus:outline-none dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00] dark:focus:bg-black"
               />
               <div className="mt-1.5 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                <span>Be specific for stronger concepts</span>
+                <span>Drag corner or toggle size for longer briefs</span>
                 <span className="font-mono tabular-nums">
-                  {form.keyword.length}/300
+                  {form.keyword.length}/1000
                 </span>
               </div>
             </div>
@@ -937,7 +984,7 @@ export function ControlSidebar({
                 className="mb-2.5 h-8 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-black placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
               />
 
-              <div className="nf-scroll flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pr-0.5">
+              <div className="nf-scroll flex h-40 min-h-[104px] max-h-[380px] resize-y flex-wrap content-start gap-1.5 overflow-y-auto pr-0.5">
                 {visiblePowerWords.map((word) => {
                   const targetVal =
                     powerWordTarget === 'wordOne' ? form.wordOne : form.wordTwo;
