@@ -1188,6 +1188,12 @@ app.post('/api/domains/check-bulk', async (req, res) => {
   }
 });
 
+app.get('/google67f5c4ed4baee823.html', (_req, res) => {
+  res
+    .type('text/html; charset=utf-8')
+    .send('google-site-verification: google67f5c4ed4baee823.html');
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
