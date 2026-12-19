@@ -1,0 +1,6 @@
+{
+  "name": "NameForge",
+  "description": "AI-powered domain name generator and brandability analyzer for startups, niches, and domain investors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

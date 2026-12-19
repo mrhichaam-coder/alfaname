@@ -1,0 +1,242 @@
+import { describe, expect, it } from 'vitest';
+import {
+  deduplicateDomainIdeas,
+  parseDomainIdeasFromAi,
+  safeParseDeepAnalysis,
+  safeParseShortlist,
+  type DeepAnalysis,
+  type DomainIdea,
+} from './domainTypes';
+
+const makeIdea = (overrides: Partial<DomainIdea> = {}): DomainIdea => ({
+  domain: 'mintflow.com',
+  name: 'MintFlow',
+  tld: '.com',
+  style: 'Two-Word Compound',
+  tagline: 'Clean cash flow automation',
+  rationale: 'Short, memorable, and clearly tied to fintech workflows.',
+  brandabilityScore: 84,
+  seoScore: 76,
+  availabilityStatus: 'Available',
+  availabilitySource: 'rdap',
+  ...overrides,
+});
+
+const makeAnalysis = (overrides: Partial<DeepAnalysis> = {}): DeepAnalysis => ({
+  domain: 'mintflow.com',
+  radioTestScore: 88,
+  radioTestVerdict: 'Easy to spell on first listen with clear syllable stress.',
+  pronunciationTip: 'Pronounce evenly as two short beats.',
+  phoneticSpelling: 'MINT-flow',
+  socialHandle: '@mintflow',
+  socialPlatforms: [
+    { platform: 'X', handleFormat: '@mintflow', tip: 'Short and clean.' },
+    { platform: 'Instagram', handleFormat: '@mintflowhq', tip: 'Fallback if taken.' },
+    { platform: 'LinkedIn', handleFormat: 'mintflow', tip: 'Use exact brand name.' },
+  ],
+  brandDirections: [
+    {
+      title: 'Swiss Minimal',
+      mood: 'Crisp, high-contrast, modern utility',
+      fontVibe: 'Geometric grotesk',
+      palette: ['#0A0A0A', '#FFFFFF', '#E3FF00'],
+    },
+    {
+      title: 'Warm Editorial',
+      mood: 'Trustworthy and approachable fintech',
+      fontVibe: 'Humanist serif + clean sans',
+      palette: ['#1F2933', '#F5F2EB', '#2D6A4F'],
+    },
+    {
+      title: 'Electric Neo',
+      mood: 'Bold developer-first energy',
+      fontVibe: 'Tight display sans + mono',
+      palette: ['#111827', '#6366F1', '#22D3EE'],
+    },
+  ],
+  strengths: ['Passes the radio test easily', 'Strong fintech recall'],
+  risks: ['Similar to existing "Mint" brands'],
+  ...overrides,
+});
+
+describe('deduplicateDomainIdeas', () => {
+  it('removes duplicates by normalized domain and keeps the first by default', () => {
+    const first = makeIdea({ domain: 'MintFlow.com', brandabilityScore: 70 });
+    const second = makeIdea({ domain: 'https://mintflow.com/', brandabilityScore: 95 });
+    const other = makeIdea({ domain: 'ledgerly.io', name: 'Ledgerly', tld: '.io' });
+
+    const result = deduplicateDomainIdeas([first, second, other]);
+
+    expect(result).toHaveLength(2);
+    expect(result[0].domain).toBe('mintflow.com');
+    expect(result[0].brandabilityScore).toBe(70);
+    expect(result[1].domain).toBe('ledgerly.io');
+  });
+
+  it('keeps the higher-scoring duplicate when preferHigherScore is true', () => {
+    const lower = makeIdea({ domain: 'mintflow.com', brandabilityScore: 78, seoScore: 90 });
+    const higher = makeIdea({ domain: 'mintflow.com', brandabilityScore: 86, seoScore: 60 });
+
+    const result = deduplicateDomainIdeas([lower, higher], { preferHigherScore: true });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].brandabilityScore).toBe(86);
+  });
+
+  it('breaks brandabilityScore ties using seoScore when preferHigherScore is true', () => {
+    const lowerSeo = makeIdea({ domain: 'mintflow.com', brandabilityScore: 85, seoScore: 70 });
+    const higherSeo = makeIdea({ domain: 'mintflow.com', brandabilityScore: 85, seoScore: 92 });
+
+    const result = deduplicateDomainIdeas([lowerSeo, higherSeo], { preferHigherScore: true });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].seoScore).toBe(92);
+  });
+
+  it('filters out domains listed in excludeDomains after normalization', () => {
+    const kept = makeIdea({ domain: 'vaultiq.ai', name: 'VaultIQ', tld: '.ai' });
+    const excluded = makeIdea({ domain: 'mintflow.com' });
+
+    const result = deduplicateDomainIdeas([kept, excluded], {
+      excludeDomains: ['HTTPS://MintFlow.COM/'],
+    });
+
+    expect(result).toHaveLength(1);
+    expect(result[0].domain).toBe('vaultiq.ai');
+  });
+});
+
+describe('parseDomainIdeasFromAi', () => {
+  it('parses markdown-fenced JSON arrays', () => {
+    const raw = `\`\`\`json
+    ${JSON.stringify([
+      makeIdea({ domain: 'https://PulseGrid.IO/', name: 'PulseGrid', tld: 'io' }),
+    ])}
+    \`\`\``;
+
+    const { ideas, droppedCount } = parseDomainIdeasFromAi(raw);
+
+    expect(droppedCount).toBe(0);
+    expect(ideas).toHaveLength(1);
+    expect(ideas[0].domain).toBe('pulsegrid.io');
+    expect(ideas[0].tld).toBe('.io');
+  });
+
+  it.each(['ideas', 'domains', 'items'] as const)(
+    'unwraps objects keyed by "%s"',
+    (key) => {
+      const { ideas, droppedCount } = parseDomainIdeasFromAi({
+        [key]: [makeIdea({ domain: 'corestack.ai', name: 'CoreStack', tld: '.ai' })],
+      });
+
+      expect(droppedCount).toBe(0);
+      expect(ideas).toHaveLength(1);
+      expect(ideas[0].domain).toBe('corestack.ai');
+    },
+  );
+
+  it('salvages valid entries, counts invalid ones, and deduplicates', () => {
+    const raw = [
+      makeIdea({ domain: 'mintflow.com', brandabilityScore: 80 }),
+      { domain: 'invalid-no-dot', name: 'Bad' }, // invalid
+      makeIdea({ domain: 'mintflow.com', brandabilityScore: 92 }), // duplicate
+      makeIdea({ domain: 'clearpay.co', name: 'ClearPay', tld: '.co' }),
+    ];
+
+    const { ideas, droppedCount } = parseDomainIdeasFromAi(raw, {
+      preferHigherScore: true,
+    });
+
+    expect(droppedCount).toBe(1);
+    expect(ideas).toHaveLength(2);
+    expect(ideas[0].brandabilityScore).toBe(92);
+    expect(ideas[1].domain).toBe('clearpay.co');
+  });
+
+  it('returns an empty result for malformed JSON or non-array payloads', () => {
+    expect(parseDomainIdeasFromAi('{not valid json')).toEqual({
+      ideas: [],
+      droppedCount: 0,
+    });
+    expect(parseDomainIdeasFromAi({ unrelated: true })).toEqual({
+      ideas: [],
+      droppedCount: 0,
+    });
+    expect(parseDomainIdeasFromAi('')).toEqual({
+      ideas: [],
+      droppedCount: 0,
+    });
+  });
+
+  it('falls back to "Check Availability" for unrecognized availabilityStatus values', () => {
+    const raw = [
+      { ...makeIdea(), availabilityStatus: 'Maybe Available?' },
+    ];
+
+    const { ideas } = parseDomainIdeasFromAi(raw);
+
+    expect(ideas).toHaveLength(1);
+    expect(ideas[0].availabilityStatus).toBe('Check Availability');
+  });
+});
+
+describe('safeParseDeepAnalysis', () => {
+  it('parses valid fenced JSON and normalizes the domain', () => {
+    const raw = `\`\`\`json\n${JSON.stringify(
+      makeAnalysis({ domain: 'HTTPS://MintFlow.COM/' }),
+    )}\n\`\`\``;
+
+    const result = safeParseDeepAnalysis(raw);
+
+    expect(result).not.toBeNull();
+    expect(result?.domain).toBe('mintflow.com');
+    expect(result?.brandDirections).toHaveLength(3);
+  });
+
+  it('returns null when required constraints fail (e.g., invalid hex or wrong direction count)', () => {
+    const badHex = makeAnalysis();
+    badHex.brandDirections[0].palette = ['not-a-hex', '#000000', '#FFFFFF'];
+
+    const wrongCount = makeAnalysis({
+      brandDirections: [makeAnalysis().brandDirections[0]],
+    });
+
+    expect(safeParseDeepAnalysis(badHex)).toBeNull();
+    expect(safeParseDeepAnalysis(wrongCount)).toBeNull();
+    expect(safeParseDeepAnalysis('not json')).toBeNull();
+    expect(safeParseDeepAnalysis(null)).toBeNull();
+  });
+});
+
+describe('safeParseShortlist', () => {
+  it('parses valid shortlist items including savedAt and notes, and deduplicates', () => {
+    const raw = JSON.stringify([
+      {
+        ...makeIdea({ domain: 'MintFlow.com' }),
+        savedAt: '2026-12-19T12:00:00.000Z',
+        notes: 'Top pick for launch',
+      },
+      {
+        ...makeIdea({ domain: 'mintflow.com' }),
+        notes: 'Duplicate entry',
+      },
+      { domain: 'broken' },
+    ]);
+
+    const { items, droppedCount } = safeParseShortlist(raw);
+
+    expect(droppedCount).toBe(1);
+    expect(items).toHaveLength(1);
+    expect(items[0].domain).toBe('mintflow.com');
+    expect(items[0].savedAt).toBe('2026-12-19T12:00:00.000Z');
+    expect(items[0].notes).toBe('Top pick for launch');
+  });
+
+  it('returns empty items for invalid JSON or non-array input', () => {
+    expect(safeParseShortlist('{oops')).toEqual({ items: [], droppedCount: 0 });
+    expect(safeParseShortlist({ domain: 'mintflow.com' })).toEqual({
+      items: [],
+      droppedCount: 0,
+    });
+  });
+});

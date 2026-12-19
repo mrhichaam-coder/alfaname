@@ -1,0 +1,818 @@
+import { z } from 'zod';
+
+export const INDUSTRIES = [
+  'SaaS / Tech',
+  'E-Commerce',
+  'Local Business / Restaurants',
+  'Health & Wellness',
+  'Finance / Fintech',
+  'Real Estate',
+  'Creative / Agency',
+  'Education',
+  'AI / Crypto',
+  'Travel',
+  'Custom',
+] as const;
+
+export const NICHE_RELATED_WORDS: Record<string, readonly string[]> = {
+  'SaaS / Tech': [
+    'Stack', 'Pulse', 'Grid', 'Sync', 'Cloud', 'Flow', 'Node', 'Signal', 'Core', 'Forge',
+  ],
+  'E-Commerce': [
+    'Cart', 'Shop', 'Market', 'Crate', 'Goods', 'Bazaar', 'Drop', 'Shelf', 'Trade', 'Find',
+  ],
+  'Local Business / Restaurants': [
+    'Table', 'Kitchen', 'Roast', 'Corner', 'Hearth', 'Craft', 'Pantry', 'Fork', 'Oven', 'Local',
+  ],
+  'Health & Wellness': [
+    'Vital', 'Calm', 'Bloom', 'Glow', 'Pure', 'Balance', 'Zen', 'Pulse', 'Thrive', 'Solace',
+  ],
+  'Finance / Fintech': [
+    'Ledger', 'Vault', 'Mint', 'Clear', 'Yield', 'Capital', 'Pay', 'Fund', 'Trust', 'Crest',
+  ],
+  'Real Estate': [
+    'Haven', 'Key', 'Nest', 'Estate', 'Brick', 'Arch', 'Loft', 'Acres', 'Terra', 'Keystone',
+  ],
+  'Creative / Agency': [
+    'Studio', 'Craft', 'Canvas', 'Form', 'Frame', 'Spark', 'Ink', 'Palette', 'Muse', 'Echo',
+  ],
+  'Education': [
+    'Learn', 'Scholar', 'Spark', 'Path', 'Bright', 'Mind', 'Mentor', 'Course', 'Quest', 'Guide',
+  ],
+  'AI / Crypto': [
+    'Neural', 'Chain', 'Logic', 'Vector', 'Nova', 'Block', 'Cipher', 'Token', 'Apex', 'Orbit',
+  ],
+  'Travel': [
+    'Roam', 'Atlas', 'Drift', 'Compass', 'Jet', 'Coast', 'Trail', 'Voyage', 'Way', 'Horizon',
+  ],
+  'Custom': [],
+};
+
+export const TWO_WORD_POWER_WORDS: readonly string[] = [
+  'Gold', 'Top', 'Pro', 'Big', 'Max', 'Social', 'Better', 'Bright', 'Genius', 'Smart',
+  'Brand', 'Trend', 'First', 'Skill', 'Logic', 'Catch', 'Optic', 'Quick', 'Royal', 'Digital',
+  'Capital', 'Connect', 'Organic', 'Perfect', 'Classic', 'Express', 'Name', 'King', 'High', 'Play',
+  'Luxe', 'Fast', 'Good', 'Best', 'Cool', 'Push', 'Golden', 'Invest', 'Online', 'Modern',
+  'Public', 'Select', 'Simple', 'Visual', 'Ideal', 'Infinite', 'Creative', 'Local', 'Restaurant', 'Bet',
+  'Strange', 'Castle', 'Home', 'Creature', 'Golf', 'Car', 'Master', 'Gym', 'Vision', 'App',
+  'Finance', 'Crypto', 'Token', 'Art', 'Medical', 'True', 'Travel', 'Insight', 'Paradise', 'Study',
+  'One', 'Bird', 'Buddy', 'Team', 'Elite', 'Media', 'Base', 'Charge', 'Trip', 'Book',
+  'Remote', 'Flow', 'Grow', 'Alpha', 'Land', 'Kids', 'Keep', 'Explore', 'Equity', 'Academy',
+  'Pay', 'Luxury', 'Chess', 'Pure', 'Static', 'Elegance', 'Source', 'Marketing', 'Library', 'Frame',
+  'Content', 'Trading', 'Binary',
+];
+
+export const GEO_COUNTRIES = [
+  'US',
+  'UK',
+  'Australia',
+  'Canada',
+  'Spain',
+  'Portugal',
+  'Italy',
+  'France',
+  'UAE',
+] as const;
+export type GeoCountry = (typeof GEO_COUNTRIES)[number];
+
+export const GEO_CITIES: Record<GeoCountry, readonly string[]> = {
+  US: [
+    'Austin', 'Miami', 'Denver', 'Seattle', 'Chicago', 'Dallas',
+    'Phoenix', 'Nashville', 'Boston', 'Atlanta', 'Portland', 'Charlotte',
+    'SanDiego', 'Tampa', 'Raleigh', 'Houston',
+  ],
+  UK: [
+    'London', 'Manchester', 'Bristol', 'Birmingham', 'Leeds', 'Edinburgh',
+    'Glasgow', 'Liverpool', 'Oxford', 'Cambridge', 'Sheffield', 'Bath',
+  ],
+  Australia: [
+    'Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Canberra',
+    'GoldCoast', 'Hobart',
+  ],
+  Canada: [
+    'Toronto', 'Vancouver', 'Montreal', 'Calgary', 'Ottawa', 'Edmonton',
+    'Winnipeg', 'Halifax',
+  ],
+  Spain: [
+    'Madrid', 'Barcelona', 'Valencia', 'Seville', 'Zaragoza', 'Malaga',
+    'Murcia', 'Palma', 'LasPalmas', 'Bilbao', 'Alicante', 'Cordoba',
+    'Valladolid', 'Vigo', 'Gijon', 'Hospitalet', 'Vitoria', 'ACoruna',
+    'Granada', 'Elche', 'Oviedo', 'Badalona', 'Cartagena', 'Terrassa',
+    'Jerez', 'Sabadell', 'SantaCruz', 'Mostoles', 'Alcala', 'Pamplona',
+    'Fuenlabrada', 'Almeria', 'Leganes', 'SanSebastian', 'Burgos', 'Santander',
+    'Castellon', 'Getafe', 'Albacete', 'Alcorcon', 'Logrono', 'Badajoz',
+    'Salamanca', 'Huelva', 'Marbella', 'Lleida', 'Tarragona', 'Leon',
+    'Cadiz', 'Jaen', 'Ourense', 'Girona', 'Lugo', 'Santiago',
+    'Toledo', 'Segovia', 'Cuenca', 'Avila', 'Ibiza', 'Benidorm',
+    'Fuengirola', 'Torremolinos', 'Estepona', 'Reus', 'Mataro', 'Manresa',
+    'Algeciras', 'Torrevieja', 'Orihuela', 'Lorca', 'Caceres', 'Merida',
+    'Guadalajara', 'Pontevedra', 'Ferrol', 'Huesca', 'Teruel', 'Soria',
+    'Palencia', 'Zamora', 'CiudadReal', 'Gandia', 'Denia', 'Sitges',
+    'Salou', 'Lloret', 'Roquetas', 'ElEjido', 'Telde', 'Arrecife',
+  ],
+  Portugal: [
+    'Lisbon', 'Porto', 'VilaNovaDeGaia', 'Amadora', 'Braga', 'Funchal',
+    'Coimbra', 'Setubal', 'Almada', 'AgualvaCacem', 'Queluz', 'Aveiro',
+    'Guimaraes', 'Faro', 'Evora', 'Leiria', 'Viseu', 'Portimao',
+    'Matosinhos', 'Gondomar', 'Sintra', 'Cascais', 'Oeiras', 'Loures',
+    'Barreiro', 'Maia', 'Barcelos', 'CasteloBranco', 'Santarem', 'Beja',
+    'PontaDelgada', 'VianaDoCastelo', 'Covilha', 'FigueiraDaFoz', 'Lagos', 'Albufeira',
+    'Chaves', 'Braganca', 'CaldasDaRainha', 'TorresVedras', 'VilaReal', 'Guarda',
+    'Portalegre', 'Tomar', 'Montijo', 'Seixal', 'Tavira', 'Olhao',
+    'Loule', 'Silves', 'Espinho', 'PovoaDeVarzim', 'VilaDoConde', 'Odivelas',
+    'Palmela', 'Sesimbra', 'Sines', 'Nazare', 'Peniche', 'Obidos',
+    'Fatima', 'Abrantes', 'TorresNovas', 'Elvas', 'VilaNovaDeFamalicao', 'SantoTirso',
+    'Penafiel', 'Ovar', 'MarinhaGrande', 'Lamego', 'Mirandela', 'AngraDoHeroismo',
+    'Horta', 'CamaraDeLobos', 'SantaCruzMadeira',
+  ],
+  Italy: [
+    'Rome', 'Milan', 'Naples', 'Turin', 'Palermo', 'Genoa',
+    'Bologna', 'Florence', 'Bari', 'Catania', 'Venice', 'Verona',
+    'Messina', 'Padua', 'Trieste', 'Brescia', 'Taranto', 'Prato',
+    'Modena', 'ReggioCalabria', 'ReggioEmilia', 'Perugia', 'Ravenna', 'Livorno',
+    'Cagliari', 'Foggia', 'Rimini', 'Salerno', 'Ferrara', 'Sassari',
+    'Latina', 'Monza', 'Syracuse', 'Pescara', 'Bergamo', 'Forli',
+    'Trento', 'Vicenza', 'Terni', 'Bolzano', 'Novara', 'Piacenza',
+    'Ancona', 'Andria', 'Arezzo', 'Udine', 'Cesena', 'Lecce',
+    'Pesaro', 'Barletta', 'Alessandria', 'LaSpezia', 'Pisa', 'Como',
+    'Lucca', 'Parma', 'Siena', 'Sorrento', 'Amalfi', 'Capri',
+    'Matera', 'Treviso', 'Mantua', 'Cremona', 'Savona', 'Asti',
+    'Pavia', 'Ragusa', 'Taormina', 'Agrigento', 'Brindisi', 'Catanzaro',
+    'Cosenza', 'Potenza', 'Campobasso', 'LAquila', 'Viterbo', 'Grosseto',
+    'Pistoia', 'Massa', 'Carrara', 'Varese', 'Lecco', 'BustoArsizio',
+    'Cuneo', 'Olbia', 'Alghero', 'Marsala', 'Trapani', 'Caserta',
+    'Avellino', 'Benevento', 'Frosinone', 'Rieti', 'Crotone', 'ViboValentia',
+    'Sanremo', 'Positano', 'Ravello', 'Cortina',
+  ],
+  France: [
+    'Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Nantes',
+    'Montpellier', 'Strasbourg', 'Bordeaux', 'Lille', 'Rennes', 'Reims',
+    'Toulon', 'SaintEtienne', 'LeHavre', 'Grenoble', 'Dijon', 'Angers',
+    'Nimes', 'Villeurbanne', 'ClermontFerrand', 'AixEnProvence', 'Brest', 'Tours',
+    'Amiens', 'Limoges', 'Annecy', 'Perpignan', 'Boulogne', 'Metz',
+    'Besancon', 'Orleans', 'Rouen', 'Mulhouse', 'Caen', 'Nancy',
+    'Avignon', 'Poitiers', 'Versailles', 'Antibes', 'Cannes', 'Biarritz',
+    'LaRochelle', 'SaintMalo', 'Colmar', 'Bayonne', 'Pau', 'Chambery',
+    'Troyes', 'Lorient', 'Dunkirk', 'Calais', 'Valence', 'Cherbourg',
+    'Arles', 'Carcassonne', 'SaintTropez', 'Deauville', 'Menton', 'Ajaccio',
+    'Bastia', 'Beziers', 'Narbonne', 'Sete', 'Tarbes', 'Montauban',
+    'Agen', 'Angouleme', 'Niort', 'Vannes', 'Quimper', 'SaintBrieuc',
+    'Laval', 'LeMans', 'Chartres', 'Blois', 'Bourges', 'Nevers',
+    'Auxerre', 'Chalon', 'Macon', 'BourgEnBresse', 'Chamonix', 'SaintDenis',
+    'Nanterre', 'Creteil', 'SaintNazaire', 'LaRocheSurYon', 'Pauillac', 'Grasse',
+    'Frejus', 'Hyeres', 'Cassis', 'AixLesBains', 'Gap', 'Briancon',
+    'Rodez', 'Albi', 'Cahors', 'Perigueux', 'Bergerac', 'Cognac',
+  ],
+  UAE: [
+    'Dubai', 'AbuDhabi', 'Sharjah', 'AlAin', 'Ajman', 'RasAlKhaimah',
+    'Fujairah', 'UmmAlQuwain', 'KhorFakkan', 'Kalba', 'Dibba', 'AlDhaid',
+    'MadinatZayed', 'Ruwais', 'Liwa', 'Hatta', 'JebelAli', 'Ghayathi',
+    'Mirfa', 'Sila', 'Masfut', 'AlMadam', 'AlHamriyah', 'AlRams',
+    'Masafi', 'BaniYas', 'Mussafah', 'Sweihan', 'AlKhatim', 'AlWathba',
+    'Delma', 'AlJazirah', 'Shaam', 'KhorKhuwair', 'AlDhafra', 'AlShawamekh',
+    'AlRaha', 'YasIsland', 'Saadiyat', 'PalmJumeirah', 'DubaiMarina', 'Deira',
+    'BurDubai', 'AlBarsha', 'Jumeirah', 'BusinessBay', 'AlQusais', 'AlNahda',
+    'Muwaileh', 'AlMajaz', 'AlKhan', 'AlMina', 'FalajAlMualla', 'Manama',
+    'AlManama', 'Mleiha', 'AlBatayeh', 'WadiAlHelo', 'AlHayer', 'AlFaqa',
+  ],
+};
+
+export const GEO_JOB_CATEGORIES = [
+  'Home Services & Trades',
+  'Legal, Financial & Business Services',
+  'Real Estate & Housing',
+  'Healthcare, Medical & Wellness',
+  'Automotive & Transport',
+  'Beauty & Personal Care',
+  'Travel, Hospitality & Food',
+  'Events, Creative & Media',
+  'Education & Training',
+  'Pets & Animal Care',
+  'Repairs, Apparel & Security',
+] as const;
+
+export type GeoJobCategory = (typeof GEO_JOB_CATEGORIES)[number];
+
+export const GEO_JOBS_BY_CATEGORY: Record<GeoJobCategory, readonly string[]> = {
+  'Home Services & Trades': [
+    'Plumber', 'Plumbing', 'Drain Cleaning', 'Water Heater', 'Leak Detection',
+    'Sewer Repair', 'HVAC', 'Air Conditioning', 'AC Repair', 'Heating',
+    'Furnace Repair', 'Electrician', 'Electrical', 'Solar', 'Solar Panels',
+    'Contractor', 'General Contractor', 'Roofing', 'Roofer', 'Remodeling',
+    'Renovation', 'Kitchen Remodel', 'Bathroom Remodel', 'Flooring', 'Tile',
+    'Drywall', 'Insulation', 'Concrete', 'Masonry', 'Framing',
+    'Handyman', 'Landscaping', 'Landscaper', 'Lawn Care', 'Tree Service',
+    'Fencing', 'Fence Company', 'Deck Builder', 'Paving', 'Asphalt',
+    'Pressure Washing', 'Power Washing', 'Window Cleaning', 'Gutter Cleaning', 'Pool Service',
+    'Pool Builder', 'Garage Door', 'Painting', 'Painter', 'Cleaning',
+    'Cleaner', 'Maid Service', 'Carpet Cleaning', 'Upholstery Cleaning', 'Janitorial',
+    'Junk Removal', 'Hauling', 'Mold Remediation', 'Water Damage', 'Fire Restoration',
+    'Pest Control', 'Exterminator', 'Locksmith',
+  ],
+  'Legal, Financial & Business Services': [
+    'Lawyer', 'Attorney', 'Law Firm', 'Legal', 'Personal Injury Lawyer',
+    'Criminal Defense', 'Divorce Lawyer', 'Family Law', 'Immigration Lawyer', 'Estate Planning',
+    'Bankruptcy Lawyer', 'Real Estate Attorney', 'DUI Lawyer', 'Tax Attorney', 'Notary',
+    'Accountant', 'CPA', 'Bookkeeping', 'Tax Prep', 'Financial Advisor',
+    'Wealth Management', 'Insurance', 'Auto Insurance', 'Home Insurance', 'Life Insurance',
+    'Health Insurance', 'Mortgage', 'Mortgage Broker', 'Loans', 'Payday Loans',
+    'Credit Repair', 'Debt Relief', 'Marketing', 'Digital Marketing', 'SEO',
+    'Web Design', 'Branding', 'PR', 'Staffing', 'Recruiting',
+    'Recruitment', 'Temp Agency', 'Consulting', 'IT Services', 'Managed IT',
+    'Cybersecurity', 'Virtual Assistant', 'Coworking', 'Office Space', 'Printing',
+    'Signs', 'Signage', 'Translation', 'Interpreter',
+  ],
+  'Real Estate & Housing': [
+    'Real Estate', 'Realtor', 'Realtors', 'Homes', 'Houses',
+    'Property', 'Properties', 'Apartments', 'Rentals', 'Condos',
+    'Lofts', 'Townhomes', 'Luxury Homes', 'Commercial Real Estate', 'Land',
+    'Lots', 'Property Management', 'Home Staging', 'Home Inspection', 'Appraisal',
+    'Appraiser', 'Moving', 'Mover', 'Movers', 'Moving Company',
+    'Storage', 'Self Storage', 'Senior Living', 'Assisted Living', 'Nursing Home',
+    'Student Housing', 'Vacation Rentals',
+  ],
+  'Healthcare, Medical & Wellness': [
+    'Doctor', 'Clinic', 'Urgent Care', 'Hospital', 'Pharmacy',
+    'Surgeon', 'Plastic Surgery', 'Cosmetic Surgery', 'Dermatology', 'Dermatologist',
+    'Cardiology', 'Orthopedics', 'Pediatrics', 'Pediatrician', 'OBGYN',
+    'Fertility', 'Eye Care', 'Optometrist', 'Lasik', 'Hearing Aids',
+    'Physical Therapy', 'Rehab', 'Addiction Treatment', 'Mental Health', 'Therapy',
+    'Therapist', 'Counseling', 'Psychologist', 'Psychiatrist', 'Home Care',
+    'Hospice', 'Dentist', 'Dental', 'Orthodontics', 'Orthodontist',
+    'Braces', 'Invisalign', 'Dental Implants', 'Cosmetic Dentistry', 'Emergency Dentist',
+    'Chiropractor', 'Chiropractic', 'Acupuncture', 'Massage', 'Massage Therapy',
+    'Spa', 'Med Spa', 'Day Spa', 'Gym', 'Fitness',
+    'Personal Trainer', 'Yoga', 'Pilates', 'CrossFit', 'Nutritionist',
+    'Dietitian', 'Weight Loss', 'Cryotherapy',
+  ],
+  'Automotive & Transport': [
+    'Auto Repair', 'Mechanic', 'Car Dealer', 'Used Cars', 'Auto Sales',
+    'Body Shop', 'Collision Repair', 'Towing', 'Tow Truck', 'Tire Shop',
+    'Tires', 'Brake Repair', 'Transmission', 'Oil Change', 'Auto Glass',
+    'Windshield Repair', 'Car Detailing', 'Auto Detailing', 'Car Wash', 'Window Tinting',
+    'Car Wrap', 'EV Charging', 'Taxi', 'Cab', 'Limo',
+    'Limousine', 'Chauffeur', 'Car Rental', 'Van Rental', 'Bus Rental',
+    'Charter Bus', 'Shuttle', 'Airport Transfer', 'Trucking', 'Freight',
+    'Logistics', 'Courier', 'Delivery', 'Messenger', 'Shipping',
+  ],
+  'Beauty & Personal Care': [
+    'Hair Salon', 'Barber', 'Barber Shop', 'Nail Salon', 'Nails',
+    'Beauty Salon', 'Esthetician', 'Facial', 'Waxing', 'Laser Hair Removal',
+    'Microblading', 'Lash Extensions', 'Brow Bar', 'Makeup Artist', 'Tanning',
+    'Spray Tan', 'Tattoo', 'Tattoo Shop', 'Piercing',
+  ],
+  'Travel, Hospitality & Food': [
+    'Travel', 'Tours', 'Tour Guide', 'Tourism', 'Sightseeing',
+    'Excursions', 'Cruises', 'Yacht Charter', 'Boat Rental', 'Jet Ski',
+    'Hotels', 'Resorts', 'Hostel', 'Bed and Breakfast', 'BnB',
+    'Eco Lodge', 'Airport Parking', 'Restaurant', 'Restaurants', 'Catering',
+    'Caterer', 'Bakery', 'Cafe', 'Coffee', 'Coffee Shop',
+    'Pizza', 'Sushi', 'Steakhouse', 'BBQ', 'Vegan',
+    'Food Truck', 'Bar', 'Lounge', 'Brewery', 'Winery',
+    'Liquor Store', 'Delivery', 'Meal Prep',
+  ],
+  'Events, Creative & Media': [
+    'Event Planner', 'Wedding Planner', 'Weddings', 'Bridal', 'Venue',
+    'Event Venue', 'Banquet Hall', 'Party Rental', 'Tent Rental', 'DJ',
+    'Band', 'Live Music', 'Florist', 'Flowers', 'Photographer',
+    'Photography', 'Videographer', 'Videography', 'Photo Booth', 'Magician',
+    'Balloon Decor', 'Graphic Design', 'Interior Design', 'Architect', 'Architecture',
+    'Studio', 'Recording Studio', 'Production', 'Video Production', 'Animation',
+    'Social Media', 'Influencer',
+  ],
+  'Education & Training': [
+    'Tutor', 'Tutoring', 'Test Prep', 'Driving School', 'Music Lessons',
+    'Piano Lessons', 'Guitar Lessons', 'Dance Studio', 'Martial Arts', 'Karate',
+    'Boxing', 'Swim Lessons', 'Preschool', 'Daycare', 'Childcare',
+    'Nanny', 'Babysitter', 'Summer Camp', 'Language School', 'ESL',
+    'Coding Bootcamp', 'Trade School', 'College',
+  ],
+  'Pets & Animal Care': [
+    'Vet', 'Veterinarian', 'Animal Hospital', 'Pet Care', 'Pet Sitting',
+    'Dog Walking', 'Dog Grooming', 'Pet Grooming', 'Dog Training', 'Dog Boarding',
+    'Kennel', 'Pet Store', 'Pet Bakery', 'Emergency Vet',
+  ],
+  'Repairs, Apparel & Security': [
+    'Phone Repair', 'iPhone Repair', 'Screen Repair', 'Computer Repair', 'Laptop Repair',
+    'Mac Repair', 'TV Repair', 'Appliance Repair', 'Watch Repair', 'Shoe Repair',
+    'Tailor', 'Alterations', 'Dry Cleaning', 'Dry Cleaner', 'Laundry',
+    'Laundromat', 'Security', 'Security Guards', 'Alarm Systems', 'CCTV',
+    'Home Security', 'Private Investigator', 'PI', 'Bail Bonds', 'Process Server',
+  ],
+};
+
+export const GEO_JOBS: readonly string[] = Array.from(
+  new Set(GEO_JOB_CATEGORIES.flatMap((category) => GEO_JOBS_BY_CATEGORY[category]))
+);
+
+export const COMBINATION_LANGUAGES = [
+  'English',
+  'Spanish',
+  'Portuguese',
+  'Italian',
+  'French',
+  'Arabic',
+  'German',
+  'Match City',
+] as const;
+
+export type CombinationLanguage = (typeof COMBINATION_LANGUAGES)[number];
+
+export const GEO_ORDERS = [
+  'City + Service',
+  'Service + City',
+  'Either Order',
+] as const;
+
+export const NAMING_STYLES = [
+  'Brandable/Abstract',
+  'Two-Word Compound',
+  'Exact-Match SEO',
+  'Invented/Portmanteau',
+  'Short & Punchy',
+  'Prefix/Suffix',
+] as const;
+
+export const TLDS = [
+  '.com',
+  '.ai',
+  '.io',
+  '.co',
+  '.net',
+  '.org',
+  '.app',
+  '.shop',
+  '.xyz',
+  '.si',
+] as const;
+
+export const GENERATE_COUNTS = [10, 20, 30] as const;
+
+export const AvailabilityStatusSchema = z.enum([
+  'Available',
+  'Likely Available',
+  'Taken',
+  'Unknown',
+  'Check Availability',
+]);
+
+export type AvailabilityStatus = z.infer<typeof AvailabilityStatusSchema>;
+
+export const AvailabilitySourceSchema = z.enum(['rdap', 'dns', 'none']);
+
+export const ReviewStageSchema = z.enum(['Saved', 'Shortlisted', 'Finalist']);
+export type ReviewStage = z.infer<typeof ReviewStageSchema>;
+export const REVIEW_STAGES: readonly ReviewStage[] = ['Saved', 'Shortlisted', 'Finalist'];
+
+export const DomainIdeaSchema = z.object({
+  domain: z
+    .string()
+    .trim()
+    .min(3)
+    .max(60)
+    .transform((val) => val.toLowerCase().replace(/^https?:\/\//, '').replace(/[^a-z0-9.-]/g, '')),
+  name: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40),
+  tld: z.string().trim().min(2).max(12),
+  style: z.string().trim().min(2).max(40),
+  tagline: z.string().trim().min(3).max(120),
+  rationale: z.string().trim().min(5).max(260),
+  brandabilityScore: z.coerce.number().int().min(1).max(100),
+  seoScore: z.coerce.number().int().min(1).max(100),
+  availabilityStatus: z
+    .string()
+    .optional()
+    .transform((val): AvailabilityStatus => {
+      if (val === 'Available' || val === 'Likely Available' || val === 'Taken' || val === 'Unknown') {
+        return val;
+      }
+      return 'Check Availability';
+    }),
+  availabilitySource: AvailabilitySourceSchema.optional(),
+});
+
+export type DomainIdea = z.infer<typeof DomainIdeaSchema>;
+
+export const DomainIdeaArraySchema = z.array(DomainIdeaSchema).min(1);
+
+export const TWO_WORD_ORDERS = [
+  'Either Order',
+  'Word 1 + Word 2',
+  'Word 2 + Word 1',
+] as const;
+
+export const GenerateRequestSchema = z
+  .object({
+    mode: z.enum(['description', 'two-word', 'geo']).default('description'),
+    keyword: z.string().trim().max(300).default(''),
+    industry: z.string().trim().min(2).max(60).default('SaaS / Tech'),
+    customIndustry: z.string().trim().max(60).optional(),
+    wordOne: z.string().trim().max(30).optional(),
+    wordOneNiche: z.string().trim().max(60).optional(),
+    wordOneCustomNiche: z.string().trim().max(60).optional(),
+    wordTwo: z.string().trim().max(30).optional(),
+    wordTwoNiche: z.string().trim().max(60).optional(),
+    wordTwoCustomNiche: z.string().trim().max(60).optional(),
+    wordOrder: z.enum(TWO_WORD_ORDERS).default('Either Order'),
+    geoCities: z.array(z.string().trim().max(40)).max(20).optional(),
+    geoCustomCity: z.string().trim().max(40).optional(),
+    geoJobs: z.array(z.string().trim().max(40)).max(20).optional(),
+    geoCustomJob: z.string().trim().max(40).optional(),
+    geoNiches: z.array(z.string().trim().max(60)).max(12).optional(),
+    geoCustomNiche: z.string().trim().max(60).optional(),
+    geoOrder: z.enum(GEO_ORDERS).default('City + Service'),
+    styles: z.array(z.enum(NAMING_STYLES)).min(1, 'Select at least one naming style.').max(6),
+    tlds: z.array(z.enum(TLDS)).min(1, 'Select at least one preferred TLD.').max(10),
+    maxLength: z.coerce.number().int().min(6).max(22).default(14),
+    count: z.coerce.number().int().refine((v) => v === 10 || v === 20 || v === 30, {
+      message: 'Count must be 10, 20, or 30.',
+    }).default(10),
+    excludeDomains: z.array(z.string().max(60)).max(80).optional(),
+    availableOnly: z.boolean().default(true),
+    prefixWord: z.string().trim().max(20).optional(),
+    suffixWord: z.string().trim().max(20).optional(),
+    allowHyphens: z.boolean().optional().default(false),
+    allowNumbers: z.boolean().optional().default(false),
+    languages: z
+      .array(z.enum(COMBINATION_LANGUAGES))
+      .min(1, 'Select at least one language.')
+      .max(COMBINATION_LANGUAGES.length)
+      .optional()
+      .default(['English']),
+  })
+  .superRefine((data, ctx) => {
+    if (data.mode === 'description' && data.keyword.trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Describe your business or enter a keyword.',
+        path: ['keyword'],
+      });
+    }
+    if (data.mode === 'two-word') {
+      const hasNicheOne = Boolean((data.wordOneNiche || '').trim());
+      const hasNicheTwo = Boolean((data.wordTwoNiche || '').trim());
+      if (!hasNicheOne || !hasNicheTwo) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select a niche for both Word 1 and Word 2.',
+          path: ['wordOneNiche'],
+        });
+      }
+    }
+    if (data.mode === 'geo') {
+      const hasCity =
+        (data.geoCities && data.geoCities.length > 0) || Boolean(data.geoCustomCity?.trim());
+      const hasJobOrNiche =
+        (data.geoJobs && data.geoJobs.length > 0) ||
+        Boolean(data.geoCustomJob?.trim()) ||
+        (data.geoNiches && data.geoNiches.length > 0) ||
+        Boolean(data.geoCustomNiche?.trim());
+      if (!hasCity) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one city or enter a custom city.',
+          path: ['geoCities'],
+        });
+      }
+      if (!hasJobOrNiche) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one job/service or niche to pair with your cities.',
+          path: ['geoJobs'],
+        });
+      }
+    }
+  });
+
+export type GenerateRequest = z.infer<typeof GenerateRequestSchema>;
+
+export const VariationsRequestSchema = z.object({
+  seedDomain: z.string().trim().min(3).max(60),
+  seedName: z.string().trim().min(2).max(40),
+  seedTld: z.string().trim().min(2).max(12),
+  keyword: z.string().trim().max(300).optional(),
+  industry: z.string().trim().max(60).optional(),
+  tlds: z.array(z.enum(TLDS)).min(1).max(9).optional(),
+  maxLength: z.coerce.number().int().min(6).max(22).optional(),
+  count: z.coerce.number().int().min(5).max(10).default(6),
+  availableOnly: z.boolean().default(true),
+  languages: z
+    .array(z.enum(COMBINATION_LANGUAGES))
+    .min(1)
+    .max(COMBINATION_LANGUAGES.length)
+    .optional(),
+});
+
+export type VariationsRequest = z.infer<typeof VariationsRequestSchema>;
+
+export const BrandDirectionSchema = z.object({
+  title: z.string().trim().min(2).max(60),
+  mood: z.string().trim().min(4).max(140),
+  fontVibe: z.string().trim().min(3).max(100),
+  palette: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^#[0-9a-fA-F]{6}$/, 'Expected 6-digit hex color')
+    )
+    .min(3)
+    .max(5),
+});
+
+export const DeepAnalysisSchema = z.object({
+  domain: z.string().trim().min(3).max(60),
+  radioTestScore: z.coerce.number().int().min(1).max(100),
+  radioTestVerdict: z.string().trim().min(5).max(240),
+  pronunciationTip: z.string().trim().min(3).max(180),
+  phoneticSpelling: z.string().trim().min(2).max(80),
+  socialHandle: z.string().trim().min(2).max(40),
+  socialPlatforms: z
+    .array(
+      z.object({
+        platform: z.string().trim().min(1).max(30),
+        handleFormat: z.string().trim().min(2).max(50),
+        tip: z.string().trim().min(3).max(120),
+      })
+    )
+    .min(3)
+    .max(5),
+  brandDirections: z.array(BrandDirectionSchema).length(3),
+  strengths: z.array(z.string().trim().min(3).max(120)).min(2).max(4),
+  risks: z.array(z.string().trim().min(3).max(120)).min(1).max(3),
+});
+
+export type DeepAnalysis = z.infer<typeof DeepAnalysisSchema>;
+
+export const AnalyzeRequestSchema = z.object({
+  domain: z.string().trim().min(3).max(60),
+  name: z.string().trim().min(2).max(40),
+  tld: z.string().trim().min(2).max(12),
+  style: z.string().trim().max(40).optional(),
+  tagline: z.string().trim().max(120).optional(),
+  rationale: z.string().trim().max(260).optional(),
+  industry: z.string().trim().max(60).optional(),
+  keyword: z.string().trim().max(300).optional(),
+});
+
+export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
+
+export const RelatedWordsRequestSchema = z.object({
+  niche: z.string().trim().min(2, 'Enter or select a niche first.').max(60),
+  excludeWords: z.array(z.string().max(30)).max(40).optional(),
+  count: z.coerce.number().int().min(6).max(16).default(10),
+});
+
+export type RelatedWordsRequest = z.infer<typeof RelatedWordsRequestSchema>;
+
+export type SortOption = 'brandability' | 'shortest' | 'alphabetical';
+
+export function buildRegistrarUrls(domain: string) {
+  const clean = domain.toLowerCase().replace(/[^a-z0-9.-]/g, '');
+  const encoded = encodeURIComponent(clean);
+  return {
+    namecheap: `https://www.namecheap.com/domains/registration/results/?domain=${encoded}`,
+    godaddy: `https://www.godaddy.com/domainsearch/find?domainToCheck=${encoded}`,
+    whois: `https://www.whois.com/whois/${encoded}`,
+  };
+}
+
+export const BulkCheckRequestSchema = z.object({
+  domains: z
+    .array(z.string().trim().min(3).max(80))
+    .min(1, 'Enter at least one domain to check.')
+    .max(50, 'You can check up to 50 domains at a time.'),
+});
+
+export type BulkCheckRequest = z.infer<typeof BulkCheckRequestSchema>;
+
+export interface BulkCheckResultItem {
+  domain: string;
+  name: string;
+  tld: string;
+  availabilityStatus: AvailabilityStatus;
+  availabilitySource: z.infer<typeof AvailabilitySourceSchema>;
+}
+
+export function escapeCsvCell(value: string | number | undefined | null): string {
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  const escaped = str.replace(/"/g, '""');
+  return `"${escaped}"`;
+}
+
+export const ShortlistItemSchema = DomainIdeaSchema.extend({
+  savedAt: z.string().optional(),
+  notes: z.string().optional(),
+  stage: ReviewStageSchema.optional(),
+});
+
+export type ShortlistItem = z.infer<typeof ShortlistItemSchema>;
+
+export interface DeduplicateOptions {
+  preferHigherScore?: boolean;
+  excludeDomains?: string[];
+}
+
+function normalizeDomainKey(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/.*$/, '')
+    .replace(/[^a-z0-9.-]/g, '');
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fencedMatch) {
+    return fencedMatch[1].trim();
+  }
+  return trimmed;
+}
+
+function parseRawJsonInput(raw: unknown): { ok: true; value: unknown } | { ok: false } {
+  if (typeof raw === 'string') {
+    const cleaned = stripJsonCodeFences(raw);
+    if (!cleaned) return { ok: false };
+    try {
+      return { ok: true, value: JSON.parse(cleaned) };
+    } catch {
+      return { ok: false };
+    }
+  }
+  if (raw === null || raw === undefined) {
+    return { ok: false };
+  }
+  return { ok: true, value: raw };
+}
+
+function isBetterIdea(candidate: DomainIdea, existing: DomainIdea): boolean {
+  if (candidate.brandabilityScore !== existing.brandabilityScore) {
+    return candidate.brandabilityScore > existing.brandabilityScore;
+  }
+  return candidate.seoScore > existing.seoScore;
+}
+
+export function deduplicateDomainIdeas(
+  ideas: DomainIdea[],
+  options: DeduplicateOptions = {}
+): DomainIdea[] {
+  const { preferHigherScore = false, excludeDomains = [] } = options;
+  const excludedSet = new Set(excludeDomains.map((d) => normalizeDomainKey(d)).filter(Boolean));
+  const indexByDomain = new Map<string, number>();
+  const deduped: DomainIdea[] = [];
+
+  for (const idea of ideas) {
+    const normalized = normalizeDomainKey(idea.domain);
+    if (!normalized || excludedSet.has(normalized)) continue;
+
+    const normalizedIdea: DomainIdea =
+      idea.domain === normalized ? idea : { ...idea, domain: normalized };
+
+    const existingIdx = indexByDomain.get(normalized);
+    if (existingIdx === undefined) {
+      indexByDomain.set(normalized, deduped.length);
+      deduped.push(normalizedIdea);
+    } else if (preferHigherScore && isBetterIdea(normalizedIdea, deduped[existingIdx])) {
+      deduped[existingIdx] = normalizedIdea;
+    }
+  }
+
+  return deduped;
+}
+
+export function parseDomainIdeasFromAi(
+  raw: unknown,
+  options: DeduplicateOptions = {}
+): { ideas: DomainIdea[]; droppedCount: number } {
+  const parsedJson = parseRawJsonInput(raw);
+  if (!parsedJson.ok) {
+    return { ideas: [], droppedCount: 0 };
+  }
+
+  let candidateArray: unknown[] | null = null;
+  if (Array.isArray(parsedJson.value)) {
+    candidateArray = parsedJson.value;
+  } else if (parsedJson.value && typeof parsedJson.value === 'object') {
+    const obj = parsedJson.value as Record<string, unknown>;
+    for (const key of ['ideas', 'domains', 'items'] as const) {
+      if (Array.isArray(obj[key])) {
+        candidateArray = obj[key];
+        break;
+      }
+    }
+  }
+
+  if (!candidateArray) {
+    return { ideas: [], droppedCount: 0 };
+  }
+
+  const validIdeas: DomainIdea[] = [];
+  let droppedCount = 0;
+
+  for (const entry of candidateArray) {
+    if (!entry || typeof entry !== 'object') {
+      droppedCount++;
+      continue;
+    }
+
+    const record = entry as Record<string, unknown>;
+    const normalizedDomain =
+      typeof record.domain === 'string' ? normalizeDomainKey(record.domain) : '';
+    const rawTld = typeof record.tld === 'string' ? record.tld.trim().toLowerCase() : '';
+    const normalizedTld = rawTld ? (rawTld.startsWith('.') ? rawTld : `.${rawTld}`) : '';
+
+    const parsed = DomainIdeaSchema.safeParse({
+      ...record,
+      domain: normalizedDomain,
+      tld: normalizedTld,
+    });
+
+    if (!parsed.success || !parsed.data.domain.includes('.')) {
+      droppedCount++;
+      continue;
+    }
+
+    validIdeas.push(parsed.data);
+  }
+
+  return {
+    ideas: deduplicateDomainIdeas(validIdeas, options),
+    droppedCount,
+  };
+}
+
+export function safeParseDeepAnalysis(raw: unknown): DeepAnalysis | null {
+  const parsedJson = parseRawJsonInput(raw);
+  if (!parsedJson.ok || !parsedJson.value || typeof parsedJson.value !== 'object') {
+    return null;
+  }
+
+  const record = parsedJson.value as Record<string, unknown>;
+  const normalizedDomain =
+    typeof record.domain === 'string' ? normalizeDomainKey(record.domain) : '';
+
+  const parsed = DeepAnalysisSchema.safeParse({
+    ...record,
+    domain: normalizedDomain,
+  });
+
+  if (!parsed.success || !parsed.data.domain.includes('.')) {
+    return null;
+  }
+
+  return parsed.data;
+}
+
+export function safeParseShortlist(raw: unknown): {
+  items: ShortlistItem[];
+  droppedCount: number;
+} {
+  const parsedJson = parseRawJsonInput(raw);
+  if (!parsedJson.ok || !Array.isArray(parsedJson.value)) {
+    return { items: [], droppedCount: 0 };
+  }
+
+  const seen = new Set<string>();
+  const items: ShortlistItem[] = [];
+  let droppedCount = 0;
+
+  for (const entry of parsedJson.value) {
+    if (!entry || typeof entry !== 'object') {
+      droppedCount++;
+      continue;
+    }
+
+    const record = entry as Record<string, unknown>;
+    const normalizedDomain =
+      typeof record.domain === 'string' ? normalizeDomainKey(record.domain) : '';
+    const rawTld = typeof record.tld === 'string' ? record.tld.trim().toLowerCase() : '';
+    const normalizedTld = rawTld ? (rawTld.startsWith('.') ? rawTld : `.${rawTld}`) : '';
+
+    const parsed = ShortlistItemSchema.safeParse({
+      ...record,
+      domain: normalizedDomain,
+      tld: normalizedTld,
+    });
+
+    if (!parsed.success || !parsed.data.domain.includes('.')) {
+      droppedCount++;
+      continue;
+    }
+
+    if (seen.has(parsed.data.domain)) {
+      continue;
+    }
+    seen.add(parsed.data.domain);
+    items.push(parsed.data);
+  }
+
+  return { items, droppedCount };
+}

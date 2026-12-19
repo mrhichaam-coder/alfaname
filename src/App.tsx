@@ -1,0 +1,1358 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Bookmark,
+  GitBranch,
+  Globe,
+  Home,
+  Layers,
+  MapPin,
+  RefreshCw,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  escapeCsvCell,
+  safeParseShortlist,
+  TLDS,
+  type DeepAnalysis,
+  type DomainIdea,
+  type ReviewStage,
+  type ShortlistItem,
+  type SortOption,
+} from '../shared/domainTypes.ts';
+import { Header, type WorkspaceTab } from './components/Header.tsx';
+import { HomeHeroPage } from './components/HomeHeroPage.tsx';
+import {
+  ControlSidebar,
+  type GeneratorFormState,
+} from './components/ControlSidebar.tsx';
+import {
+  ResultsToolbar,
+  type ResultsViewMode,
+} from './components/ResultsToolbar.tsx';
+import { DomainCard } from './components/DomainCard.tsx';
+import { DomainTable } from './components/DomainTable.tsx';
+import { DomainSkeletons } from './components/DomainSkeletons.tsx';
+import { BulkCheckerView } from './components/BulkCheckerView.tsx';
+import { ShortlistReviewView } from './components/ShortlistReviewView.tsx';
+import { ShortlistDrawer } from './components/ShortlistDrawer.tsx';
+import { AnalysisModal } from './components/AnalysisModal.tsx';
+import { SeoContentSection } from './components/SeoContentSection.tsx';
+import {
+  DEFAULT_SEO,
+  getNichePresetFromHash,
+  type NicheSeoPreset,
+} from './data/seoPresets.ts';
+
+const SHORTLIST_STORAGE_KEY = 'nameforge-shortlist-v1';
+const THEME_STORAGE_KEY = 'nameforge-theme';
+
+interface StarterPrompt {
+  label: string;
+  keyword: string;
+  industry: string;
+}
+
+const STARTER_PROMPTS: StarterPrompt[] = [
+  {
+    label: 'AI bookkeeping for freelancers',
+    keyword: 'AI bookkeeping tool that categorizes invoices and taxes for freelancers',
+    industry: 'Finance / Fintech',
+  },
+  {
+    label: 'Artisanal coffee roaster',
+    keyword: 'Small-batch artisanal coffee roaster with direct-trade single origins',
+    industry: 'E-Commerce',
+  },
+  {
+    label: 'Boutique design studio',
+    keyword: 'Boutique architectural and brand identity studio for hospitality spaces',
+    industry: 'Creative / Agency',
+  },
+  {
+    label: 'Developer observability CLI',
+    keyword: 'Fast terminal-first observability and log tracing tool for backend engineers',
+    industry: 'SaaS / Tech',
+  },
+];
+
+const INITIAL_FORM: GeneratorFormState = {
+  mode: 'description',
+  keyword: '',
+  industry: 'SaaS / Tech',
+  customIndustry: '',
+  wordOne: '',
+  wordOneNiche: 'Finance / Fintech',
+  wordOneCustomNiche: '',
+  wordTwo: '',
+  wordTwoNiche: 'AI / Crypto',
+  wordTwoCustomNiche: '',
+  wordOrder: 'Either Order',
+  geoCities: ['Austin', 'London'],
+  geoCustomCity: '',
+  geoJobs: ['Plumber', 'Dentist'],
+  geoCustomJob: '',
+  geoNiches: [],
+  geoCustomNiche: '',
+  geoOrder: 'City + Service',
+  styles: ['Brandable/Abstract', 'Two-Word Compound', 'Short & Punchy'],
+  tlds: ['.com', '.ai', '.io', '.co'],
+  maxLength: 16,
+  count: 10,
+  allowHyphens: false,
+  allowNumbers: false,
+  prefixWord: '',
+  suffixWord: '',
+  languages: ['English'],
+};
+
+function loadInitialShortlist(): ShortlistItem[] {
+  try {
+    const raw = localStorage.getItem(SHORTLIST_STORAGE_KEY);
+    if (!raw) return [];
+    const { items } = safeParseShortlist(raw);
+    return items.map((item) => ({
+      ...item,
+      stage: item.stage ?? 'Saved',
+      notes: item.notes ?? '',
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function getInitialTheme(): 'light' | 'dark' {
+  if (typeof document !== 'undefined') {
+    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+  }
+  return 'dark';
+}
+
+function getInitialPreset(): NicheSeoPreset | null {
+  if (typeof window === 'undefined') return null;
+  return getNichePresetFromHash(window.location.hash);
+}
+
+function getInitialTabFromHash(): WorkspaceTab {
+  if (typeof window === 'undefined') return 'home';
+  const h = window.location.hash.toLowerCase();
+  if (h === '#/description') return 'description';
+  if (h === '#/two-words') return 'two-words';
+  if (h === '#/geo') return 'geo';
+  if (h === '#/checker') return 'checker';
+  if (h === '#/shortlist') return 'shortlist';
+  if (h.startsWith('#/niche/')) {
+    const preset = getNichePresetFromHash(window.location.hash);
+    if (preset?.formPatch?.mode === 'geo') return 'geo';
+    if (preset?.formPatch?.mode === 'two-word') return 'two-words';
+    return 'description';
+  }
+  return 'home';
+}
+
+function tabToHash(tab: WorkspaceTab): string {
+  if (tab === 'home') return '#/';
+  return `#/${tab}`;
+}
+
+function tabToMode(tab: WorkspaceTab): 'description' | 'two-word' | 'geo' | null {
+  if (tab === 'description') return 'description';
+  if (tab === 'two-words') return 'two-word';
+  if (tab === 'geo') return 'geo';
+  return null;
+}
+
+export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromHash);
+  const [viewMode, setViewMode] = useState<ResultsViewMode>('grid');
+  const [bulkSeedDomains, setBulkSeedDomains] = useState<string[] | undefined>(undefined);
+  const [bulkInitialMode, setBulkInitialMode] = useState<'root' | 'bulk' | undefined>(undefined);
+  const [activePreset, setActivePreset] = useState<NicheSeoPreset | null>(getInitialPreset);
+  const [form, setForm] = useState<GeneratorFormState>(() => {
+    const preset = getInitialPreset();
+    const initTab = getInitialTabFromHash();
+    const initMode = tabToMode(initTab);
+    const base = preset ? { ...INITIAL_FORM, ...preset.formPatch } : INITIAL_FORM;
+    return initMode ? { ...base, mode: initMode } : base;
+  });
+  const [validationError, setValidationError] = useState<string | null>(null);
+
+  const [results, setResults] = useState<DomainIdea[]>([]);
+  const [availabilityStats, setAvailabilityStats] = useState<{
+    checkedCount: number;
+    takenCount: number;
+    hasGenerated: boolean;
+  }>({ checkedCount: 0, takenCount: 0, hasGenerated: false });
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+
+  const [variationSeed, setVariationSeed] = useState<string | null>(null);
+  const [variations, setVariations] = useState<DomainIdea[]>([]);
+  const [variationTakenCount, setVariationTakenCount] = useState(0);
+  const [activeVariationDomain, setActiveVariationDomain] = useState<string | null>(null);
+  const [variationError, setVariationError] = useState<string | null>(null);
+
+  // Filters & sorting
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tldFilter, setTldFilter] = useState('all');
+  const [styleFilter, setStyleFilter] = useState('all');
+  const [minScore, setMinScore] = useState(0);
+  const [availableOnlyFilter, setAvailableOnlyFilter] = useState(false);
+  const [sortBy, setSortBy] = useState<SortOption>('brandability');
+
+  // Shortlist (persisted in localStorage)
+  const [shortlist, setShortlist] = useState<ShortlistItem[]>(loadInitialShortlist);
+  const [shortlistOpen, setShortlistOpen] = useState(false);
+
+  // Mobile sidebar overlay
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  // Deep analysis modal + cache
+  const [selectedIdea, setSelectedIdea] = useState<DomainIdea | null>(null);
+  const [analysisCache, setAnalysisCache] = useState<Record<string, DeepAnalysis>>({});
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  // Abort controllers for async requests
+  const generateAbortRef = useRef<AbortController | null>(null);
+  const variationsAbortRef = useRef<AbortController | null>(null);
+  const analyzeAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      generateAbortRef.current?.abort();
+      variationsAbortRef.current?.abort();
+      analyzeAbortRef.current?.abort();
+    };
+  }, []);
+
+  // Sync theme class + localStorage
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage error
+    }
+  }, [theme]);
+
+  // Persist shortlist
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHORTLIST_STORAGE_KEY, JSON.stringify(shortlist));
+    } catch {
+      // Ignore storage error
+    }
+  }, [shortlist]);
+
+  const navigateToTab = useCallback((tab: WorkspaceTab, updateHash = true) => {
+    setActiveTab(tab);
+    setMobileFiltersOpen(false);
+    setValidationError(null);
+    const nextMode = tabToMode(tab);
+    if (nextMode) {
+      setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
+    }
+    if (updateHash && typeof window !== 'undefined') {
+      const nextHash = tabToHash(tab);
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const applyPreset = useCallback((preset: NicheSeoPreset | null, updateHash = true) => {
+    setActivePreset(preset);
+    const nextForm = preset ? { ...INITIAL_FORM, ...preset.formPatch } : INITIAL_FORM;
+    setForm(nextForm);
+    setValidationError(null);
+    setGenerateError(null);
+    setVariationError(null);
+    setResults([]);
+    setAvailabilityStats({ checkedCount: 0, takenCount: 0, hasGenerated: false });
+    setVariations([]);
+    setVariationSeed(null);
+    setVariationTakenCount(0);
+    setSearchQuery('');
+    setTldFilter('all');
+    setStyleFilter('all');
+    setMinScore(0);
+
+    if (preset) {
+      setActiveTab(
+        nextForm.mode === 'geo'
+          ? 'geo'
+          : nextForm.mode === 'two-word'
+            ? 'two-words'
+            : 'description'
+      );
+    }
+
+    if (updateHash && typeof window !== 'undefined') {
+      const nextHash = preset ? `#/niche/${preset.slug}` : '#/';
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    }
+  }, []);
+
+  // Keep page & preset synced with browser hash navigation (back/forward)
+  useEffect(() => {
+    const handleHashChange = () => {
+      const nextTab = getInitialTabFromHash();
+      setActiveTab(nextTab);
+      const nextMode = tabToMode(nextTab);
+      if (nextMode) {
+        setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
+      }
+      const nextPreset = getNichePresetFromHash(window.location.hash);
+      setActivePreset((prev) => {
+        if (prev?.slug === nextPreset?.slug) return prev;
+        if (nextPreset) {
+          setForm({ ...INITIAL_FORM, ...nextPreset.formPatch });
+          setValidationError(null);
+          setGenerateError(null);
+          setVariationError(null);
+          setResults([]);
+          setAvailabilityStats({ checkedCount: 0, takenCount: 0, hasGenerated: false });
+          setVariations([]);
+          setVariationSeed(null);
+          setVariationTakenCount(0);
+        }
+        return nextPreset;
+      });
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Dynamically update title, description, Open Graph, Twitter Card, and canonical tags
+  useEffect(() => {
+    const seo = activePreset ?? DEFAULT_SEO;
+    document.title = seo.title;
+
+    const setMeta = (selector: string, attribute: 'content' | 'href', value: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attribute, value);
+    };
+
+    const canonicalUrl =
+      window.location.origin +
+      window.location.pathname +
+      (activePreset ? `#/niche/${activePreset.slug}` : '');
+
+    setMeta('meta[name="description"]', 'content', seo.description);
+    setMeta('meta[property="og:title"]', 'content', seo.title);
+    setMeta('meta[property="og:description"]', 'content', seo.description);
+    setMeta('#nf-og-url', 'content', canonicalUrl);
+    setMeta('meta[name="twitter:title"]', 'content', seo.title);
+    setMeta('meta[name="twitter:description"]', 'content', seo.description);
+    setMeta('#nf-canonical-link', 'href', canonicalUrl);
+  }, [activePreset]);
+
+  const shortlistedDomains = useMemo(
+    () => new Set(shortlist.map((item) => item.domain)),
+    [shortlist]
+  );
+
+  const shortlistByDomain = useMemo(() => {
+    const map = new Map<string, ShortlistItem>();
+    for (const item of shortlist) {
+      map.set(item.domain, item);
+    }
+    return map;
+  }, [shortlist]);
+
+  const toggleShortlist = useCallback((idea: DomainIdea) => {
+    setShortlist((prev) => {
+      const exists = prev.some((item) => item.domain === idea.domain);
+      if (exists) {
+        return prev.filter((item) => item.domain !== idea.domain);
+      }
+      return [
+        {
+          ...idea,
+          savedAt: new Date().toISOString(),
+          stage: 'Saved',
+          notes: '',
+        },
+        ...prev,
+      ];
+    });
+  }, []);
+
+  const updateShortlistReview = useCallback(
+    (domain: string, patch: { stage?: ReviewStage; note?: string }) => {
+      setShortlist((prev) => {
+        const idx = prev.findIndex((item) => item.domain === domain);
+        if (idx === -1) {
+          // If updating from AnalysisModal for a domain not yet shortlisted, auto-save it
+          if (selectedIdea && selectedIdea.domain === domain) {
+            return [
+              {
+                ...selectedIdea,
+                savedAt: new Date().toISOString(),
+                stage: patch.stage ?? 'Saved',
+                notes: patch.note ?? '',
+              },
+              ...prev,
+            ];
+          }
+          return prev;
+        }
+        const next = [...prev];
+        next[idx] = {
+          ...next[idx],
+          ...(patch.stage !== undefined ? { stage: patch.stage } : {}),
+          ...(patch.note !== undefined ? { notes: patch.note } : {}),
+        };
+        return next;
+      });
+    },
+    [selectedIdea]
+  );
+
+  const handleResetForm = useCallback(() => {
+    const locked = tabToMode(activeTab);
+    setForm(locked ? { ...INITIAL_FORM, mode: locked } : INITIAL_FORM);
+    setValidationError(null);
+    setGenerateError(null);
+  }, [activeTab]);
+
+  const runGenerate = useCallback(
+    async (overrideForm?: GeneratorFormState) => {
+      const activeForm = overrideForm ?? form;
+      const trimmedKeyword = activeForm.keyword.trim();
+
+      if (activeForm.mode === 'description' && trimmedKeyword.length < 2) {
+        setValidationError('Enter a short business description or keyword to begin.');
+        return;
+      }
+
+      if (
+        activeForm.mode === 'two-word' &&
+        ((activeForm.wordOneNiche === 'Custom' && !activeForm.wordOneCustomNiche.trim()) ||
+          (activeForm.wordTwoNiche === 'Custom' && !activeForm.wordTwoCustomNiche.trim()))
+      ) {
+        setValidationError('Enter custom niche names for any slot set to Custom.');
+        return;
+      }
+
+      if (
+        activeForm.mode === 'geo' &&
+        activeForm.geoCities.length === 0 &&
+        !activeForm.geoCustomCity.trim()
+      ) {
+        setValidationError('Select at least one city or enter a custom city.');
+        return;
+      }
+
+      if (
+        activeForm.mode === 'geo' &&
+        activeForm.geoJobs.length === 0 &&
+        !activeForm.geoCustomJob.trim() &&
+        activeForm.geoNiches.length === 0 &&
+        !activeForm.geoCustomNiche.trim()
+      ) {
+        setValidationError('Select at least one job/service or niche for your geo domains.');
+        return;
+      }
+
+      setValidationError(null);
+      setGenerateError(null);
+      setVariationError(null);
+      setMobileFiltersOpen(false);
+      const targetTab: WorkspaceTab =
+        activeForm.mode === 'geo'
+          ? 'geo'
+          : activeForm.mode === 'two-word'
+            ? 'two-words'
+            : 'description';
+      setActiveTab(targetTab);
+      if (typeof window !== 'undefined' && window.location.hash !== tabToHash(targetTab)) {
+        window.location.hash = tabToHash(targetTab);
+      }
+      setIsGenerating(true);
+
+      generateAbortRef.current?.abort();
+      const controller = new AbortController();
+      generateAbortRef.current = controller;
+
+      try {
+        const res = await fetch('/api/domains/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: activeForm.mode,
+            keyword: trimmedKeyword,
+            industry: activeForm.industry,
+            customIndustry: activeForm.customIndustry || undefined,
+            wordOne: activeForm.wordOne.trim() || undefined,
+            wordOneNiche: activeForm.wordOneNiche,
+            wordOneCustomNiche: activeForm.wordOneCustomNiche.trim() || undefined,
+            wordTwo: activeForm.wordTwo.trim() || undefined,
+            wordTwoNiche: activeForm.wordTwoNiche,
+            wordTwoCustomNiche: activeForm.wordTwoCustomNiche.trim() || undefined,
+            wordOrder: activeForm.wordOrder,
+            geoCities: activeForm.geoCities,
+            geoCustomCity: activeForm.geoCustomCity.trim() || undefined,
+            geoJobs: activeForm.geoJobs,
+            geoCustomJob: activeForm.geoCustomJob.trim() || undefined,
+            geoNiches: activeForm.geoNiches,
+            geoCustomNiche: activeForm.geoCustomNiche.trim() || undefined,
+            geoOrder: activeForm.geoOrder,
+            styles: activeForm.styles,
+            tlds: activeForm.tlds,
+            maxLength: activeForm.maxLength,
+            count: activeForm.count,
+            availableOnly: true,
+            prefixWord: activeForm.prefixWord?.trim() || undefined,
+            suffixWord: activeForm.suffixWord?.trim() || undefined,
+            allowHyphens: Boolean(activeForm.allowHyphens),
+            allowNumbers: Boolean(activeForm.allowNumbers),
+            languages:
+              activeForm.languages && activeForm.languages.length > 0
+                ? activeForm.languages
+                : ['English'],
+          }),
+        });
+
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload?.error || 'Could not generate domain names.');
+        }
+
+        const domains: DomainIdea[] = Array.isArray(payload?.domains) ? payload.domains : [];
+        const checkedCount =
+          typeof payload?.checkedCount === 'number' ? payload.checkedCount : domains.length;
+        const takenCount =
+          typeof payload?.takenCount === 'number' ? payload.takenCount : 0;
+        setResults(domains);
+        setAvailabilityStats({ checkedCount, takenCount, hasGenerated: true });
+        setVariations([]);
+        setVariationSeed(null);
+        setVariationTakenCount(0);
+        // Reset filters so newly generated batch is fully visible
+        setSearchQuery('');
+        setTldFilter('all');
+        setStyleFilter('all');
+        setMinScore(0);
+        setAvailableOnlyFilter(false);
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setGenerateError(
+          err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+        );
+      } finally {
+        if (generateAbortRef.current === controller) {
+          setIsGenerating(false);
+        }
+      }
+    },
+    [form]
+  );
+
+  const handleStarterPrompt = (starter: StarterPrompt) => {
+    const nextForm: GeneratorFormState = {
+      ...form,
+      mode: 'description',
+      keyword: starter.keyword,
+      industry: starter.industry,
+    };
+    setForm(nextForm);
+    void runGenerate(nextForm);
+  };
+
+  const handleGenerateFromHome = useCallback(
+    (keyword: string) => {
+      const nextForm: GeneratorFormState = {
+        ...form,
+        mode: 'description',
+        keyword,
+      };
+      setForm(nextForm);
+      void runGenerate(nextForm);
+    },
+    [form, runGenerate]
+  );
+
+  const handleCheckDomainFromHome = useCallback(
+    (rawQuery: string) => {
+      const cleaned = rawQuery
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .replace(/\/.*$/, '');
+      if (cleaned.includes('.')) {
+        setBulkSeedDomains([cleaned]);
+      } else {
+        const root = cleaned.replace(/[^a-z0-9-]/g, '');
+        if (root.length >= 2) {
+          setBulkSeedDomains(TLDS.map((tld) => `${root}${tld}`));
+        }
+      }
+      navigateToTab('checker');
+    },
+    [navigateToTab]
+  );
+
+  const handleOpenBulkMode = useCallback(() => {
+    setBulkInitialMode('bulk');
+    navigateToTab('checker');
+  }, [navigateToTab]);
+
+  const handleGenerateVariations = useCallback(
+    async (idea: DomainIdea) => {
+      setActiveVariationDomain(idea.domain);
+      setVariationError(null);
+      const nextTab = tabToMode(activeTab) ? activeTab : 'description';
+      setActiveTab(nextTab);
+
+      variationsAbortRef.current?.abort();
+      const controller = new AbortController();
+      variationsAbortRef.current = controller;
+
+      try {
+        const res = await fetch('/api/domains/variations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            seedDomain: idea.domain,
+            seedName: idea.name,
+            seedTld: idea.tld,
+            keyword: form.keyword.trim() || undefined,
+            industry:
+              form.industry === 'Custom' && form.customIndustry.trim()
+                ? form.customIndustry.trim()
+                : form.industry,
+            tlds: form.tlds,
+            maxLength: Math.max(form.maxLength, idea.name.length + 4),
+            count: 6,
+            availableOnly: true,
+            languages:
+              form.languages && form.languages.length > 0 ? form.languages : ['English'],
+          }),
+        });
+
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload?.error || 'Could not generate variations.');
+        }
+
+        const nextVariations: DomainIdea[] = Array.isArray(payload?.domains)
+          ? payload.domains
+          : [];
+        const nextTaken = typeof payload?.takenCount === 'number' ? payload.takenCount : 0;
+        if (nextVariations.length === 0) {
+          setVariationError(
+            `All ${payload?.checkedCount ?? 'checked'} close variations for ${idea.domain} are already taken.`
+          );
+          setVariationSeed(null);
+          setVariations([]);
+          setVariationTakenCount(0);
+        } else {
+          setVariationSeed(idea.domain);
+          setVariations(nextVariations);
+          setVariationTakenCount(nextTaken);
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setVariationError(
+          err instanceof Error ? err.message : 'Failed to generate close variations.'
+        );
+      } finally {
+        if (variationsAbortRef.current === controller) {
+          setActiveVariationDomain(null);
+        }
+      }
+    },
+    [form]
+  );
+
+  const fetchDeepAnalysis = useCallback(
+    async (idea: DomainIdea, forceRefresh = false) => {
+      setSelectedIdea(idea);
+      setAnalysisError(null);
+
+      if (!forceRefresh && analysisCache[idea.domain]) {
+        setIsAnalyzing(false);
+        return;
+      }
+
+      analyzeAbortRef.current?.abort();
+      const controller = new AbortController();
+      analyzeAbortRef.current = controller;
+
+      setIsAnalyzing(true);
+      try {
+        const res = await fetch('/api/domains/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            domain: idea.domain,
+            name: idea.name,
+            tld: idea.tld,
+            style: idea.style,
+            tagline: idea.tagline,
+            rationale: idea.rationale,
+            industry:
+              form.industry === 'Custom' && form.customIndustry.trim()
+                ? form.customIndustry.trim()
+                : form.industry,
+            keyword: form.keyword.trim() || undefined,
+          }),
+        });
+
+        const payload = await res.json();
+        if (!res.ok) {
+          throw new Error(payload?.error || 'Unable to run deep analysis.');
+        }
+
+        if (payload?.analysis) {
+          setAnalysisCache((prev) => ({
+            ...prev,
+            [idea.domain]: payload.analysis as DeepAnalysis,
+          }));
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') return;
+        setAnalysisError(
+          err instanceof Error ? err.message : 'Unable to complete deep analysis.'
+        );
+      } finally {
+        if (analyzeAbortRef.current === controller) {
+          setIsAnalyzing(false);
+        }
+      }
+    },
+    [analysisCache, form]
+  );
+
+  const availableTlds = useMemo(() => {
+    const set = new Set(results.map((r) => r.tld));
+    return Array.from(set).sort();
+  }, [results]);
+
+  const availableStyles = useMemo(() => {
+    const set = new Set(results.map((r) => r.style));
+    return Array.from(set).sort();
+  }, [results]);
+
+  const filteredAndSortedResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = results.filter((item) => {
+      if (tldFilter !== 'all' && item.tld !== tldFilter) return false;
+      if (styleFilter !== 'all' && item.style !== styleFilter) return false;
+      if (item.brandabilityScore < minScore) return false;
+      if (
+        availableOnlyFilter &&
+        item.availabilityStatus !== 'Available' &&
+        item.availabilityStatus !== 'Likely Available'
+      ) {
+        return false;
+      }
+      if (
+        q &&
+        !item.domain.toLowerCase().includes(q) &&
+        !item.tagline.toLowerCase().includes(q) &&
+        !item.rationale.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'brandability') {
+        if (b.brandabilityScore !== a.brandabilityScore) {
+          return b.brandabilityScore - a.brandabilityScore;
+        }
+        return b.seoScore - a.seoScore;
+      }
+      if (sortBy === 'shortest') {
+        if (a.name.length !== b.name.length) {
+          return a.name.length - b.name.length;
+        }
+        return a.domain.localeCompare(b.domain);
+      }
+      return a.domain.localeCompare(b.domain);
+    });
+  }, [results, searchQuery, tldFilter, styleFilter, minScore, availableOnlyFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    tldFilter !== 'all' ||
+    styleFilter !== 'all' ||
+    minScore > 0 ||
+    availableOnlyFilter;
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTldFilter('all');
+    setStyleFilter('all');
+    setMinScore(0);
+    setAvailableOnlyFilter(false);
+  };
+
+  const handleCopyAllResults = useCallback(async () => {
+    if (filteredAndSortedResults.length === 0) return false;
+    try {
+      await navigator.clipboard.writeText(
+        filteredAndSortedResults.map((item) => item.domain).join('\n')
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }, [filteredAndSortedResults]);
+
+  const handleExportResultsCsv = useCallback(() => {
+    if (filteredAndSortedResults.length === 0) return;
+    const headers = [
+      'Domain',
+      'Root Name',
+      'TLD',
+      'Style',
+      'Brandability Score',
+      'SEO Score',
+      'Availability Status',
+      'Source',
+      'Tagline',
+      'Rationale',
+    ];
+    const rows = filteredAndSortedResults.map((item) =>
+      [
+        item.domain,
+        item.name,
+        item.tld,
+        item.style,
+        item.brandabilityScore,
+        item.seoScore,
+        item.availabilityStatus,
+        item.availabilitySource ?? 'none',
+        item.tagline,
+        item.rationale,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+    const csv = [headers.map(escapeCsvCell).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `alfaname-results-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, [filteredAndSortedResults]);
+
+  const handleBulkCheckFromModal = useCallback((domains: string[]) => {
+    setSelectedIdea(null);
+    setBulkSeedDomains(domains);
+    setActiveTab('checker');
+  }, []);
+
+  const activeSeo = activePreset ?? DEFAULT_SEO;
+  const activeSuggestions = activePreset?.suggestions ?? STARTER_PROMPTS;
+  const lockedGeneratorMode = tabToMode(activeTab);
+  const isGeneratorPage = lockedGeneratorMode !== null;
+
+  const pageHeading =
+    activeTab === 'geo'
+      ? {
+          eyebrow: 'Local & City Domains',
+          h1: 'Geo Domain Generator',
+          lead: 'Combine major cities with high-intent jobs, services, or industry niches and verify live availability.',
+        }
+      : activeTab === 'two-words'
+        ? {
+            eyebrow: 'Dual-Niche Blends',
+            h1: 'Two-Word Domain Generator',
+            lead: 'Fuse two high-value words across chosen niches, swap order instantly, and uncover available brandable blends.',
+          }
+        : {
+            eyebrow: activeSeo.eyebrow,
+            h1: activeSeo.h1,
+            lead: activeSeo.lead,
+          };
+
+  return (
+    <div id="top" className="dark min-h-screen bg-black text-white">
+      <Header
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        activeTab={activeTab}
+        onTabChange={navigateToTab}
+        shortlistCount={shortlist.length}
+        onOpenShortlist={() => setShortlistOpen(true)}
+        onOpenMobileFilters={() => setMobileFiltersOpen(true)}
+      />
+
+      {/* Compact Responsive Tabs (below xl breakpoint) */}
+      <nav
+        aria-label="Workspace pages mobile"
+        className="flex items-center justify-start gap-1 overflow-x-auto border-b border-white/10 bg-black/90 px-4 py-2 text-white sm:justify-center xl:hidden"
+      >
+        {(
+          [
+            { id: 'home', label: 'Home', icon: Home },
+            { id: 'description', label: 'Description', icon: Sparkles },
+            { id: 'two-words', label: 'Two Words', icon: Layers },
+            { id: 'geo', label: 'Geo Domains', icon: MapPin },
+            { id: 'checker', label: 'Bulk Check', icon: Globe },
+            { id: 'shortlist', label: `Shortlist (${shortlist.length})`, icon: Bookmark },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => navigateToTab(tab.id)}
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors ${
+                active
+                  ? 'bg-[#E3FF00] text-black'
+                  : 'text-white/75 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Full-Bleed Home Hero Page */}
+      {activeTab === 'home' ? (
+        <div className="bg-black text-white">
+          <HomeHeroPage
+            onNavigate={navigateToTab}
+            onGenerateFromHome={handleGenerateFromHome}
+            onCheckDomainFromHome={handleCheckDomainFromHome}
+            onOpenBulkMode={handleOpenBulkMode}
+          />
+          <div className="relative bg-black px-4 py-4 text-white sm:px-6 lg:px-8">
+            <SeoContentSection
+              activeSlug={activePreset?.slug ?? null}
+              onSelectPreset={(preset) => applyPreset(preset, true)}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="relative flex min-h-[calc(100vh-60px)] w-full overflow-x-clip bg-black text-white">
+          {/* Atmospheric radial glow matching HomeHeroPage */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0"
+            style={{
+              background:
+                'radial-gradient(58% 60% at 58% 28%, rgba(227, 255, 0, 0.14) 0%, rgba(124, 145, 0, 0.08) 38%, rgba(12, 14, 3, 0.94) 72%, #000000 100%)',
+            }}
+          />
+
+          {/* Desktop Sidebar (Dedicated Generator Pages only) */}
+          {isGeneratorPage && (
+            <aside className="sticky top-[60px] z-10 hidden h-[calc(100vh-60px)] w-[332px] shrink-0 lg:block">
+              <ControlSidebar
+                form={form}
+                onChange={setForm}
+                onSubmit={() => void runGenerate()}
+                onReset={handleResetForm}
+                isGenerating={isGenerating}
+                validationError={validationError}
+                lockedMode={lockedGeneratorMode}
+              />
+            </aside>
+          )}
+
+          {/* Mobile Drawer Sidebar */}
+          {mobileFiltersOpen && isGeneratorPage && (
+            <div className="fixed inset-0 z-40 flex lg:hidden">
+              <div
+                className="absolute inset-0 bg-black/70 backdrop-blur-xs"
+                onClick={() => setMobileFiltersOpen(false)}
+              />
+              <div className="relative z-10 h-full w-full max-w-sm shadow-2xl">
+                <ControlSidebar
+                  form={form}
+                  onChange={setForm}
+                  onSubmit={() => void runGenerate()}
+                  onReset={handleResetForm}
+                  isGenerating={isGenerating}
+                  validationError={validationError}
+                  onCloseMobile={() => setMobileFiltersOpen(false)}
+                  isMobileOverlay
+                  lockedMode={lockedGeneratorMode}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Main Workspace */}
+          <main className="relative z-10 min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            {activeTab === 'checker' && (
+              <BulkCheckerView
+                initialDomains={bulkSeedDomains}
+                initialMode={bulkInitialMode}
+                onConsumeInitialMode={() => setBulkInitialMode(undefined)}
+                onConsumeInitialDomains={() => setBulkSeedDomains(undefined)}
+                shortlistedDomains={shortlistedDomains}
+                onToggleShortlist={toggleShortlist}
+                onAnalyze={(item) => void fetchDeepAnalysis(item)}
+              />
+            )}
+
+            {activeTab === 'shortlist' && (
+              <ShortlistReviewView
+                items={shortlist}
+                activeVariationDomain={activeVariationDomain}
+                onUpdateReview={updateShortlistReview}
+                onRemove={(domain) =>
+                  setShortlist((prev) => prev.filter((item) => item.domain !== domain))
+                }
+                onClearAll={() => setShortlist([])}
+                onAnalyze={(item) => void fetchDeepAnalysis(item)}
+                onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                onSwitchToGenerator={() => navigateToTab('description')}
+              />
+            )}
+
+            {isGeneratorPage && (
+              <>
+                {/* Error Banner */}
+                {generateError && (
+                  <div
+                    role="alert"
+                    className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-200"
+                  >
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                <span>{generateError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void runGenerate()}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-red-950 dark:text-red-200 dark:hover:bg-red-900/60"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
+
+          {variationError && (
+            <div
+              role="alert"
+              className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-xs text-black dark:border-[#E3FF00]/40 dark:bg-[#111111] dark:text-[#E3FF00]"
+            >
+              <span>{variationError}</span>
+              <button
+                type="button"
+                onClick={() => setVariationError(null)}
+                aria-label="Dismiss variation error"
+                className="text-neutral-600 hover:text-black dark:text-[#E3FF00]/80 dark:hover:text-[#E3FF00]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Loading State */}
+          {isGenerating && (
+            <div>
+              <h1 className="sr-only">{activeSeo.h1}</h1>
+              <div className="mb-5 flex items-baseline justify-between border-b border-neutral-200 pb-4 dark:border-[#262626]">
+                <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold text-black dark:text-white">
+                  Finding available domain names...
+                </h2>
+                <span className="font-mono text-xs text-neutral-500 dark:text-[#E3FF00]">
+                  Checking live RDAP / DNS
+                </span>
+              </div>
+              <DomainSkeletons count={form.count} />
+            </div>
+          )}
+
+          {/* No Available Results After Live Filtering */}
+          {!isGenerating && results.length === 0 && availabilityStats.hasGenerated && !generateError && (
+            <div className="mx-auto max-w-2xl py-14 text-center">
+              <h1 className="sr-only">{activeSeo.h1}</h1>
+              <div className="rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-12 dark:border-[#333333] dark:bg-[#0D0D0D]">
+                <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-black dark:text-white">
+                  No available domains found in this batch
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                  Checked {availabilityStats.checkedCount} generated candidates and filtered out{' '}
+                  {availabilityStats.takenCount} taken domains. Try increasing max length, adding
+                  another TLD (like .ai, .io, or .si), or generating a fresh batch.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void runGenerate()}
+                  className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#E3FF00] px-5 text-xs font-bold text-black hover:bg-[#d2ec00]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Try Fresh Batch</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Empty / Welcome State */}
+          {!isGenerating && results.length === 0 && !availabilityStats.hasGenerated && (
+            <div className="mx-auto max-w-3xl py-10 text-center sm:py-16">
+              <p className="text-xs font-semibold text-[#E3FF00]">
+                {pageHeading.eyebrow}
+              </p>
+              <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-balance text-white sm:text-4xl">
+                {pageHeading.h1}
+              </h1>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-neutral-400 sm:text-base">
+                {pageHeading.lead}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="mx-auto mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-[#E3FF00] px-5 text-sm font-bold text-black hover:bg-[#d2ec00] lg:hidden"
+              >
+                <span>Open Generator Controls</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <div className="mt-10 border-t border-white/10 pt-7">
+                <p className="text-center text-xs font-semibold text-white">
+                  Try a quick brief
+                </p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {activeSuggestions.map((starter) => (
+                    <button
+                      key={starter.label}
+                      type="button"
+                      onClick={() => handleStarterPrompt(starter)}
+                      className="group flex flex-col items-start rounded-xl border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-black dark:border-[#262626] dark:bg-[#0D0D0D] dark:hover:border-[#E3FF00]"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="font-[family-name:var(--font-display)] text-sm font-semibold text-black group-hover:underline group-hover:decoration-[#E3FF00] group-hover:decoration-2 group-hover:underline-offset-4 dark:text-white dark:group-hover:text-[#E3FF00] dark:group-hover:no-underline">
+                          {starter.label}
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-black dark:group-hover:text-[#E3FF00]" />
+                      </div>
+                      <span className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                        {starter.industry}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Results Area */}
+          {!isGenerating && results.length > 0 && (
+            <div className="space-y-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="font-[family-name:var(--font-display)] text-xl font-bold tracking-tight text-black dark:text-white">
+                  {activeSeo.h1}
+                </h1>
+                {activePreset && (
+                  <button
+                    type="button"
+                    onClick={() => applyPreset(null, true)}
+                    className="text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 hover:bg-[#E3FF00] dark:text-[#E3FF00] dark:no-underline dark:hover:underline"
+                  >
+                    Switch to all-purpose generator
+                  </button>
+                )}
+              </div>
+              {/* Variations Band */}
+              {variationSeed && variations.length > 0 && (
+                <section className="rounded-xl border border-black/30 bg-[#E3FF00]/10 p-5 dark:border-[#E3FF00]/40 dark:bg-[#E3FF00]/5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <GitBranch className="h-4 w-4 text-black dark:text-[#E3FF00]" />
+                      <h2 className="font-[family-name:var(--font-display)] text-sm font-semibold text-black dark:text-white">
+                        Available variations inspired by{' '}
+                        <span className="font-mono text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00] dark:no-underline">
+                          {variationSeed}
+                        </span>
+                      </h2>
+                      {variationTakenCount > 0 && (
+                        <span className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                          · {variationTakenCount} taken hidden
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVariationSeed(null);
+                        setVariations([]);
+                      }}
+                      className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-neutral-700 hover:bg-white hover:text-black dark:text-neutral-300 dark:hover:bg-[#1A1A1A] dark:hover:text-[#E3FF00]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Dismiss</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {variations.map((idea) => (
+                      <DomainCard
+                        key={`var-${idea.domain}`}
+                        idea={idea}
+                        isShortlisted={shortlistedDomains.has(idea.domain)}
+                        isGeneratingVariations={activeVariationDomain === idea.domain}
+                        onToggleShortlist={toggleShortlist}
+                        onAnalyze={(item) => void fetchDeepAnalysis(item)}
+                        onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                        isVariation
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Filter & Sort Toolbar + Main Grid */}
+              <section>
+                <ResultsToolbar
+                  totalCount={results.length}
+                  filteredCount={filteredAndSortedResults.length}
+                  checkedCount={availabilityStats.checkedCount}
+                  takenCount={availabilityStats.takenCount}
+                  availableTlds={availableTlds}
+                  availableStyles={availableStyles}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  tldFilter={tldFilter}
+                  onTldFilterChange={setTldFilter}
+                  styleFilter={styleFilter}
+                  onStyleFilterChange={setStyleFilter}
+                  minScore={minScore}
+                  onMinScoreChange={setMinScore}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                  viewMode={viewMode}
+                  onViewModeChange={setViewMode}
+                  availableOnlyFilter={availableOnlyFilter}
+                  onAvailableOnlyFilterChange={setAvailableOnlyFilter}
+                  onCopyAllDomains={handleCopyAllResults}
+                  onExportCsv={handleExportResultsCsv}
+                  onResetFilters={resetFilters}
+                  hasActiveFilters={hasActiveFilters}
+                />
+
+                {filteredAndSortedResults.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white px-6 py-14 text-center dark:border-[#333333] dark:bg-[#0D0D0D]">
+                    <p className="text-sm font-medium text-black dark:text-white">
+                      No domains match your current filters.
+                    </p>
+                    <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                      Try lowering the minimum score or clearing the active filter criteria.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#E3FF00] px-4 text-xs font-semibold text-black hover:bg-[#d2ec00]"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                ) : viewMode === 'table' ? (
+                  <DomainTable
+                    items={filteredAndSortedResults}
+                    shortlistedDomains={shortlistedDomains}
+                    activeVariationDomain={activeVariationDomain}
+                    onToggleShortlist={toggleShortlist}
+                    onAnalyze={(item) => void fetchDeepAnalysis(item)}
+                    onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                  />
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {filteredAndSortedResults.map((idea) => (
+                      <DomainCard
+                        key={idea.domain}
+                        idea={idea}
+                        isShortlisted={shortlistedDomains.has(idea.domain)}
+                        isGeneratingVariations={activeVariationDomain === idea.domain}
+                        onToggleShortlist={toggleShortlist}
+                        onAnalyze={(item) => void fetchDeepAnalysis(item)}
+                        onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <p className="mt-4 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  Availability checks query live RDAP and DNS records as a best-effort filter; confirm final registration status and pricing at a registrar before purchase.
+                </p>
+              </section>
+            </div>
+          )}
+            </>
+          )}
+
+          {/* Below-the-fold SEO Guide, FAQ Accordion & Footer */}
+          <SeoContentSection
+            activeSlug={activePreset?.slug ?? null}
+            onSelectPreset={(preset) => applyPreset(preset, true)}
+          />
+          </main>
+        </div>
+      )}
+
+      {/* Shortlist Drawer */}
+      <ShortlistDrawer
+        open={shortlistOpen}
+        items={shortlist}
+        onClose={() => setShortlistOpen(false)}
+        onRemove={(domain) =>
+          setShortlist((prev) => prev.filter((item) => item.domain !== domain))
+        }
+        onClearAll={() => setShortlist([])}
+        onAnalyze={(item) => void fetchDeepAnalysis(item)}
+      />
+
+      {/* Deep Analysis Modal */}
+      <AnalysisModal
+        idea={selectedIdea}
+        analysis={selectedIdea ? analysisCache[selectedIdea.domain] ?? null : null}
+        isLoading={isAnalyzing}
+        error={analysisError}
+        isShortlisted={selectedIdea ? shortlistedDomains.has(selectedIdea.domain) : false}
+        isGeneratingVariations={
+          selectedIdea ? activeVariationDomain === selectedIdea.domain : false
+        }
+        reviewStage={
+          selectedIdea ? shortlistByDomain.get(selectedIdea.domain)?.stage ?? 'Saved' : 'Saved'
+        }
+        reviewNote={selectedIdea ? shortlistByDomain.get(selectedIdea.domain)?.notes ?? '' : ''}
+        onClose={() => setSelectedIdea(null)}
+        onRetry={() => {
+          if (selectedIdea) void fetchDeepAnalysis(selectedIdea, true);
+        }}
+        onToggleShortlist={toggleShortlist}
+        onGenerateVariations={(item) => void handleGenerateVariations(item)}
+        onUpdateReview={updateShortlistReview}
+        onBulkCheckTlds={handleBulkCheckFromModal}
+      />
+    </div>
+  );
+}
