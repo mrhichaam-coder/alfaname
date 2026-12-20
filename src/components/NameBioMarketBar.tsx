@@ -114,6 +114,43 @@ export function NameBioMarketBar({
     return subscribeNameBioCache(sync);
   }, [leftTld, rightTld, keywordInput]);
 
+  // Auto-load initial TLD comparison so visitors immediately see live NameBio data
+  const autoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    const extA = normalizeNameBioExtension(leftTld);
+    const extB = normalizeNameBioExtension(rightTld);
+    if (!extA || (getCachedTldStats(extA) && (!extB || getCachedTldStats(extB)))) {
+      return;
+    }
+
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        setLoadingTlds(true);
+        const dataA = await fetchTldStats(extA, controller.signal);
+        if (controller.signal.aborted) return;
+        setLeftStats(dataA);
+        if (extB && extB !== extA) {
+          const dataB = await fetchTldStats(extB, controller.signal);
+          if (controller.signal.aborted) return;
+          setRightStats(dataB);
+        }
+      } catch {
+        // Keep manual button available if offline or rate-limited
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoadingTlds(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [leftTld, rightTld]);
+
   const handleCompareTlds = async () => {
     const extA = normalizeNameBioExtension(leftTld);
     const extB = normalizeNameBioExtension(rightTld);

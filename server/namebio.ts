@@ -256,3 +256,19 @@ export async function getTldStats(rawExtension: string): Promise<TldStatsRespons
   inFlightRequests.set(flightKey, promise);
   return promise;
 }
+
+/**
+ * Pre-warms .com and .ai in the 24h server cache on boot using the same
+ * serialized 16s rate-limit queue so first visitors see market stats immediately.
+ */
+export function warmDefaultTldCache(): void {
+  void (async () => {
+    for (const ext of ['com', 'ai']) {
+      try {
+        await getTldStats(ext);
+      } catch {
+        // Non-fatal: individual lookups will retry on demand
+      }
+    }
+  })();
+}

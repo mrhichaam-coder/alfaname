@@ -64,6 +64,32 @@ export function NameBioInlinePanel({
     return subscribeNameBioCache(sync);
   }, [cleanKeyword, cleanExt, showComCompare]);
 
+  // Automatically fetch .com (always pre-warmed) and target extension stats when opened
+  useEffect(() => {
+    if (!cleanExt) return;
+    if (getCachedTldStats(cleanExt) && (!showComCompare || getCachedTldStats('com'))) {
+      return;
+    }
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        if (showComCompare && !getCachedTldStats('com')) {
+          const com = await fetchTldStats('com', controller.signal);
+          if (!controller.signal.aborted) setComStats(com);
+        }
+        if (!getCachedTldStats(cleanExt)) {
+          const data = await fetchTldStats(cleanExt, controller.signal);
+          if (!controller.signal.aborted) setTldStats(data);
+        }
+      } catch {
+        // Silent fallback: manual Load TLDStats button remains available
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [cleanExt, showComCompare]);
+
   const loadKeyword = async () => {
     if (!cleanKeyword) return;
     abortRef.current?.abort();

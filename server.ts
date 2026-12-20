@@ -28,6 +28,7 @@ import {
   getRetailStats,
   getTldStats,
   NameBioError,
+  warmDefaultTldCache,
 } from './server/namebio.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -1310,6 +1311,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Alfa Name server running on http://localhost:${PORT}`);
+    warmDefaultTldCache();
   });
 }
 
