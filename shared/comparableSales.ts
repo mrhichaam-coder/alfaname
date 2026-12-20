@@ -229,9 +229,13 @@ export function parseNameBioCsv(rawText: string): {
   const firstLine = lines[0];
   const tabCount = (firstLine.match(/\t/g) || []).length;
   const commaCount = (firstLine.match(/,/g) || []).length;
-  const delimiter = tabCount > commaCount ? '\t' : ',';
+  const isMultiSpace = tabCount === 0 && commaCount === 0 && /\s{2,}/.test(firstLine);
+  const splitLine = (line: string): string[] =>
+    isMultiSpace
+      ? line.split(/\s{2,}/).map((cell) => cell.trim())
+      : parseCsvLine(line, tabCount > commaCount ? '\t' : ',');
 
-  const headerCells = parseCsvLine(firstLine, delimiter).map((h) =>
+  const headerCells = splitLine(firstLine).map((h) =>
     h.toLowerCase().replace(/[^a-z0-9]/g, ''),
   );
 
@@ -256,7 +260,7 @@ export function parseNameBioCsv(rawText: string): {
   let skippedCount = 0;
 
   for (let i = startRow; i < lines.length && sales.length < MAX_IMPORTED_SALES; i++) {
-    const cells = parseCsvLine(lines[i], delimiter);
+    const cells = splitLine(lines[i]);
     const domain = normalizeSaleDomain(cells[domainIdx] ?? '');
     const price = parseUsdPrice(cells[priceIdx] ?? '');
 

@@ -432,7 +432,7 @@ export function AppraisalView({
         {showImportPanel && (
           <div className="space-y-4 border-t border-neutral-200 px-4 py-4 sm:px-5 dark:border-[#1F1F1F]">
             <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-              NameBio&apos;s live API and bulk CSV export require a NameBio subscription, and automated scraping is blocked by their terms. Export a CSV from{' '}
+              NameBio prohibits automated scraping and has no free public API or RSS feed, so daily sales cannot be fetched automatically. On NameBio&apos;s free plan, open the daily $100+ sales list on{' '}
               <a
                 href="https://namebio.com/"
                 target="_blank"
@@ -440,8 +440,8 @@ export function AppraisalView({
                 className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00] dark:no-underline dark:hover:underline"
               >
                 namebio.com
-              </a>{' '}
-              and upload or paste it below to match those sales directly in every appraisal. Data stays in your browser.
+              </a>
+              , copy the table rows, and paste them below (or upload a CSV export). Saved locally in your browser.
             </p>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -460,6 +460,16 @@ export function AppraisalView({
                 <Upload className="h-3.5 w-3.5" />
                 <span>Upload CSV File</span>
               </button>
+
+              <a
+                href="https://namebio.com/blog"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <span>Open Daily Reports</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
 
               {importedSales.length > 0 && (
                 <button
