@@ -1,14 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  COMPOUND_WORDLIST_NAMES,
+  COMPOUND_WORDLISTS,
+  COMPOUND_WORD_SOURCES,
+  DOMAIN_PREFIXES,
+  DOMAIN_SUFFIXES,
   deduplicateDomainIdeas,
   estimateSyllables,
+  GenerateRequestSchema,
   GenerationEngineOutputSchema,
+  parseCustomWordlistText,
   parseDomainIdeasFromAi,
   safeParseDeepAnalysis,
   safeParseShortlist,
   type DeepAnalysis,
   type DomainIdea,
 } from './domainTypes';
+import { parseGoogleNewsRss } from '../server/googleNews';
+import {
+  COMPOUND_SOURCE_OPTIONS,
+  DEFAULT_COMPOUND_STATE,
+  QUICK_PRESET_TAGS,
+  WORDLIST_PRESETS,
+  deduplicateCompoundResults,
+  mapCompoundStateToGeneratePayload,
+} from '../src/types/compoundWords';
 import { computeDeterministicAppraisal } from './domainAppraisal';
 import {
   computeMarketBenchmark,
@@ -398,5 +414,142 @@ describe('NameStation engine schema & syllable estimator', () => {
       expect(parsed.data.suggestions[0].strategy).toBe('Compound');
       expect(parsed.data.suggestions[0].syllables).toBe(2);
     }
+  });
+});
+
+describe('Compound Words two-part sources & custom wordlist', () => {
+  it('supports all 9 compound word sources and parses custom wordlists cleanly', () => {
+    expect(COMPOUND_WORD_SOURCES).toEqual([
+      'wordlist',
+      'topic',
+      'keyword',
+      'concept',
+      'custom-wordlist',
+      'dictionary',
+      'random-dictionary',
+      'made-up',
+      'none',
+    ]);
+    expect(parseCustomWordlistText('Nova, Crest\nNova,  Harbor! , Peak')).toEqual([
+      'Nova',
+      'Crest',
+      'Harbor',
+      'Peak',
+    ]);
+  });
+
+  it('validates two-word combinations including single-part None and rejects both None', () => {
+    const validCustom = GenerateRequestSchema.safeParse({
+      mode: 'two-word',
+      wordOneSource: 'custom-wordlist',
+      wordOneCustomWords: 'Nova, Peak',
+      wordTwoSource: 'random-dictionary',
+      styles: ['Two-Word Compound'],
+      tlds: ['.com'],
+    });
+    expect(validCustom.success).toBe(true);
+
+    const validSingle = GenerateRequestSchema.safeParse({
+      mode: 'two-word',
+      wordOneSource: 'made-up',
+      wordTwoSource: 'none',
+      styles: ['Brandable/Abstract'],
+      tlds: ['.com'],
+    });
+    expect(validSingle.success).toBe(true);
+
+    const invalidBothNone = GenerateRequestSchema.safeParse({
+      mode: 'two-word',
+      wordOneSource: 'none',
+      wordTwoSource: 'none',
+      styles: ['Two-Word Compound'],
+      tlds: ['.com'],
+    });
+    expect(invalidBothNone.success).toBe(false);
+  });
+
+  it('includes Prefixes and Suffixes on compound wordlists with unique entries', () => {
+    expect(COMPOUND_WORDLIST_NAMES).toContain('Prefixes');
+    expect(COMPOUND_WORDLIST_NAMES).toContain('Suffixes');
+    expect(COMPOUND_WORDLISTS.Prefixes).toEqual(DOMAIN_PREFIXES);
+    expect(COMPOUND_WORDLISTS.Suffixes).toEqual(DOMAIN_SUFFIXES);
+    expect(new Set(DOMAIN_PREFIXES.map((w) => w.toLowerCase())).size).toBe(DOMAIN_PREFIXES.length);
+    expect(new Set(DOMAIN_SUFFIXES.map((w) => w.toLowerCase())).size).toBe(DOMAIN_SUFFIXES.length);
+
+    const parsed = GenerateRequestSchema.safeParse({
+      mode: 'two-word',
+      wordOneSource: 'wordlist',
+      wordOneWordlist: 'Prefixes',
+      wordOne: 'Pro',
+      wordTwoSource: 'wordlist',
+      wordTwoWordlist: 'Suffixes',
+      wordTwo: 'ly',
+      wordPopularity: 'balanced',
+      shortenMode: 'blend-overlap',
+      styles: ['Two-Word Compound'],
+      tlds: ['.com'],
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it('exposes all 9 source options, 7 quick presets, accurate counts, and deduplicates compound results', () => {
+    expect(COMPOUND_SOURCE_OPTIONS).toHaveLength(9);
+    expect(QUICK_PRESET_TAGS.map((t) => t.label)).toEqual([
+      'Corporate Prefixes',
+      'Shop',
+      'News & Blogging',
+      'Consulting',
+      'Social',
+      'Services',
+      'Unique',
+    ]);
+    for (const preset of WORDLIST_PRESETS) {
+      expect(preset.count).toBe(preset.words.length);
+      expect(preset.count).toBeGreaterThan(20);
+    }
+
+    const payload = mapCompoundStateToGeneratePayload({
+      ...DEFAULT_COMPOUND_STATE,
+      filters: {
+        ...DEFAULT_COMPOUND_STATE.filters,
+        wordOrder: 'reversed',
+        length: 'short',
+        popularity: 'unique',
+        shorten: 'drop-vowels',
+      },
+    });
+    expect(payload.wordOrder).toBe('Word 2 + Word 1');
+    expect(payload.maxLength).toBe(10);
+    expect(payload.wordPopularity).toBe('unique');
+    expect(payload.shortenMode).toBe('drop-vowels');
+
+    const deduped = deduplicateCompoundResults([
+      makeIdea({ domain: 'CloudMint.com' }),
+      makeIdea({ domain: 'cloudmint.com' }),
+      makeIdea({ domain: 'swiftpay.io', tld: '.io' }),
+    ]);
+    expect(deduped).toHaveLength(2);
+    expect(deduped[0].domain).toBe('cloudmint.com');
+  });
+
+  it('parses Google News RSS XML items safely', () => {
+    const sampleXml = `<?xml version="1.0"?><rss><channel>
+      <item>
+        <title>Eco.ai sells for $850,000 - DNJournal</title>
+        <link>https://news.google.com/rss/articles/test-1</link>
+        <pubDate>Sun, 20 Dec 2026 12:00:00 GMT</pubDate>
+        <source url="https://dnjournal.com">DNJournal</source>
+      </item>
+      <item>
+        <title>Blocked non-google url</title>
+        <link>http://evil.example.com/phish</link>
+        <pubDate>Sun, 20 Dec 2026 11:00:00 GMT</pubDate>
+      </item>
+    </channel></rss>`;
+
+    const parsed = parseGoogleNewsRss(sampleXml, 'sales');
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].title).toBe('Eco.ai sells for $850,000');
+    expect(parsed[0].source).toBe('DNJournal');
   });
 });

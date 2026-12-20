@@ -16,6 +16,11 @@ import {
 } from '../utils/safeJson.ts';
 import {
   COMBINATION_LANGUAGES,
+  COMPOUND_CONCEPTS,
+  COMPOUND_WORD_SOURCE_LABELS,
+  COMPOUND_WORD_SOURCES,
+  COMPOUND_WORDLIST_NAMES,
+  COMPOUND_WORDLISTS,
   GENERATE_COUNTS,
   GEO_CITIES,
   GEO_COUNTRIES,
@@ -26,10 +31,15 @@ import {
   INDUSTRIES,
   NAMING_STYLES,
   NICHE_RELATED_WORDS,
+  parseCustomWordlistText,
+  DOMAIN_PREFIXES,
+  DOMAIN_SUFFIXES,
+  RANDOM_DICTIONARY_WORDS,
   TLDS,
   TWO_WORD_ORDERS,
   TWO_WORD_POWER_WORDS,
   type CombinationLanguage,
+  type CompoundWordSource,
   type GeoCountry,
   type GeoJobCategory,
 } from '../../shared/domainTypes.ts';
@@ -40,11 +50,21 @@ export interface GeneratorFormState {
   industry: string;
   customIndustry: string;
   wordOne: string;
+  wordOneSource: CompoundWordSource;
+  wordOneWordlist: string;
   wordOneNiche: string;
   wordOneCustomNiche: string;
+  wordOneConcept: string;
+  wordOneCustomWords: string;
+  wordOneDictHint: string;
   wordTwo: string;
+  wordTwoSource: CompoundWordSource;
+  wordTwoWordlist: string;
   wordTwoNiche: string;
   wordTwoCustomNiche: string;
+  wordTwoConcept: string;
+  wordTwoCustomWords: string;
+  wordTwoDictHint: string;
   wordOrder: (typeof TWO_WORD_ORDERS)[number];
   geoCities: string[];
   geoCustomCity: string;
@@ -141,8 +161,25 @@ export function ControlSidebar({
     'Home Services & Trades',
   );
   const [geoFilter, setGeoFilter] = useState('');
-  const [powerWordTarget, setPowerWordTarget] = useState<'wordOne' | 'wordTwo'>('wordOne');
-  const [powerWordFilter, setPowerWordFilter] = useState('');
+  const [slotWordFilter, setSlotWordFilter] = useState<{ wordOne: string; wordTwo: string }>({
+    wordOne: '',
+    wordTwo: '',
+  });
+  const [showSlotPowerWords, setShowSlotPowerWords] = useState<{
+    wordOne: boolean;
+    wordTwo: boolean;
+  }>({
+    wordOne: false,
+    wordTwo: false,
+  });
+  const [slotInlineListTab, setSlotInlineListTab] = useState<{
+    wordOne: 'power' | 'prefixes' | 'suffixes';
+    wordTwo: 'power' | 'prefixes' | 'suffixes';
+  }>({
+    wordOne: 'power',
+    wordTwo: 'power',
+  });
+  const [randomSampleOffset, setRandomSampleOffset] = useState(0);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [showModifiers, setShowModifiers] = useState(
     Boolean(
@@ -184,12 +221,6 @@ export function ControlSidebar({
     if (!q) return [...base];
     return base.filter((job) => job.toLowerCase().includes(q));
   }, [activeJobCategory, geoFilter]);
-
-  const visiblePowerWords = useMemo(() => {
-    const q = powerWordFilter.trim().toLowerCase();
-    if (!q) return [...TWO_WORD_POWER_WORDS];
-    return TWO_WORD_POWER_WORDS.filter((word) => word.toLowerCase().includes(q));
-  }, [powerWordFilter]);
 
   const toggleGeoItem = (
     field: 'geoCities' | 'geoJobs' | 'geoNiches',
@@ -306,11 +337,21 @@ export function ControlSidebar({
     onChange({
       ...form,
       wordOne: form.wordTwo,
+      wordOneSource: form.wordTwoSource,
+      wordOneWordlist: form.wordTwoWordlist,
       wordOneNiche: form.wordTwoNiche,
       wordOneCustomNiche: form.wordTwoCustomNiche,
+      wordOneConcept: form.wordTwoConcept,
+      wordOneCustomWords: form.wordTwoCustomWords,
+      wordOneDictHint: form.wordTwoDictHint,
       wordTwo: form.wordOne,
+      wordTwoSource: form.wordOneSource,
+      wordTwoWordlist: form.wordOneWordlist,
       wordTwoNiche: form.wordOneNiche,
       wordTwoCustomNiche: form.wordOneCustomNiche,
+      wordTwoConcept: form.wordOneConcept,
+      wordTwoCustomWords: form.wordOneCustomWords,
+      wordTwoDictHint: form.wordOneDictHint,
     });
   };
 
@@ -338,7 +379,7 @@ export function ControlSidebar({
             {lockedMode === 'geo'
               ? 'Geo Domains'
               : lockedMode === 'two-word'
-                ? 'Two Words'
+                ? 'Compound Words'
                 : lockedMode === 'description'
                   ? 'Description Generator'
                   : 'NameStation Builder'}
@@ -808,250 +849,788 @@ export function ControlSidebar({
           </>
         ) : (
           <div className="space-y-4">
+            <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 dark:border-[#262626] dark:bg-[#111111]">
+              <div>
+                <p className="text-xs font-semibold text-black dark:text-white">
+                  Compound Words (Two Parts)
+                </p>
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  Choose any source for Part 1 and Part 2
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={swapWords}
+                className="shrink-0 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-black transition-colors hover:border-black hover:bg-[#E3FF00] dark:border-[#2E2E2E] dark:bg-black dark:text-[#E3FF00] dark:hover:border-[#E3FF00]"
+              >
+                Swap Parts
+              </button>
+            </div>
+
             {(['wordOne', 'wordTwo'] as const).map((slot, idx) => {
               const isFirst = slot === 'wordOne';
+              const source = isFirst ? form.wordOneSource : form.wordTwoSource;
+              const otherSource = isFirst ? form.wordTwoSource : form.wordOneSource;
               const wordValue = isFirst ? form.wordOne : form.wordTwo;
+              const wordlistValue = isFirst ? form.wordOneWordlist : form.wordTwoWordlist;
               const nicheValue = isFirst ? form.wordOneNiche : form.wordTwoNiche;
               const customNicheValue = isFirst
                 ? form.wordOneCustomNiche
                 : form.wordTwoCustomNiche;
+              const conceptValue = isFirst ? form.wordOneConcept : form.wordTwoConcept;
+              const customWordsValue = isFirst
+                ? form.wordOneCustomWords
+                : form.wordTwoCustomWords;
+              const dictHintValue = isFirst ? form.wordOneDictHint : form.wordTwoDictHint;
+
+              const sourceField = isFirst ? 'wordOneSource' : 'wordTwoSource';
+              const wordField = isFirst ? 'wordOne' : 'wordTwo';
+              const wordlistField = isFirst ? 'wordOneWordlist' : 'wordTwoWordlist';
+              const nicheField = isFirst ? 'wordOneNiche' : 'wordTwoNiche';
+              const customNicheField = isFirst
+                ? 'wordOneCustomNiche'
+                : 'wordTwoCustomNiche';
+              const conceptField = isFirst ? 'wordOneConcept' : 'wordTwoConcept';
+              const customWordsField = isFirst
+                ? 'wordOneCustomWords'
+                : 'wordTwoCustomWords';
+              const dictHintField = isFirst ? 'wordOneDictHint' : 'wordTwoDictHint';
+
               const relatedWords = getRelatedWords(slot);
+              const parsedCustomWords = parseCustomWordlistText(customWordsValue);
+              const presetConcept = COMPOUND_CONCEPTS.includes(
+                conceptValue as (typeof COMPOUND_CONCEPTS)[number],
+              )
+                ? conceptValue
+                : conceptValue
+                  ? 'Custom'
+                  : 'Trust & Security';
+
+              const activeWordlistPool =
+                wordlistValue === 'Industry Niche Words'
+                  ? relatedWords
+                  : [
+                      ...(COMPOUND_WORDLISTS[
+                        wordlistValue as keyof typeof COMPOUND_WORDLISTS
+                      ] ?? COMPOUND_WORDLISTS['Power Words']),
+                    ];
+
+              const randomPreviewSlice = RANDOM_DICTIONARY_WORDS.slice(
+                (randomSampleOffset + idx * 7) % (RANDOM_DICTIONARY_WORDS.length - 8),
+                ((randomSampleOffset + idx * 7) % (RANDOM_DICTIONARY_WORDS.length - 8)) + 8,
+              );
 
               return (
                 <div
                   key={slot}
                   className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3.5 dark:border-[#262626] dark:bg-[#111111]"
                 >
-                  <div className="mb-2.5 flex items-center justify-between">
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-black dark:text-white">
-                      Word {idx + 1}
+                      Part {idx + 1}
                     </span>
-                    {isFirst ? (
-                      <button
-                        type="button"
-                        onClick={swapWords}
-                        className="text-[11px] font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00]"
-                      >
-                        Swap words
-                      </button>
-                    ) : (
-                      <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        Optional seed word
-                      </span>
-                    )}
+                    <span className="rounded bg-neutral-200/80 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-black dark:text-[#E3FF00]">
+                      {COMPOUND_WORD_SOURCE_LABELS[source]}
+                    </span>
                   </div>
 
-                  <input
-                    id={`${idPrefix}-${slot}`}
-                    type="text"
-                    value={wordValue}
-                    onChange={(e) =>
-                      onChange({
-                        ...form,
-                        [isFirst ? 'wordOne' : 'wordTwo']: e.target.value,
-                      })
-                    }
-                    placeholder={
-                      isFirst
-                        ? 'e.g., Ledger (or leave blank)'
-                        : 'e.g., Pulse (or leave blank)'
-                    }
-                    maxLength={30}
-                    className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-sm dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
-                  />
-
-                  <select
-                    id={`${idPrefix}-${slot}-niche`}
-                    value={nicheValue}
-                    onChange={(e) =>
-                      onChange({
-                        ...form,
-                        [isFirst ? 'wordOneNiche' : 'wordTwoNiche']:
-                          e.target.value,
-                      })
-                    }
-                    className="mt-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                  {/* Source selector */}
+                  <label
+                    htmlFor={`${idPrefix}-${slot}-source`}
+                    className="mb-1 block text-[11px] font-medium text-neutral-500 dark:text-neutral-400"
                   >
-                    {INDUSTRIES.map((ind) => (
-                      <option key={ind} value={ind}>
-                        {ind}
+                    Word source
+                  </label>
+                  <select
+                    id={`${idPrefix}-${slot}-source`}
+                    value={source}
+                    onChange={(e) => {
+                      const nextSource = e.target.value as CompoundWordSource;
+                      onChange({
+                        ...form,
+                        [sourceField]: nextSource,
+                      });
+                    }}
+                    className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base font-medium text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                  >
+                    {COMPOUND_WORD_SOURCES.map((src) => (
+                      <option
+                        key={src}
+                        value={src}
+                        disabled={src === 'none' && otherSource === 'none'}
+                      >
+                        {COMPOUND_WORD_SOURCE_LABELS[src]}
+                        {src === 'none' && otherSource === 'none'
+                          ? ' (Other part already None)'
+                          : ''}
                       </option>
                     ))}
                   </select>
 
-                  {nicheValue === 'Custom' && (
-                    <input
-                      type="text"
-                      value={customNicheValue}
-                      onChange={(e) =>
-                        onChange({
-                          ...form,
-                          [isFirst
-                            ? 'wordOneCustomNiche'
-                            : 'wordTwoCustomNiche']: e.target.value,
-                        })
-                      }
-                      placeholder={`Custom niche for Word ${idx + 1}`}
-                      maxLength={60}
-                      className="mt-2 h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
-                    />
+                  {/* 1. WORDLIST */}
+                  {source === 'wordlist' && (
+                    <div className="mt-2.5 space-y-2.5">
+                      <select
+                        id={`${idPrefix}-${slot}-wordlist`}
+                        aria-label={`Select wordlist for Part ${idx + 1}`}
+                        value={wordlistValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [wordlistField]: e.target.value })
+                        }
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      >
+                        {COMPOUND_WORDLIST_NAMES.map((listName) => (
+                          <option key={listName} value={listName}>
+                            {listName}
+                          </option>
+                        ))}
+                      </select>
+
+                      {wordlistValue === 'Industry Niche Words' && (
+                        <>
+                          <select
+                            id={`${idPrefix}-${slot}-niche`}
+                            value={nicheValue}
+                            onChange={(e) =>
+                              onChange({ ...form, [nicheField]: e.target.value })
+                            }
+                            className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                          >
+                            {INDUSTRIES.map((ind) => (
+                              <option key={ind} value={ind}>
+                                {ind}
+                              </option>
+                            ))}
+                          </select>
+                          {nicheValue === 'Custom' && (
+                            <input
+                              type="text"
+                              value={customNicheValue}
+                              onChange={(e) =>
+                                onChange({ ...form, [customNicheField]: e.target.value })
+                              }
+                              placeholder={`Custom niche for Part ${idx + 1}`}
+                              maxLength={60}
+                              className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                            />
+                          )}
+                        </>
+                      )}
+
+                      <input
+                        id={`${idPrefix}-${slot}`}
+                        type="text"
+                        value={wordValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [wordField]: e.target.value })
+                        }
+                        placeholder="Optional priority word from list (or leave blank)"
+                        maxLength={40}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+
+                      <div className="border-t border-neutral-200/80 pt-2.5 dark:border-[#262626]">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                            {wordlistValue === 'Power Words'
+                              ? `Power words (${activeWordlistPool.length})`
+                              : `${wordlistValue} (${activeWordlistPool.length})`}
+                          </span>
+                          {wordlistValue === 'Industry Niche Words' && (
+                            <button
+                              type="button"
+                              onClick={() => void fetchMoreWords(slot)}
+                              disabled={loadingWordsSlot === slot}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:underline disabled:opacity-60 dark:text-[#E3FF00]"
+                            >
+                              <RefreshCw
+                                className={`h-3 w-3 ${loadingWordsSlot === slot ? 'animate-spin' : ''}`}
+                              />
+                              <span>
+                                {loadingWordsSlot === slot ? 'Loading...' : 'More'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          type="search"
+                          value={slotWordFilter[slot]}
+                          onChange={(e) =>
+                            setSlotWordFilter((prev) => ({
+                              ...prev,
+                              [slot]: e.target.value,
+                            }))
+                          }
+                          placeholder={`Filter ${activeWordlistPool.length} words...`}
+                          aria-label={`Filter Part ${idx + 1} words`}
+                          className="mb-2 h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                        />
+                        <div className="nf-scroll flex h-32 min-h-[84px] max-h-[280px] resize-y flex-wrap content-start gap-1 overflow-y-auto pr-0.5">
+                          {activeWordlistPool
+                            .filter((word) => {
+                              const q = slotWordFilter[slot].trim().toLowerCase();
+                              return !q || word.toLowerCase().includes(q);
+                            })
+                            .map((word) => {
+                              const active =
+                                wordValue.trim().toLowerCase() === word.toLowerCase();
+                              return (
+                                <button
+                                  key={word}
+                                  type="button"
+                                  onClick={() =>
+                                    onChange({
+                                      ...form,
+                                      [wordField]: active ? '' : word,
+                                    })
+                                  }
+                                  aria-pressed={active}
+                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                    active
+                                      ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
+                                      : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
+                                  }`}
+                                >
+                                  {word}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    </div>
                   )}
 
-                  <div className="mt-3 border-t border-neutral-200/80 pt-2.5 dark:border-[#262626]">
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                        Related words
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void fetchMoreWords(slot)}
-                        disabled={loadingWordsSlot === slot}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:underline disabled:opacity-60 dark:text-[#E3FF00]"
+                  {/* 2. TOPIC */}
+                  {source === 'topic' && (
+                    <div className="mt-2.5 space-y-2.5">
+                      <select
+                        id={`${idPrefix}-${slot}-niche`}
+                        value={nicheValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [nicheField]: e.target.value })
+                        }
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
                       >
-                        <RefreshCw
-                          className={`h-3 w-3 ${loadingWordsSlot === slot ? 'animate-spin' : ''}`}
+                        {INDUSTRIES.map((ind) => (
+                          <option key={ind} value={ind}>
+                            {ind}
+                          </option>
+                        ))}
+                      </select>
+
+                      {nicheValue === 'Custom' && (
+                        <input
+                          type="text"
+                          value={customNicheValue}
+                          onChange={(e) =>
+                            onChange({ ...form, [customNicheField]: e.target.value })
+                          }
+                          placeholder={`Enter custom topic for Part ${idx + 1} (e.g., Solar, Coffee)`}
+                          maxLength={60}
+                          className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
                         />
-                        <span>
-                          {loadingWordsSlot === slot ? 'Loading...' : 'More'}
-                        </span>
-                      </button>
-                    </div>
-                    {relatedWords.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {relatedWords.map((word) => {
-                          const active =
-                            wordValue.trim().toLowerCase() ===
-                            word.toLowerCase();
-                          return (
-                            <button
-                              key={word}
-                              type="button"
-                              onClick={() =>
-                                onChange({
-                                  ...form,
-                                  [isFirst ? 'wordOne' : 'wordTwo']: active
-                                    ? ''
-                                    : word,
-                                })
-                              }
-                              aria-pressed={active}
-                              className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                                active
-                                  ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
-                                  : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
-                              }`}
-                            >
-                              {word}
-                            </button>
-                          );
-                        })}
+                      )}
+
+                      <input
+                        id={`${idPrefix}-${slot}`}
+                        type="text"
+                        value={wordValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [wordField]: e.target.value })
+                        }
+                        placeholder="Optional focus word (or leave blank for AI picks)"
+                        maxLength={40}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+
+                      <div className="border-t border-neutral-200/80 pt-2 dark:border-[#262626]">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                            Topic ideas
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void fetchMoreWords(slot)}
+                            disabled={loadingWordsSlot === slot}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:underline disabled:opacity-60 dark:text-[#E3FF00]"
+                          >
+                            <RefreshCw
+                              className={`h-3 w-3 ${loadingWordsSlot === slot ? 'animate-spin' : ''}`}
+                            />
+                            <span>
+                              {loadingWordsSlot === slot ? 'Loading...' : 'More'}
+                            </span>
+                          </button>
+                        </div>
+                        {relatedWords.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {relatedWords.map((word) => {
+                              const active =
+                                wordValue.trim().toLowerCase() === word.toLowerCase();
+                              return (
+                                <button
+                                  key={word}
+                                  type="button"
+                                  onClick={() =>
+                                    onChange({
+                                      ...form,
+                                      [wordField]: active ? '' : word,
+                                    })
+                                  }
+                                  aria-pressed={active}
+                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                    active
+                                      ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
+                                      : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
+                                  }`}
+                                >
+                                  {word}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
+                            Enter a custom topic and click More for suggestions.
+                          </p>
+                        )}
                       </div>
-                    ) : (
-                      <p className="text-[11px] text-neutral-400 dark:text-neutral-500">
-                        Enter your custom niche and click More for word ideas.
+
+                      {/* Power words, Prefixes & Suffixes inline picker inside Part */}
+                      <div className="border-t border-neutral-200/80 pt-2 dark:border-[#262626]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowSlotPowerWords((prev) => ({
+                              ...prev,
+                              [slot]: !prev[slot],
+                            }))
+                          }
+                          aria-expanded={showSlotPowerWords[slot]}
+                          className="flex w-full items-center justify-between text-[11px] font-semibold text-black hover:underline dark:text-[#E3FF00]"
+                        >
+                          <span>Power words, Prefixes & Suffixes</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">
+                            {showSlotPowerWords[slot] ? 'Hide' : 'Browse'}
+                          </span>
+                        </button>
+                        {showSlotPowerWords[slot] && (() => {
+                          const activeTab = slotInlineListTab[slot];
+                          const activePool =
+                            activeTab === 'prefixes'
+                              ? DOMAIN_PREFIXES
+                              : activeTab === 'suffixes'
+                                ? DOMAIN_SUFFIXES
+                                : TWO_WORD_POWER_WORDS;
+                          const tabLabel =
+                            activeTab === 'prefixes'
+                              ? 'prefixes'
+                              : activeTab === 'suffixes'
+                                ? 'suffixes'
+                                : 'power words';
+                          return (
+                            <div className="mt-2 space-y-2">
+                              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-200/70 p-0.5 dark:bg-black">
+                                {(
+                                  [
+                                    { key: 'power', label: `Power (${TWO_WORD_POWER_WORDS.length})` },
+                                    { key: 'prefixes', label: `Prefixes (${DOMAIN_PREFIXES.length})` },
+                                    { key: 'suffixes', label: `Suffixes (${DOMAIN_SUFFIXES.length})` },
+                                  ] as const
+                                ).map((tab) => (
+                                  <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() =>
+                                      setSlotInlineListTab((prev) => ({
+                                        ...prev,
+                                        [slot]: tab.key,
+                                      }))
+                                    }
+                                    aria-pressed={activeTab === tab.key}
+                                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors ${
+                                      activeTab === tab.key
+                                        ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
+                                        : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
+                                    }`}
+                                  >
+                                    {tab.label}
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="search"
+                                value={slotWordFilter[slot]}
+                                onChange={(e) =>
+                                  setSlotWordFilter((prev) => ({
+                                    ...prev,
+                                    [slot]: e.target.value,
+                                  }))
+                                }
+                                placeholder={`Filter ${activePool.length} ${tabLabel}...`}
+                                aria-label={`Filter ${tabLabel} for Part ${idx + 1}`}
+                                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                              />
+                              <div className="nf-scroll flex h-28 min-h-[76px] max-h-[240px] resize-y flex-wrap content-start gap-1 overflow-y-auto pr-0.5">
+                                {activePool
+                                  .filter((w) => {
+                                    const q = slotWordFilter[slot].trim().toLowerCase();
+                                    return !q || w.toLowerCase().includes(q);
+                                  })
+                                  .map((word) => {
+                                    const active =
+                                      wordValue.trim().toLowerCase() === word.toLowerCase();
+                                    return (
+                                      <button
+                                        key={word}
+                                        type="button"
+                                        onClick={() =>
+                                          onChange({
+                                            ...form,
+                                            [wordField]: active ? '' : word,
+                                          })
+                                        }
+                                        aria-pressed={active}
+                                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                          active
+                                            ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
+                                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
+                                        }`}
+                                      >
+                                        {word}
+                                      </button>
+                                    );
+                                  })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 3. KEYWORD */}
+                  {source === 'keyword' && (
+                    <div className="mt-2.5 space-y-2">
+                      <input
+                        id={`${idPrefix}-${slot}`}
+                        type="text"
+                        value={wordValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [wordField]: e.target.value })
+                        }
+                        placeholder={
+                          isFirst
+                            ? 'e.g., cloud or cloud, mint, flow'
+                            : 'e.g., pay or stack, pulse'
+                        }
+                        maxLength={80}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-sm dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Enter one or more comma-separated keywords to anchor Part {idx + 1}.
                       </p>
-                    )}
-                  </div>
+
+                      {/* Power words, Prefixes & Suffixes inline picker inside Part */}
+                      <div className="border-t border-neutral-200/80 pt-2 dark:border-[#262626]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowSlotPowerWords((prev) => ({
+                              ...prev,
+                              [slot]: !prev[slot],
+                            }))
+                          }
+                          aria-expanded={showSlotPowerWords[slot]}
+                          className="flex w-full items-center justify-between text-[11px] font-semibold text-black hover:underline dark:text-[#E3FF00]"
+                        >
+                          <span>Power words, Prefixes & Suffixes</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">
+                            {showSlotPowerWords[slot] ? 'Hide' : 'Browse'}
+                          </span>
+                        </button>
+                        {showSlotPowerWords[slot] && (() => {
+                          const activeTab = slotInlineListTab[slot];
+                          const activePool =
+                            activeTab === 'prefixes'
+                              ? DOMAIN_PREFIXES
+                              : activeTab === 'suffixes'
+                                ? DOMAIN_SUFFIXES
+                                : TWO_WORD_POWER_WORDS;
+                          const tabLabel =
+                            activeTab === 'prefixes'
+                              ? 'prefixes'
+                              : activeTab === 'suffixes'
+                                ? 'suffixes'
+                                : 'power words';
+                          return (
+                            <div className="mt-2 space-y-2">
+                              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-200/70 p-0.5 dark:bg-black">
+                                {(
+                                  [
+                                    { key: 'power', label: `Power (${TWO_WORD_POWER_WORDS.length})` },
+                                    { key: 'prefixes', label: `Prefixes (${DOMAIN_PREFIXES.length})` },
+                                    { key: 'suffixes', label: `Suffixes (${DOMAIN_SUFFIXES.length})` },
+                                  ] as const
+                                ).map((tab) => (
+                                  <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() =>
+                                      setSlotInlineListTab((prev) => ({
+                                        ...prev,
+                                        [slot]: tab.key,
+                                      }))
+                                    }
+                                    aria-pressed={activeTab === tab.key}
+                                    className={`rounded-md py-1 text-[10px] font-semibold transition-colors ${
+                                      activeTab === tab.key
+                                        ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
+                                        : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
+                                    }`}
+                                  >
+                                    {tab.label}
+                                  </button>
+                                ))}
+                              </div>
+                              <input
+                                type="search"
+                                value={slotWordFilter[slot]}
+                                onChange={(e) =>
+                                  setSlotWordFilter((prev) => ({
+                                    ...prev,
+                                    [slot]: e.target.value,
+                                  }))
+                                }
+                                placeholder={`Filter ${activePool.length} ${tabLabel}...`}
+                                aria-label={`Filter ${tabLabel} for Part ${idx + 1}`}
+                                className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                              />
+                              <div className="nf-scroll flex h-28 min-h-[76px] max-h-[240px] resize-y flex-wrap content-start gap-1 overflow-y-auto pr-0.5">
+                                {activePool
+                                  .filter((w) => {
+                                    const q = slotWordFilter[slot].trim().toLowerCase();
+                                    return !q || w.toLowerCase().includes(q);
+                                  })
+                                  .map((word) => {
+                                    const active =
+                                      wordValue.trim().toLowerCase() === word.toLowerCase();
+                                    return (
+                                      <button
+                                        key={word}
+                                        type="button"
+                                        onClick={() =>
+                                          onChange({
+                                            ...form,
+                                            [wordField]: active ? '' : word,
+                                          })
+                                        }
+                                        aria-pressed={active}
+                                        className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                                          active
+                                            ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
+                                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
+                                        }`}
+                                      >
+                                        {word}
+                                      </button>
+                                    );
+                                  })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 4. CONCEPT */}
+                  {source === 'concept' && (
+                    <div className="mt-2.5 space-y-2">
+                      <select
+                        id={`${idPrefix}-${slot}-concept`}
+                        aria-label={`Select concept for Part ${idx + 1}`}
+                        value={presetConcept}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onChange({
+                            ...form,
+                            [conceptField]: val === 'Custom' ? '' : val,
+                          });
+                        }}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      >
+                        {COMPOUND_CONCEPTS.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      {presetConcept === 'Custom' && (
+                        <input
+                          type="text"
+                          value={conceptValue}
+                          onChange={(e) =>
+                            onChange({ ...form, [conceptField]: e.target.value })
+                          }
+                          placeholder="Enter concept (e.g., Quiet Luxury, High Energy)"
+                          maxLength={80}
+                          className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                        />
+                      )}
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Generates evocative words expressing the chosen concept.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 5. CUSTOM WORDLIST */}
+                  {source === 'custom-wordlist' && (
+                    <div className="mt-2.5 space-y-1.5">
+                      <textarea
+                        id={`${idPrefix}-${slot}-custom-words`}
+                        rows={3}
+                        value={customWordsValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [customWordsField]: e.target.value })
+                        }
+                        placeholder="Enter words separated by commas or new lines (e.g., Nova, Crest, Peak, Harbor)"
+                        maxLength={2500}
+                        className="min-h-[76px] w-full resize-y rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+                      <div className="flex items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+                        <span className="font-mono tabular-nums">
+                          {parsedCustomWords.length} {parsedCustomWords.length === 1 ? 'word' : 'words'} loaded
+                        </span>
+                        {parsedCustomWords.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onChange({ ...form, [customWordsField]: '' })}
+                            className="font-semibold text-black hover:underline dark:text-[#E3FF00]"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 6. DICTIONARY WORDS */}
+                  {source === 'dictionary' && (
+                    <div className="mt-2.5 space-y-1.5">
+                      <input
+                        id={`${idPrefix}-${slot}-dict-hint`}
+                        type="text"
+                        value={dictHintValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [dictHintField]: e.target.value })
+                        }
+                        placeholder="Optional filter (e.g., crisp 1-syllable nouns, starts with B)"
+                        maxLength={80}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Uses clean, real English dictionary words for Part {idx + 1}.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 7. RANDOM DICTIONARY WORD */}
+                  {source === 'random-dictionary' && (
+                    <div className="mt-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                          Serendipitous English dictionary pool
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRandomSampleOffset((n) => n + 7)}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-black hover:underline dark:text-[#E3FF00]"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          <span>Shuffle</span>
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {randomPreviewSlice.map((w) => (
+                          <span
+                            key={w}
+                            className="rounded border border-neutral-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-neutral-600 dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300"
+                          >
+                            {w}
+                          </span>
+                        ))}
+                      </div>
+                      <input
+                        id={`${idPrefix}-${slot}-random-hint`}
+                        type="text"
+                        value={dictHintValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [dictHintField]: e.target.value })
+                        }
+                        placeholder="Optional constraint (e.g., max 6 letters, concrete nouns)"
+                        maxLength={80}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+                    </div>
+                  )}
+
+                  {/* 8. MADE-UP WORDS */}
+                  {source === 'made-up' && (
+                    <div className="mt-2.5 space-y-1.5">
+                      <input
+                        id={`${idPrefix}-${slot}-madeup-hint`}
+                        type="text"
+                        value={dictHintValue}
+                        onChange={(e) =>
+                          onChange({ ...form, [dictHintField]: e.target.value })
+                        }
+                        placeholder="Optional sound vibe (e.g., soft vowels like Luma, Velo)"
+                        maxLength={80}
+                        className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
+                      />
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Coins fresh, pronounceable invented syllables (e.g., Zylo, Vexa, Kairo).
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 9. NONE */}
+                  {source === 'none' && (
+                    <p className="mt-2.5 rounded-lg border border-dashed border-neutral-300 bg-white px-3 py-2 text-[11px] text-neutral-600 dark:border-[#2E2E2E] dark:bg-black dark:text-neutral-400">
+                      No word in Part {idx + 1}. Domains will be generated solely from Part {isFirst ? '2' : '1'}.
+                    </p>
+                  )}
                 </div>
               );
             })}
 
-            {/* Power Words Library */}
-            <div className="rounded-xl border border-neutral-200 bg-neutral-50/80 p-3.5 dark:border-[#262626] dark:bg-[#111111]">
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-black dark:text-white">
-                  Power words
-                </span>
-                <div className="inline-flex rounded-md bg-neutral-200/70 p-0.5 dark:bg-black">
-                  {(['wordOne', 'wordTwo'] as const).map((slot) => {
-                    const active = powerWordTarget === slot;
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => setPowerWordTarget(slot)}
-                        className={`h-6 rounded px-2 text-[11px] font-semibold transition-colors ${
-                          active
-                            ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
-                            : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
-                        }`}
-                      >
-                        {slot === 'wordOne' ? 'Word 1' : 'Word 2'}
-                      </button>
-                    );
-                  })}
-                </div>
+
+            {form.wordOneSource !== 'none' && form.wordTwoSource !== 'none' && (
+              <div>
+                <label
+                  htmlFor={`${idPrefix}-word-order`}
+                  className="mb-1.5 block text-xs font-semibold text-black dark:text-white"
+                >
+                  Combination order
+                </label>
+                <select
+                  id={`${idPrefix}-word-order`}
+                  value={form.wordOrder}
+                  onChange={(e) =>
+                    onChange({
+                      ...form,
+                      wordOrder: e.target.value as GeneratorFormState['wordOrder'],
+                    })
+                  }
+                  className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
+                >
+                  <option value="Either Order">Either Order</option>
+                  <option value="Word 1 + Word 2">Part 1 + Part 2</option>
+                  <option value="Word 2 + Word 1">Part 2 + Part 1</option>
+                </select>
               </div>
-
-              <input
-                type="search"
-                value={powerWordFilter}
-                onChange={(e) => setPowerWordFilter(e.target.value)}
-                placeholder={`Filter ${TWO_WORD_POWER_WORDS.length} power words...`}
-                aria-label="Filter power words"
-                className="mb-2.5 h-10 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:h-8 sm:text-xs dark:border-[#2E2E2E] dark:bg-black dark:text-white dark:focus:border-[#E3FF00]"
-              />
-
-              <div className="nf-scroll flex h-40 min-h-[104px] max-h-[380px] resize-y flex-wrap content-start gap-1.5 overflow-y-auto pr-0.5">
-                {visiblePowerWords.map((word) => {
-                  const targetVal =
-                    powerWordTarget === 'wordOne' ? form.wordOne : form.wordTwo;
-                  const active =
-                    targetVal.trim().toLowerCase() === word.toLowerCase();
-                  return (
-                    <button
-                      key={word}
-                      type="button"
-                      onClick={() =>
-                        onChange({
-                          ...form,
-                          [powerWordTarget]: active ? '' : word,
-                        })
-                      }
-                      aria-pressed={active}
-                      className={`rounded-md border px-2 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${
-                        active
-                          ? 'border-black bg-[#E3FF00] text-black dark:border-[#E3FF00]'
-                          : 'border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-black dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
-                      }`}
-                    >
-                      {word}
-                    </button>
-                  );
-                })}
-                {visiblePowerWords.length === 0 && (
-                  <p className="py-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                    No matching power words.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor={`${idPrefix}-word-order`}
-                className="mb-1.5 block text-xs font-semibold text-black dark:text-white"
-              >
-                Combination order
-              </label>
-              <select
-                id={`${idPrefix}-word-order`}
-                value={form.wordOrder}
-                onChange={(e) =>
-                  onChange({
-                    ...form,
-                    wordOrder: e.target.value as GeneratorFormState['wordOrder'],
-                  })
-                }
-                className="h-10 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-black focus:border-black focus:outline-none sm:h-9 sm:text-xs dark:border-[#2E2E2E] dark:bg-[#111111] dark:text-white dark:focus:border-[#E3FF00]"
-              >
-                {TWO_WORD_ORDERS.map((order) => (
-                  <option key={order} value={order}>
-                    {order}
-                  </option>
-                ))}
-              </select>
-            </div>
+            )}
           </div>
         )}
 

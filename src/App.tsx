@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   escapeCsvCell,
+  parseCustomWordlistText,
   TLDS,
   type DeepAnalysis,
   type DomainIdea,
@@ -26,6 +27,7 @@ import {
   ControlSidebar,
   type GeneratorFormState,
 } from './components/ControlSidebar.tsx';
+import { CompoundWordsGenerator } from './components/CompoundWordsGenerator.tsx';
 import {
   ResultsToolbar,
   type ResultsViewMode,
@@ -112,11 +114,21 @@ const INITIAL_FORM: GeneratorFormState = {
   industry: 'SaaS / Tech',
   customIndustry: '',
   wordOne: '',
+  wordOneSource: 'topic',
+  wordOneWordlist: 'Power Words',
   wordOneNiche: 'Finance / Fintech',
   wordOneCustomNiche: '',
+  wordOneConcept: 'Trust & Security',
+  wordOneCustomWords: '',
+  wordOneDictHint: '',
   wordTwo: '',
+  wordTwoSource: 'wordlist',
+  wordTwoWordlist: 'Power Words',
   wordTwoNiche: 'AI / Crypto',
   wordTwoCustomNiche: '',
+  wordTwoConcept: 'Speed & Agility',
+  wordTwoCustomWords: '',
+  wordTwoDictHint: '',
   wordOrder: 'Either Order',
   geoCities: ['Austin', 'London'],
   geoCustomCity: '',
@@ -624,13 +636,58 @@ export default function App() {
         return;
       }
 
-      if (
-        activeForm.mode === 'two-word' &&
-        ((activeForm.wordOneNiche === 'Custom' && !activeForm.wordOneCustomNiche.trim()) ||
-          (activeForm.wordTwoNiche === 'Custom' && !activeForm.wordTwoCustomNiche.trim()))
-      ) {
-        setValidationError('Enter custom niche names for any slot set to Custom.');
-        return;
+      if (activeForm.mode === 'two-word') {
+        if (activeForm.wordOneSource === 'none' && activeForm.wordTwoSource === 'none') {
+          setValidationError('Part 1 and Part 2 cannot both be set to None.');
+          return;
+        }
+        const validatePart = (
+          label: string,
+          src: GeneratorFormState['wordOneSource'],
+          word: string,
+          niche: string,
+          customNiche: string,
+          concept: string,
+          customWords: string,
+        ): string | null => {
+          if (src === 'none') return null;
+          if (src === 'keyword' && !word.trim()) {
+            return `Enter a keyword for ${label}.`;
+          }
+          if (src === 'custom-wordlist' && parseCustomWordlistText(customWords).length === 0) {
+            return `Enter at least one word in the Custom Wordlist for ${label}.`;
+          }
+          if (src === 'topic' && niche === 'Custom' && !customNiche.trim()) {
+            return `Enter a custom topic name for ${label}.`;
+          }
+          if (src === 'concept' && !concept.trim()) {
+            return `Select or enter a concept for ${label}.`;
+          }
+          return null;
+        };
+        const partErr =
+          validatePart(
+            'Part 1',
+            activeForm.wordOneSource,
+            activeForm.wordOne,
+            activeForm.wordOneNiche,
+            activeForm.wordOneCustomNiche,
+            activeForm.wordOneConcept,
+            activeForm.wordOneCustomWords,
+          ) ??
+          validatePart(
+            'Part 2',
+            activeForm.wordTwoSource,
+            activeForm.wordTwo,
+            activeForm.wordTwoNiche,
+            activeForm.wordTwoCustomNiche,
+            activeForm.wordTwoConcept,
+            activeForm.wordTwoCustomWords,
+          );
+        if (partErr) {
+          setValidationError(partErr);
+          return;
+        }
       }
 
       if (
@@ -684,11 +741,21 @@ export default function App() {
             industry: activeForm.industry,
             customIndustry: activeForm.customIndustry || undefined,
             wordOne: activeForm.wordOne.trim() || undefined,
+            wordOneSource: activeForm.wordOneSource,
+            wordOneWordlist: activeForm.wordOneWordlist,
             wordOneNiche: activeForm.wordOneNiche,
             wordOneCustomNiche: activeForm.wordOneCustomNiche.trim() || undefined,
+            wordOneConcept: activeForm.wordOneConcept.trim() || undefined,
+            wordOneCustomWords: activeForm.wordOneCustomWords.trim() || undefined,
+            wordOneDictHint: activeForm.wordOneDictHint.trim() || undefined,
             wordTwo: activeForm.wordTwo.trim() || undefined,
+            wordTwoSource: activeForm.wordTwoSource,
+            wordTwoWordlist: activeForm.wordTwoWordlist,
             wordTwoNiche: activeForm.wordTwoNiche,
             wordTwoCustomNiche: activeForm.wordTwoCustomNiche.trim() || undefined,
+            wordTwoConcept: activeForm.wordTwoConcept.trim() || undefined,
+            wordTwoCustomWords: activeForm.wordTwoCustomWords.trim() || undefined,
+            wordTwoDictHint: activeForm.wordTwoDictHint.trim() || undefined,
             wordOrder: activeForm.wordOrder,
             geoCities: activeForm.geoCities,
             geoCustomCity: activeForm.geoCustomCity.trim() || undefined,
@@ -1087,8 +1154,9 @@ export default function App() {
 
   const activeSeo = activePreset ?? DEFAULT_SEO;
   const activeSuggestions = activePreset?.suggestions ?? STARTER_PROMPTS;
-  const lockedGeneratorMode = tabToMode(activeTab);
-  const isGeneratorPage = lockedGeneratorMode !== null;
+  const leftSidebarMode: 'description' | 'geo' | null =
+    activeTab === 'description' ? 'description' : activeTab === 'geo' ? 'geo' : null;
+  const hasLeftSidebar = leftSidebarMode !== null;
 
   const pageHeading =
     activeTab === 'geo'
@@ -1099,9 +1167,9 @@ export default function App() {
         }
       : activeTab === 'two-words'
         ? {
-            eyebrow: 'Dual-Niche Blends',
-            h1: 'Two-Word Domain Generator',
-            lead: 'Fuse two high-value words across chosen niches, swap order instantly, and uncover available brandable blends.',
+            eyebrow: 'Two-Part Combinatorial Engine',
+            h1: 'Compound Words Generator',
+            lead: 'Combine Part 1 and Part 2 from wordlists, topics, keywords, concepts, custom lists, dictionary words, or coined words with live availability checks.',
           }
         : {
             eyebrow: activeSeo.eyebrow,
@@ -1189,8 +1257,8 @@ export default function App() {
             }}
           />
 
-          {/* Desktop Sidebar (Dedicated Generator Pages only, resizable) */}
-          {isGeneratorPage && (
+          {/* Desktop Sidebar (Description & Geo Generator Pages, resizable) */}
+          {hasLeftSidebar && (
             <aside
               style={{ width: `${sidebarWidth}px` }}
               className={`sticky top-[60px] z-10 hidden h-[calc(100vh-60px)] shrink-0 lg:block ${
@@ -1204,7 +1272,7 @@ export default function App() {
                 onReset={handleResetForm}
                 isGenerating={isGenerating}
                 validationError={validationError}
-                lockedMode={lockedGeneratorMode}
+                lockedMode={leftSidebarMode ?? undefined}
                 isWidePanel={sidebarWidth >= 440}
                 onToggleWidePanel={handleToggleWideSidebar}
               />
@@ -1251,7 +1319,7 @@ export default function App() {
           )}
 
           {/* Mobile Drawer Sidebar */}
-          {mobileFiltersOpen && isGeneratorPage && (
+          {mobileFiltersOpen && hasLeftSidebar && (
             <div className="fixed inset-0 z-40 flex lg:hidden">
               <div
                 className="absolute inset-0 bg-black/70 backdrop-blur-xs"
@@ -1267,7 +1335,7 @@ export default function App() {
                   validationError={validationError}
                   onCloseMobile={() => setMobileFiltersOpen(false)}
                   isMobileOverlay
-                  lockedMode={lockedGeneratorMode}
+                  lockedMode={leftSidebarMode ?? undefined}
                 />
               </div>
             </div>
@@ -1304,7 +1372,19 @@ export default function App() {
               />
             )}
 
-            {isGeneratorPage && (
+            {activeTab === 'two-words' && (
+              <CompoundWordsGenerator
+                mode="two-word"
+                onModeChange={(nextMode) => {
+                  if (nextMode === 'description') navigateToTab('description');
+                  else if (nextMode === 'geo') navigateToTab('geo');
+                  else navigateToTab('two-words');
+                }}
+                onAnalyzeDomain={(item) => void fetchDeepAnalysis(item)}
+              />
+            )}
+
+            {hasLeftSidebar && (
               <>
                 {/* Error Banner */}
                 {generateError && (

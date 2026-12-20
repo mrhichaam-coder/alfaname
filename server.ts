@@ -9,15 +9,20 @@ import {
   AnalyzeRequestSchema,
   AppraiseRequestSchema,
   BulkCheckRequestSchema,
+  COMPOUND_WORDLISTS,
   DeepAnalysisSchema,
   DomainIdeaSchema,
   estimateSyllables,
   GenerateRequestSchema,
   GenerationEngineOutputSchema,
+  NICHE_RELATED_WORDS,
+  parseCustomWordlistText,
+  RANDOM_DICTIONARY_WORDS,
   RelatedWordsRequestSchema,
   VariationsRequestSchema,
   type AvailabilityStatus,
   type BulkCheckResultItem,
+  type CompoundWordSource,
   type DeepAnalysis,
   type DomainIdea,
 } from './shared/domainTypes.ts';
@@ -32,6 +37,7 @@ import {
   NameBioError,
   warmDefaultTldCache,
 } from './server/namebio.ts';
+import { fetchGoogleDomainNews } from './server/googleNews.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -800,11 +806,21 @@ app.post('/api/domains/generate', async (req, res) => {
     industry,
     customIndustry,
     wordOne,
+    wordOneSource,
+    wordOneWordlist,
     wordOneNiche,
     wordOneCustomNiche,
+    wordOneConcept,
+    wordOneCustomWords,
+    wordOneDictHint,
     wordTwo,
+    wordTwoSource,
+    wordTwoWordlist,
     wordTwoNiche,
     wordTwoCustomNiche,
+    wordTwoConcept,
+    wordTwoCustomWords,
+    wordTwoDictHint,
     wordOrder,
     geoCities,
     geoCustomCity,
@@ -823,6 +839,8 @@ app.post('/api/domains/generate', async (req, res) => {
     suffixWord,
     allowHyphens,
     allowNumbers,
+    wordPopularity,
+    shortenMode,
     languages,
   } = parsedBody.data;
 
@@ -853,6 +871,133 @@ app.post('/api/domains/generate', async (req, res) => {
       ? wordTwoCustomNiche.trim()
       : wordTwoNiche || 'E-Commerce';
 
+  const sampleList = (items: readonly string[], limit: number): string[] => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy.slice(0, limit);
+  };
+
+  const describeCompoundPart = (
+    partLabel: 'Part 1' | 'Part 2',
+    source: CompoundWordSource,
+    seedWord: string | undefined,
+    wordlistName: string | undefined,
+    topicLabel: string,
+    conceptValue: string | undefined,
+    customWordsRaw: string | undefined,
+    dictHint: string | undefined,
+  ): { instruction: string; promptSummary: string } => {
+    const seed = seedWord?.trim();
+    switch (source) {
+      case 'wordlist': {
+        const listName = wordlistName?.trim() || 'Power Words';
+        if (listName === 'Industry Niche Words') {
+          const nicheWords = NICHE_RELATED_WORDS[topicLabel] ?? [];
+          const picked = nicheWords.length > 0 ? sampleList(nicheWords, 12).join(', ') : '';
+          return {
+            instruction: `- ${partLabel} [Wordlist: Industry Niche Words — ${topicLabel}]: Draw words from the ${topicLabel} wordlist${picked ? ` (e.g., ${picked})` : ''}${seed ? `, prioritizing "${seed}"` : ''}.`,
+            promptSummary: `Wordlist(${topicLabel}${seed ? `: ${seed}` : ''})`,
+          };
+        }
+        if (listName === 'Prefixes') {
+          const picked = sampleList(COMPOUND_WORDLISTS.Prefixes, 28).join(', ');
+          return {
+            instruction: `- ${partLabel} [Wordlist: Prefixes]: Attach a high-value domain prefix cleanly at the start of the compound (draw from: ${picked}${seed ? `; prioritize "${seed}"` : ''}). Prefer natural, pronounceable prefix+root compounds and use strategy "Prefix".`,
+            promptSummary: `Wordlist(Prefixes${seed ? `: ${seed}` : ''})`,
+          };
+        }
+        if (listName === 'Suffixes') {
+          const picked = sampleList(COMPOUND_WORDLISTS.Suffixes, 28).join(', ');
+          return {
+            instruction: `- ${partLabel} [Wordlist: Suffixes]: Attach a high-value domain suffix cleanly at the end of the compound (draw from: ${picked}${seed ? `; prioritize "${seed}"` : ''}). Fuse it smoothly onto the root word (e.g., Cloudly, Taskify, MintHQ) and use strategy "Suffix".`,
+            promptSummary: `Wordlist(Suffixes${seed ? `: ${seed}` : ''})`,
+          };
+        }
+        const words =
+          COMPOUND_WORDLISTS[listName as keyof typeof COMPOUND_WORDLISTS] ??
+          COMPOUND_WORDLISTS['Power Words'];
+        const picked = sampleList(words, 24).join(', ');
+        return {
+          instruction: `- ${partLabel} [Wordlist: ${listName}]: Choose words from or closely aligned with this wordlist: ${picked}${seed ? ` (prioritize seed "${seed}")` : ''}.`,
+          promptSummary: `Wordlist(${listName}${seed ? `: ${seed}` : ''})`,
+        };
+      }
+      case 'topic':
+        return {
+          instruction: `- ${partLabel} [Topic: ${topicLabel}]: Use crisp, high-value commercial words and metaphors from the "${topicLabel}" topic${seed ? ` (include variations around "${seed}")` : ''}.`,
+          promptSummary: `Topic(${topicLabel}${seed ? `, seed: ${seed}` : ''})`,
+        };
+      case 'keyword':
+        return {
+          instruction: `- ${partLabel} [Exact Keyword(s)]: Anchor ${partLabel} directly on the user's keyword(s): "${seed || topicLabel}" (or tight plural/root variants).`,
+          promptSummary: `Keyword(${seed || topicLabel})`,
+        };
+      case 'concept': {
+        const concept = conceptValue?.trim() || 'Trust & Security';
+        return {
+          instruction: `- ${partLabel} [Concept: ${concept}]: Translate the brand concept "${concept}" into evocative, concrete domain words.`,
+          promptSummary: `Concept(${concept})`,
+        };
+      }
+      case 'custom-wordlist': {
+        const parsedWords = parseCustomWordlistText(customWordsRaw);
+        const picked = parsedWords.length > 36 ? sampleList(parsedWords, 36) : parsedWords;
+        return {
+          instruction: `- ${partLabel} [Custom Wordlist — STRICT]: Pick ${partLabel} ONLY from the user's custom wordlist: ${picked.join(', ')}.`,
+          promptSummary: `CustomWordlist(${picked.slice(0, 8).join(', ')}${parsedWords.length > 8 ? '...' : ''})`,
+        };
+      }
+      case 'dictionary':
+        return {
+          instruction: `- ${partLabel} [Dictionary Words]: Use clean, recognizable real English dictionary words (nouns, adjectives, or crisp verbs)${dictHint?.trim() ? ` matching hint: "${dictHint.trim()}"` : ''}.`,
+          promptSummary: `DictionaryWords${dictHint?.trim() ? `(${dictHint.trim()})` : ''}`,
+        };
+      case 'random-dictionary': {
+        const picked = sampleList(RANDOM_DICTIONARY_WORDS, 16).join(', ');
+        return {
+          instruction: `- ${partLabel} [Random Dictionary Word]: Pair unexpected, vivid real English dictionary words for serendipitous brand contrast (sample pool: ${picked})${dictHint?.trim() ? ` with hint "${dictHint.trim()}"` : ''}.`,
+          promptSummary: `RandomDictionary(${picked.split(', ').slice(0, 5).join(', ')})`,
+        };
+      }
+      case 'made-up':
+        return {
+          instruction: `- ${partLabel} [Made-Up Words]: Coin fresh, pronounceable, 4–7 letter invented brandable words (smooth alternating consonants/vowels like Zylo, Vexa, Luma, Kairo)${dictHint?.trim() ? ` — style hint: "${dictHint.trim()}"` : ''}.`,
+          promptSummary: `MadeUpWords${dictHint?.trim() ? `(${dictHint.trim()})` : ''}`,
+        };
+      case 'none':
+        return {
+          instruction: `- ${partLabel} [None]: Do NOT add a ${partLabel} word. Build standalone names solely from the other active part.`,
+          promptSummary: 'None',
+        };
+    }
+  };
+
+  const partOneSpec = describeCompoundPart(
+    'Part 1',
+    wordOneSource,
+    wordOne,
+    wordOneWordlist,
+    effectiveNicheOne,
+    wordOneConcept,
+    wordOneCustomWords,
+    wordOneDictHint,
+  );
+  const partTwoSpec = describeCompoundPart(
+    'Part 2',
+    wordTwoSource,
+    wordTwo,
+    wordTwoWordlist,
+    effectiveNicheTwo,
+    wordTwoConcept,
+    wordTwoCustomWords,
+    wordTwoDictHint,
+  );
+
+  const hasNonePart = wordOneSource === 'none' || wordTwoSource === 'none';
+
   const resolvedCities = [
     ...(geoCities ?? []),
     ...(geoCustomCity?.trim() ? [geoCustomCity.trim()] : []),
@@ -870,12 +1015,13 @@ app.post('/api/domains/generate', async (req, res) => {
   const isTwoWordMode = mode === 'two-word';
   const isGeoMode = mode === 'geo';
 
-  const orderRule =
-    wordOrder === 'Word 1 + Word 2'
-      ? '- Always place the Word 1 concept FIRST and the Word 2 concept SECOND.'
+  const orderRule = hasNonePart
+    ? '- One part is set to None: generate crisp standalone domain names from the active part only (use slight morphological forms or extension variations if needed for uniqueness, without inventing a second unrelated word).'
+    : wordOrder === 'Word 1 + Word 2'
+      ? '- Always place Part 1 FIRST and Part 2 SECOND (Part1 + Part2).'
       : wordOrder === 'Word 2 + Word 1'
-        ? '- Always place the Word 2 concept FIRST and the Word 1 concept SECOND.'
-        : '- You may combine Word 1 and Word 2 in whichever order sounds most natural and brandable.';
+        ? '- Always place Part 2 FIRST and Part 1 SECOND (Part2 + Part1).'
+        : '- You may combine Part 1 and Part 2 in whichever order sounds most natural and brandable.';
 
   const geoOrderRule =
     geoOrder === 'City + Service'
@@ -891,7 +1037,7 @@ app.post('/api/domains/generate', async (req, res) => {
       'Given user inputs (generation mode, core keywords/description, industry/niche, target geo/country, and optional filters), generate high-quality, brandable, and commercially viable domain name ideas organized into structured strategies—just like NameStation\'s combinatorial and keyword-driven engine.',
       '### Supported Generation Modes',
       '1. Description Mode: Extract the top 3–5 commercial core concepts and related power words from the business description. Combine them into memorable, brandable names.',
-      '2. Two-Word Mode: Pair the primary keyword(s) with high-value English prefixes, suffixes, action verbs, or industry nouns (e.g., PeakFlow, CloudMint, SwiftPay). Avoid awkward phrasing.',
+      '2. Compound Words (Two-Part) Mode: Combine Part 1 and Part 2 using each slot\'s configured source (Wordlist, Topic, Keyword, Concept, Custom Wordlist, Dictionary Words, Random Dictionary Word, Made-Up Words, or None for single-part names). Avoid awkward phrasing.',
       '3. Geo Mode: Combine the target city, region, or country (or its common abbreviation) with the exact job, service, or niche keyword (e.g., AustinRoofing, LondonPlumber, MiamiDental).',
       '### Naming & Quality Rules (NameStation Style)',
       `- Strict Length & Readability: Prefer 5–${maxLength} characters (SLD only, excluding the TLD). Strictly ${maxLength} characters or fewer. Easy to pronounce on the first read (passes the "radio test").`,
@@ -925,17 +1071,43 @@ app.post('/api/domains/generate', async (req, res) => {
           ]
         : isTwoWordMode
           ? [
-              `- ACTIVE MODE: two-word. Fuse exactly two meaningful words or a tight recognizable two-word blend.`,
-              `- Word 1 slot represents "${effectiveNicheOne}"${wordOne?.trim() ? ` anchored around "${wordOne.trim()}"` : ''}.`,
-              `- Word 2 slot represents "${effectiveNicheTwo}"${wordTwo?.trim() ? ` anchored around "${wordTwo.trim()}"` : ''}.`,
+              '- ACTIVE MODE: two-word (Compound Words with Two Parts).',
+              partOneSpec.instruction,
+              partTwoSpec.instruction,
               orderRule,
+              wordPopularity === 'popular'
+                ? '- WORD POPULARITY: Favor widely recognized, high-demand everyday commercial English words.'
+                : wordPopularity === 'unique'
+                  ? '- WORD POPULARITY: Favor distinctive, rare, evocative vocabulary with low registration saturation.'
+                  : wordPopularity === 'balanced'
+                    ? '- WORD POPULARITY: Pair one familiar anchor word with one distinctive evocative partner.'
+                    : '',
+              shortenMode === 'drop-vowels'
+                ? '- SHORTENING RULE (Drop vowels): Apply clean vowel drops where natural and pronounceable (e.g., Flickr/Tumblr style like Flw, Mnt, Bldr).'
+                : shortenMode === 'blend-overlap'
+                  ? '- SHORTENING RULE (Blend overlap): Merge shared boundary letters or syllables between Part 1 and Part 2 into tight portmanteaus.'
+                  : shortenMode === 'trim-endings'
+                    ? '- SHORTENING RULE (Trim endings): Clip bulky trailing syllables for punchier SLDs (e.g., Calc, Lab, Sync).'
+                    : '',
             ]
           : [
               `- ACTIVE MODE: description. Favor strategies aligned with: ${styles.join(', ')}.`,
             ]),
-      allowPrefixSuffix || isTwoWordMode || isGeoMode
-        ? '- Avoid lazy filler words (Get, Try, My, Go, Use, Hey, Online, World) unless explicitly requested.'
-        : '- Do NOT use lazy filler prefixes or suffixes (Get, Try, My, Go, Use, Hey, Pro, HQ, Hub, Lab, Labs, Ify, Zone, Spot, Nest, Base, Co, App, Tech, Online, World).',
+      ...(isTwoWordMode &&
+      ((wordOneSource === 'wordlist' &&
+        (wordOneWordlist === 'Prefixes' || wordOneWordlist === 'Suffixes')) ||
+        (wordTwoSource === 'wordlist' &&
+          (wordTwoWordlist === 'Prefixes' || wordTwoWordlist === 'Suffixes')))
+        ? [
+            '- AFFIX WORDLIST ACTIVE: The user explicitly requested domain Prefixes or Suffixes on Part 1/Part 2—use those affixes freely across suggestions.',
+          ]
+        : allowPrefixSuffix || isTwoWordMode || isGeoMode
+          ? [
+              '- Avoid lazy filler words (Get, Try, My, Go, Use, Hey, Online, World) unless explicitly requested.',
+            ]
+          : [
+              '- Do NOT use lazy filler prefixes or suffixes (Get, Try, My, Go, Use, Hey, Pro, HQ, Hub, Lab, Labs, Ify, Zone, Spot, Nest, Base, Co, App, Tech, Online, World).',
+            ]),
       `- Generate exactly ${targetCount} unique suggestions.`,
       '- Score brandabilityScore realistically (spread based on memorability, spelling ease, syllables, and radio test).',
       '- Score seoScore realistically based on keyword relevance and search intent.',
@@ -961,9 +1133,9 @@ app.post('/api/domains/generate', async (req, res) => {
           .join(' | ')
       : isTwoWordMode
         ? [
-            `Word 1: ${wordOne?.trim() || '(AI choose)'} [${effectiveNicheOne}]`,
-            `Word 2: ${wordTwo?.trim() || '(AI choose)'} [${effectiveNicheTwo}]`,
-            `Order: ${wordOrder}`,
+            `Part 1: ${partOneSpec.promptSummary}`,
+            `Part 2: ${partTwoSpec.promptSummary}`,
+            `Order: ${hasNonePart ? 'Single active part only' : wordOrder}`,
             keyword.trim() ? `Context: ${keyword.trim()}` : '',
           ]
             .filter(Boolean)
@@ -973,7 +1145,7 @@ app.post('/api/domains/generate', async (req, res) => {
     const nicheValue = isGeoMode
       ? resolvedGeoNiches.join(', ') || resolvedJobs.join(', ') || effectiveIndustry
       : isTwoWordMode
-        ? `${effectiveNicheOne} + ${effectiveNicheTwo}`
+        ? `${partOneSpec.promptSummary} + ${partTwoSpec.promptSummary}`
         : effectiveIndustry;
 
     const locationValue = isGeoMode ? resolvedCities.join(', ') : 'N/A';
@@ -1535,6 +1707,22 @@ app.get('/api/namebio/tldstats', async (req, res) => {
       return;
     }
     res.status(502).json({ error: 'Failed to fetch TLD sales stats from NameBio.' });
+  }
+});
+
+app.get('/api/news/domains', async (req, res) => {
+  const topic = typeof req.query.topic === 'string' ? req.query.topic : 'all';
+  const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  try {
+    const payload = await fetchGoogleDomainNews(topic, forceRefresh);
+    res
+      .set('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=600')
+      .json(payload);
+  } catch (error) {
+    console.error(`[Alfa Name /api/news/domains error] ${formatErrorForLog(error)}`);
+    res.status(502).json({
+      error: 'Unable to fetch Google News domain headlines right now.',
+    });
   }
 });
 

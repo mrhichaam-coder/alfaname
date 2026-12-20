@@ -62,6 +62,201 @@ export const TWO_WORD_POWER_WORDS: readonly string[] = [
   'Content', 'Trading', 'Binary',
 ];
 
+export const DOMAIN_PREFIXES: readonly string[] = [
+  'Go', 'Get', 'Try', 'My', 'Pro', 'Re', 'Un', 'Co', 'Up', 'Super',
+  'Hyper', 'Meta', 'Ultra', 'Neo', 'Auto', 'Smart', 'Fast', 'True', 'Pure', 'All',
+  'One', 'Out', 'Over', 'Pre', 'Omni', 'Poly', 'Bio', 'Eco', 'Geo', 'Tele',
+  'Multi', 'Inter', 'Micro', 'Macro', 'Ever', 'Easy', 'Open', 'Next', 'First', 'Top',
+  'Best', 'Peak', 'Prime', 'Hey', 'Use', 'Deep', 'Clear', 'Quick', 'Insta', 'Snap',
+  'High', 'Solo', 'Velo', 'Swift', 'Flash', 'Bright',
+];
+
+export const DOMAIN_SUFFIXES: readonly string[] = [
+  'ly', 'fy', 'ify', 'ize', 'able', 'ible', 'er', 'or', 'io', 'hq',
+  'ai', 'hub', 'lab', 'labs', 'box', 'pad', 'kit', 'flow', 'mint', 'nest',
+  'spot', 'zone', 'base', 'stack', 'pulse', 'works', 'craft', 'wise', 'mate', 'scape',
+  'port', 'ship', 'cast', 'grid', 'sync', 'cloud', 'ware', 'tech', 'ology', 'ery',
+  'ist', 'ity', 'ment', 'ness', 'ful', 'less', 'ward', 'way', 'side', 'land',
+  'ville', 'topia', 'verse', 'sphere', 'space', 'desk', 'book', 'list', 'link', 'line',
+  'form', 'forge', 'loop', 'wave', 'mind',
+];
+
+export const COMPOUND_WORD_SOURCES = [
+  'wordlist',
+  'topic',
+  'keyword',
+  'concept',
+  'custom-wordlist',
+  'dictionary',
+  'random-dictionary',
+  'made-up',
+  'none',
+] as const;
+
+export type CompoundWordSource = (typeof COMPOUND_WORD_SOURCES)[number];
+
+export const COMPOUND_WORD_SOURCE_LABELS: Record<CompoundWordSource, string> = {
+  wordlist: 'Wordlist',
+  topic: 'Topic',
+  keyword: 'Keyword',
+  concept: 'Concept',
+  'custom-wordlist': 'Custom Wordlist',
+  dictionary: 'Dictionary Words',
+  'random-dictionary': 'Random Dictionary Word',
+  'made-up': 'Made-Up Words',
+  none: 'None',
+};
+
+export const COMPOUND_WORDLIST_NAMES = [
+  'Power Words',
+  'Prefixes',
+  'Suffixes',
+  'Corporate Prefixes',
+  'Shop',
+  'News & Blogging',
+  'Consulting',
+  'Social',
+  'Services',
+  'Unique',
+  'Industry Niche Words',
+  'Tech & SaaS Roots',
+  'Action Verbs',
+  'Trust & Luxury',
+  'Nature & Elements',
+  'Short 3-4 Letter Roots',
+] as const;
+
+export type CompoundWordlistName = (typeof COMPOUND_WORDLIST_NAMES)[number];
+
+export const COMPOUND_WORDLISTS: Record<
+  Exclude<CompoundWordlistName, 'Industry Niche Words'>,
+  readonly string[]
+> = {
+  'Power Words': TWO_WORD_POWER_WORDS,
+  Prefixes: DOMAIN_PREFIXES,
+  Suffixes: DOMAIN_SUFFIXES,
+  'Corporate Prefixes': [
+    'Apex', 'Prime', 'Vanguard', 'Summit', 'Atlas', 'Crown', 'Sterling', 'Core',
+    'Merit', 'Veritas', 'Nexus', 'Capital', 'Global', 'United', 'Keystone', 'Aegis',
+    'Anchor', 'Harbor', 'Crest', 'Ascent', 'Bridge', 'Beacon', 'Vector', 'Matrix',
+    'Strata', 'Pinnacle', 'Frontier', 'Horizon', 'Vertex', 'Clear', 'True', 'Noble',
+    'Grand', 'First', 'Alpha', 'Metric', 'North', 'Union', 'Axis', 'Fortis',
+  ],
+  Shop: [
+    'Cart', 'Market', 'Shelf', 'Crate', 'Goods', 'Bazaar', 'Depot', 'Supply',
+    'Boutique', 'Store', 'Trade', 'Outlet', 'Vault', 'Foundry', 'Parcel', 'Pick',
+    'Basket', 'Stock', 'Exchange', 'Emporium', 'Gallery', 'Counter', 'Merchant', 'Mart',
+    'Rack', 'Curate', 'Select', 'Stash', 'Craft', 'Atelier', 'Warehouse', 'Showroom',
+    'Trade', 'Find', 'Deal', 'Haul', 'Box', 'Bundle', 'Direct', 'Fresh',
+  ],
+  'News & Blogging': [
+    'Dispatch', 'Chronicle', 'Ledger', 'Brief', 'Digest', 'Courier', 'Press', 'Journal',
+    'Gazette', 'Pulse', 'Monitor', 'Bulletin', 'Signal', 'Thread', 'Wire', 'Scope',
+    'Report', 'Column', 'Folio', 'Edition', 'Beacon', 'Observer', 'Review', 'Daily',
+    'Weekly', 'Post', 'Voice', 'Echo', 'Note', 'Memo', 'Story', 'Page',
+    'Desk', 'Beat', 'Headline', 'Insight', 'Outlook', 'Current', 'Radar', 'Archive',
+  ],
+  Consulting: [
+    'Advisory', 'Partners', 'Strategy', 'Counsel', 'Insight', 'Bridge', 'Compass', 'Path',
+    'Method', 'Frame', 'Blueprint', 'Anchor', 'Summit', 'Pillar', 'Catalyst', 'Guide',
+    'Resolve', 'Clarity', 'Vector', 'Edge', 'Logic', 'Metric', 'Benchmark', 'Practice',
+    'Group', 'Guild', 'Collective', 'Solutions', 'Works', 'craft', 'Steward', 'Mentor',
+    'Focus', 'Scale', 'Elevate', 'Pivot', 'Align', 'Harbor', 'Trust', 'Merit',
+  ],
+  Social: [
+    'Circle', 'Tribe', 'Hive', 'Crew', 'Club', 'Meet', 'Gather', 'Relay',
+    'Loop', 'Pulse', 'Wave', 'Spark', 'Share', 'Ping', 'Chime', 'Connect',
+    'Link', 'Vibe', 'Town', 'Square', 'Plaza', 'Commons', 'Forum', 'Lounge',
+    'Table', 'Camp', 'Roost', 'Nest', 'Knot', 'Crowd', 'Guild', 'Mingle',
+    'Shout', 'Echo', 'Wave', 'Buzz', 'Thread', 'Match', 'Ally', 'Kin',
+  ],
+  Services: [
+    'Care', 'Assist', 'Direct', 'Pro', 'Express', 'Swift', 'Ready', 'Fix',
+    'Shield', 'Guard', 'Clean', 'Build', 'Craft', 'Field', 'Works', 'Crew',
+    'Team', 'Force', 'Grid', 'Desk', 'Hub', 'Line', 'Point', 'Way',
+    'Path', 'Aid', 'Solve', 'Serve', 'Check', 'Prime', 'Trust', 'Sure',
+    'Steady', 'Solid', 'Local', 'Metro', 'Civic', 'Handy', 'Master', 'Right',
+  ],
+  Unique: [
+    'Zest', 'Velo', 'Kairo', 'Opal', 'Quill', 'Nimbus', 'Loom', 'Trellis',
+    'Prism', 'Cinder', 'Zephyr', 'Bramble', 'Cobalt', 'Saffron', 'Sable', 'Verve',
+    'Solace', 'Lucid', 'Kinetik', 'Aether', 'Onyx', 'Fjord', 'Dune', 'Kestrel',
+    'Juniper', 'Linden', 'Mosiac', 'Clover', 'Cipher', 'Lyric', 'Tonic', 'Flint',
+    'Ember', 'Nectar', 'Brio', 'Halcyon', 'Vesper', 'Arcadia', 'Cadence', 'Orbit',
+  ],
+  'Tech & SaaS Roots': [
+    'Stack', 'Pulse', 'Grid', 'Sync', 'Cloud', 'Flow', 'Node', 'Signal', 'Core', 'Forge',
+    'Byte', 'Logic', 'Spark', 'Pixel', 'Scale', 'Relay', 'Shift', 'Port', 'Data', 'Link',
+    'Layer', 'Mesh', 'Loop', 'Metric', 'Scope', 'Stream', 'Vector', 'Dock', 'Vault', 'Wire',
+  ],
+  'Action Verbs': [
+    'Launch', 'Build', 'Boost', 'Track', 'Drive', 'Spark', 'Craft', 'Swift', 'Snap', 'Lift',
+    'Leap', 'Flow', 'Mint', 'Forge', 'Cast', 'Pulse', 'Beam', 'Glide', 'Dash', 'Roam',
+    'Shift', 'Rise', 'Grow', 'Reach', 'Guide', 'Unlock', 'Solve', 'Jump', 'Blend', 'Shape',
+  ],
+  'Trust & Luxury': [
+    'Crown', 'Apex', 'Prime', 'Crest', 'Vanguard', 'Noble', 'Aura', 'Verge', 'Haven', 'Vault',
+    'Pure', 'True', 'Silver', 'Gold', 'Anchor', 'Summit', 'Beacon', 'Opal', 'Sterling', 'Valor',
+    'Regal', 'Legacy', 'Trust', 'Merit', 'Grace', 'Pillar', 'Atelier', 'House', 'Craft', 'Select',
+  ],
+  'Nature & Elements': [
+    'Cedar', 'River', 'Peak', 'Ember', 'Stone', 'Brook', 'Pine', 'Frost', 'Horizon', 'Meadow',
+    'Solar', 'Breeze', 'Canyon', 'Ridge', 'Flint', 'Willow', 'Moss', 'Tide', 'Dawn', 'Fern',
+    'Oak', 'Grove', 'Coast', 'Summit', 'Cloud', 'Slate', 'Amber', 'Bloom', 'Leaf', 'Terra',
+  ],
+  'Short 3-4 Letter Roots': [
+    'Hub', 'Lab', 'Bit', 'Zen', 'Vox', 'Lux', 'Ace', 'Arc', 'Jet', 'Ray',
+    'Orb', 'Fox', 'Oak', 'Bay', 'Key', 'Hex', 'Neo', 'Pro', 'Max', 'Sky',
+    'Mint', 'Flow', 'Grid', 'Sync', 'Nest', 'Dock', 'Bolt', 'Edge', 'Peak', 'Wave',
+  ],
+};
+
+export const COMPOUND_CONCEPTS = [
+  'Speed & Agility',
+  'Trust & Security',
+  'Growth & Momentum',
+  'Luxury & Craft',
+  'Simplicity & Clarity',
+  'Innovation & Future',
+  'Strength & Stability',
+  'Warmth & Community',
+  'Precision & Intelligence',
+  'Custom',
+] as const;
+
+export const RANDOM_DICTIONARY_WORDS: readonly string[] = [
+  'Acorn', 'Amber', 'Anchor', 'Anvil', 'Atlas', 'Beacon', 'Birch', 'Bramble', 'Breeze', 'Brig',
+  'Brook', 'Canyon', 'Canvas', 'Cedar', 'Cinder', 'Citrus', 'Clover', 'Cobalt', 'Compass', 'Copper',
+  'Coral', 'Crest', 'Crystal', 'Current', 'Cypress', 'Drift', 'Echo', 'Ember', 'Falcon', 'Feather',
+  'Fern', 'Finch', 'Flint', 'Forest', 'Fossil', 'Granite', 'Grove', 'Harbor', 'Harvest', 'Haven',
+  'Hawk', 'Hazel', 'Hearth', 'Horizon', 'Indigo', 'Ivory', 'Jasper', 'Juniper', 'Kettle', 'Keystone',
+  'Kindle', 'Lantern', 'Lark', 'Laurel', 'Linden', 'Loom', 'Lotus', 'Maple', 'Marble', 'Meadow',
+  'Mosaic', 'Nectar', 'North', 'Olive', 'Opal', 'Orbit', 'Osprey', 'Pebble', 'Pelican', 'Pillar',
+  'Pine', 'Plum', 'Prism', 'Quarry', 'Quartz', 'Quill', 'Raven', 'Redwood', 'Relay', 'Ridge',
+  'Ripple', 'Saffron', 'Sage', 'Shadow', 'Signal', 'Silver', 'Slate', 'Sparrow', 'Spruce', 'Starling',
+  'Sterling', 'Summit', 'Thistle', 'Timber', 'Trellis', 'Tulip', 'Valley', 'Velvet', 'Verve', 'Walnut',
+  'Willow', 'Wren', 'Zephyr',
+];
+
+export function parseCustomWordlistText(raw?: string): string[] {
+  if (!raw || !raw.trim()) return [];
+  const tokens = raw
+    .split(/[\n,;\t\s]+/)
+    .map((token) => token.trim().replace(/[^a-zA-Z0-9-]/g, ''))
+    .filter((token) => token.length >= 1 && token.length <= 24);
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const token of tokens) {
+    const key = token.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(token);
+    }
+    if (unique.length >= 120) break;
+  }
+  return unique;
+}
+
 export const GEO_COUNTRIES = [
   'US',
   'UK',
@@ -456,12 +651,22 @@ export const GenerateRequestSchema = z
     keyword: z.string().trim().max(1000).default(''),
     industry: z.string().trim().min(2).max(60).default('SaaS / Tech'),
     customIndustry: z.string().trim().max(60).optional(),
-    wordOne: z.string().trim().max(30).optional(),
+    wordOne: z.string().trim().max(80).optional(),
+    wordOneSource: z.enum(COMPOUND_WORD_SOURCES).default('topic'),
+    wordOneWordlist: z.string().trim().max(60).optional(),
     wordOneNiche: z.string().trim().max(60).optional(),
     wordOneCustomNiche: z.string().trim().max(60).optional(),
-    wordTwo: z.string().trim().max(30).optional(),
+    wordOneConcept: z.string().trim().max(80).optional(),
+    wordOneCustomWords: z.string().trim().max(2500).optional(),
+    wordOneDictHint: z.string().trim().max(80).optional(),
+    wordTwo: z.string().trim().max(80).optional(),
+    wordTwoSource: z.enum(COMPOUND_WORD_SOURCES).default('wordlist'),
+    wordTwoWordlist: z.string().trim().max(60).optional(),
     wordTwoNiche: z.string().trim().max(60).optional(),
     wordTwoCustomNiche: z.string().trim().max(60).optional(),
+    wordTwoConcept: z.string().trim().max(80).optional(),
+    wordTwoCustomWords: z.string().trim().max(2500).optional(),
+    wordTwoDictHint: z.string().trim().max(80).optional(),
     wordOrder: z.enum(TWO_WORD_ORDERS).default('Either Order'),
     geoCities: z.array(z.string().trim().max(40)).max(20).optional(),
     geoCustomCity: z.string().trim().max(40).optional(),
@@ -485,6 +690,11 @@ export const GenerateRequestSchema = z
     suffixWord: z.string().trim().max(20).optional(),
     allowHyphens: z.boolean().optional().default(false),
     allowNumbers: z.boolean().optional().default(false),
+    wordPopularity: z.enum(['any', 'popular', 'balanced', 'unique']).optional().default('any'),
+    shortenMode: z
+      .enum(['off', 'drop-vowels', 'blend-overlap', 'trim-endings'])
+      .optional()
+      .default('off'),
     languages: z
       .array(z.enum(COMBINATION_LANGUAGES))
       .min(1, 'Select at least one language.')
@@ -501,15 +711,74 @@ export const GenerateRequestSchema = z
       });
     }
     if (data.mode === 'two-word') {
-      const hasNicheOne = Boolean((data.wordOneNiche || '').trim());
-      const hasNicheTwo = Boolean((data.wordTwoNiche || '').trim());
-      if (!hasNicheOne || !hasNicheTwo) {
+      if (data.wordOneSource === 'none' && data.wordTwoSource === 'none') {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Select a niche for both Word 1 and Word 2.',
-          path: ['wordOneNiche'],
+          message: 'At least one of Part 1 or Part 2 must be active (both cannot be None).',
+          path: ['wordOneSource'],
         });
       }
+      const validateSlot = (
+        label: string,
+        source: CompoundWordSource,
+        word: string | undefined,
+        niche: string | undefined,
+        customNiche: string | undefined,
+        concept: string | undefined,
+        customWords: string | undefined,
+        pathKey: 'wordOne' | 'wordTwo',
+      ) => {
+        if (source === 'none') return;
+        if (source === 'keyword' && !(word ?? '').trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Enter a keyword for ${label}.`,
+            path: [pathKey],
+          });
+        }
+        if (source === 'custom-wordlist' && parseCustomWordlistText(customWords).length === 0) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Enter at least one word in the Custom Wordlist for ${label}.`,
+            path: [pathKey],
+          });
+        }
+        if (source === 'topic' && niche === 'Custom' && !(customNiche ?? '').trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Enter a custom topic name for ${label}.`,
+            path: [pathKey],
+          });
+        }
+        if (source === 'concept' && !(concept ?? '').trim()) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Select or enter a concept for ${label}.`,
+            path: [pathKey],
+          });
+        }
+      };
+
+      validateSlot(
+        'Part 1',
+        data.wordOneSource,
+        data.wordOne,
+        data.wordOneNiche,
+        data.wordOneCustomNiche,
+        data.wordOneConcept,
+        data.wordOneCustomWords,
+        'wordOne',
+      );
+      validateSlot(
+        'Part 2',
+        data.wordTwoSource,
+        data.wordTwo,
+        data.wordTwoNiche,
+        data.wordTwoCustomNiche,
+        data.wordTwoConcept,
+        data.wordTwoCustomWords,
+        'wordTwo',
+      );
     }
     if (data.mode === 'geo') {
       const hasCity =

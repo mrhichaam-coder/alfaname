@@ -5,7 +5,10 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ExternalLink,
   Link2,
+  Newspaper,
+  RefreshCw,
   Search,
 } from 'lucide-react';
 import {
@@ -13,7 +16,27 @@ import {
   type ArticleCategory,
   type DomainArticle,
 } from '../data/domainArticles.ts';
+import { readJsonSafely } from '../utils/safeJson.ts';
 import type { WorkspaceTab } from './Header.tsx';
+
+interface GoogleNewsItem {
+  id: string;
+  title: string;
+  source: string;
+  url: string;
+  publishedAt: string;
+  isoDate: string;
+}
+
+type NewsTopic = 'all' | 'sales' | 'icann' | 'ai' | 'branding';
+
+const NEWS_TOPICS: Array<{ id: NewsTopic; label: string }> = [
+  { id: 'all', label: 'All News' },
+  { id: 'sales', label: 'Domain Sales' },
+  { id: 'icann', label: 'ICANN & Policy' },
+  { id: 'ai', label: '.AI & Startups' },
+  { id: 'branding', label: 'Small Business' },
+];
 
 interface ArticlesViewProps {
   selectedSlug: string | null;
@@ -23,6 +46,7 @@ interface ArticlesViewProps {
 
 const CATEGORY_FILTERS: Array<'All' | ArticleCategory> = [
   'All',
+  'Google News',
   'Sales Reports',
   'Branding',
   'Valuation',
@@ -53,6 +77,38 @@ export function ArticlesView({
   const [activeCategory, setActiveCategory] = useState<'All' | ArticleCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [newsTopic, setNewsTopic] = useState<NewsTopic>('all');
+  const [newsItems, setNewsItems] = useState<GoogleNewsItem[]>([]);
+  const [newsLoading, setNewsLoading] = useState(false);
+  const [newsError, setNewsError] = useState<string | null>(null);
+
+  const loadGoogleNews = async (topic: NewsTopic, refresh = false) => {
+    setNewsLoading(true);
+    setNewsError(null);
+    try {
+      const res = await fetch(
+        `/api/news/domains?topic=${encodeURIComponent(topic)}${refresh ? '&refresh=1' : ''}`,
+      );
+      const parsed = await readJsonSafely<{ items?: GoogleNewsItem[]; error?: string }>(res);
+      if (!parsed.ok || !parsed.data) {
+        throw new Error('Could not load Google News headlines.');
+      }
+      if (!res.ok) {
+        throw new Error(parsed.data.error || 'Could not load Google News headlines.');
+      }
+      setNewsItems(Array.isArray(parsed.data.items) ? parsed.data.items : []);
+    } catch (err) {
+      setNewsError(err instanceof Error ? err.message : 'Unable to reach Google News.');
+    } finally {
+      setNewsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedSlug) {
+      void loadGoogleNews(newsTopic, false);
+    }
+  }, [selectedSlug, newsTopic]);
 
   const activeArticle: DomainArticle | null = useMemo(() => {
     if (!selectedSlug) return null;
@@ -681,6 +737,96 @@ export function ArticlesView({
           ))}
         </div>
       )}
+
+      {/* Live Google News Feed */}
+      <section
+        aria-label="Live Google News domain headlines"
+        className="rounded-2xl border border-neutral-200 bg-neutral-50/70 p-5 sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D]"
+      >
+        <div className="flex flex-col gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-[#1F1F1F]">
+          <div>
+            <div className="flex items-center gap-2">
+              <Newspaper className="h-4 w-4 text-black dark:text-[#E3FF00]" />
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
+                Latest Domain News from Google News
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+              Live headlines covering domain sales, ICANN updates, .ai startups, and branding stories.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadGoogleNews(newsTopic, true)}
+            disabled={newsLoading}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 self-start rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black hover:bg-[#E3FF00] disabled:opacity-60 sm:self-auto dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00] dark:hover:text-[#E3FF00]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${newsLoading ? 'animate-spin' : ''}`} />
+            <span>{newsLoading ? 'Refreshing...' : 'Refresh Feed'}</span>
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {NEWS_TOPICS.map((topic) => {
+            const active = newsTopic === topic.id;
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => setNewsTopic(topic.id)}
+                className={`h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
+                    : 'border border-neutral-200 bg-white text-neutral-600 hover:border-black hover:text-black dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-neutral-300 dark:hover:border-[#E3FF00]/60'
+                }`}
+              >
+                {topic.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {newsError ? (
+          <p className="mt-4 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600 dark:border-[#262626] dark:bg-[#141414] dark:text-neutral-400">
+            {newsError}
+          </p>
+        ) : newsLoading && newsItems.length === 0 ? (
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-20 animate-pulse rounded-xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#141414]"
+              />
+            ))}
+          </div>
+        ) : newsItems.length === 0 ? (
+          <p className="mt-4 text-xs text-neutral-500 dark:text-neutral-400">
+            No recent headlines returned for this topic. Try another filter or refresh.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {newsItems.slice(0, 8).map((item) => (
+              <a
+                key={item.id}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex flex-col justify-between rounded-xl border border-neutral-200 bg-white p-3.5 transition-colors hover:border-black dark:border-[#262626] dark:bg-[#141414] dark:hover:border-[#E3FF00]/70"
+              >
+                <p className="line-clamp-2 text-xs font-semibold leading-snug text-black group-hover:underline group-hover:decoration-[#E3FF00] group-hover:decoration-2 group-hover:underline-offset-2 sm:text-[13px] dark:text-white dark:group-hover:text-[#E3FF00] dark:group-hover:no-underline">
+                  {item.title}
+                </p>
+                <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span className="truncate font-medium text-neutral-700 dark:text-neutral-300">
+                    {item.source} · {item.publishedAt}
+                  </span>
+                  <ExternalLink className="h-3 w-3 shrink-0 opacity-70 transition-opacity group-hover:opacity-100" />
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

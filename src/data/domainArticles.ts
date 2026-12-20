@@ -1,6 +1,7 @@
 import type { WorkspaceTab } from '../components/Header.tsx';
 
 export type ArticleCategory =
+  | 'Google News'
   | 'Sales Reports'
   | 'Branding'
   | 'Valuation'
@@ -57,6 +58,152 @@ export interface DomainArticle {
 }
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
+  {
+    slug: '2026-domain-market-records-shop-com-eco-ai-google-news',
+    title: '2026 Domain Market Roundup: Shop.com ($99M), Eco.ai ($850K) & Record .COM Surge',
+    category: 'Google News',
+    readTime: '6 min read',
+    publishedAt: 'December 20, 2026',
+    isoDate: '2026-12-20',
+    excerpt:
+      'Key 2026 domain headlines tracked across Google News and DNJournal: Shopify’s $99M Shop.com deal, Eco.ai closing at $850,000, Escrow.com Dealroom, and Q3 .com volume hitting $93.3M.',
+    metaTitle: 'Shop.com ($99M) & Eco.ai ($850K): 2026 Domain News Roundup',
+    metaDescription:
+      'Recap top 2026 domain industry news from Google News, DNJournal, and Escrow.com—including Shop.com ($99M), AI.com ($70M), Eco.ai ($850K), and SunPay.com ($224,999).',
+    metaKeywords:
+      'domain name news 2026, Shop.com 99 million, AI.com 70 million, Eco.ai 850000, SunPay.com sale, Google News domain sales, DNJournal December 2026, Escrow.com Dealroom, Alfa Name',
+    xSharePost: `2026 Domain News Roundup:
+
+• Shop.com — $99,000,000 (Shopify SEC filing)
+• AI.com — $70,000,000
+• Eco.ai — $850,000 (December)
+• .COM sales hit $93.3M in Q3 (+47% YoY)
+
+Full news breakdown:
+
+#DomainNames #DomainNews #AI`,
+    salesHighlight: [
+      {
+        domain: 'Shop.com',
+        price: '$99,000,000',
+        venue: 'SEC Filing (Shopify)',
+        type: '1-Word Category .com',
+        note: 'All-time public record',
+      },
+      {
+        domain: 'AI.com',
+        price: '$70,000,000',
+        venue: 'Private Acquisition',
+        type: '2-Letter .com',
+        note: '2026 mega-transaction',
+      },
+      {
+        domain: 'Eco.ai',
+        price: '$850,000',
+        venue: 'Atom.com',
+        type: '3-Letter .ai',
+        note: 'Dec 2026 · 2nd largest .ai',
+      },
+      {
+        domain: 'SunPay.com',
+        price: '$224,999',
+        venue: 'Afternic',
+        type: 'Two-Word .com',
+        note: 'Dec 2026 closing',
+      },
+      {
+        domain: 'MDN.com',
+        price: '$200,000',
+        venue: 'Atom.com',
+        type: '3-Letter .com',
+        note: 'Dec 2026 closing',
+      },
+    ],
+    keyTakeaways: [
+      'Blockbuster corporate acquisitions pushed public domain records to $99M (Shop.com) and $70M (AI.com) in 2026.',
+      'Year-end secondary demand stayed strong with Eco.ai ($850K), SunPay.com ($224,999), MDN.com ($200K), and Zivo.com ($190K).',
+      'Escrow.com data shows .com surged 47% YoY in Q3 ($93.3M), while exact-word .ai median prices doubled to $43,000 despite lower total .ai volume.',
+    ],
+    sections: [
+      {
+        heading: 'Headline corporate deals rewrite the 2026 sales leaderboard',
+        paragraphs: [
+          'Across financial filings and tech press surfaced via Google News this year, legacy category-defining .com domains reached unprecedented territory. Shopify’s acquisition of Shop.com at $99 million set a new high-water mark, overtaking Crypto.com CEO Kris Marszalek’s $70 million purchase of AI.com earlier in 2026.',
+          'December’s late-year sales ledger tracked by DNJournal confirmed that momentum extended to six-figure startup and brandable names: Eco.ai closed for $850,000 on Atom.com, SunPay.com changed hands for $224,999 via Afternic, MDN.com closed at $200,000, and four-letter Zivo.com sold for $190,000 at Sedo.',
+        ],
+      },
+      {
+        heading: '.COM vs. .AI divergence in Escrow.com’s market metrics',
+        paragraphs: [
+          'Escrow.com’s Q3 2026 Domain Investment Index highlighted an interesting split between extensions. Legacy .com transaction volume surged 47% year-over-year to $93.3 million, with ultra-short three-character and three-letter .com names leading median price gains.',
+          'Meanwhile, aggregate .ai dollar volume cooled to $6.9 million from earlier peaks, yet the median sale price for clean single-word .ai domains nearly doubled to $43,000. Buyers are becoming far more selective—paying premium prices for exact English roots while passing on speculative multi-word .ai strings.',
+        ],
+      },
+      {
+        heading: 'New brokerage infrastructure heading into 2027',
+        paragraphs: [
+          'In platform news, Escrow.com introduced Dealroom, a dedicated free workspace where domain brokers can showcase inventory and manage end-to-end negotiations. Paired with continued five-figure end-user reports from Domain Name Wire and NameBio, transparency around private aftermarket deals continues to improve for small business buyers and investors alike.',
+        ],
+      },
+    ],
+    ctaLabel: 'Explore Live Domain Appraisals',
+    ctaTarget: 'appraisal',
+  },
+  {
+    slug: 'icann-2026-new-gtld-round-and-registrar-news',
+    title: 'ICANN 2026 New gTLD Round Draws 1,600 Applications Amid Policy Shifts',
+    category: 'Google News',
+    readTime: '5 min read',
+    publishedAt: 'December 20, 2026',
+    isoDate: '2026-12-20',
+    excerpt:
+      'A Google News industry digest covering ICANN’s 1,600 new gTLD applications, global registrations hitting 411.6 million, Team Internet’s $200M domains deal, and registrar compliance updates.',
+    metaTitle: 'ICANN 2026 New gTLD Round & Global Domain News | Alfa Name',
+    metaDescription:
+      'Read December 2026 ICANN and domain policy news: 1,600 new gTLD applications, 411.6M registered domains, registrar breach notices, and Team Internet divestment.',
+    metaKeywords:
+      'ICANN new gTLD 2026, 1600 gTLD applications, global domain registrations 411.6 million, Team Internet 200M domains sale, ICANN breach notice, Google News ICANN, Alfa Name',
+    xSharePost: `ICANN & Domain Policy News — Dec 2026:
+
+• 1,600 new gTLD applications submitted
+• 411.6M total global domains (+8.7% YoY)
+• Team Internet announces $200M domains deal
+• Stricter registrar abuse & dispute rulings
+
+Read the full digest:
+
+#ICANN #DomainNews #gTLD`,
+    keyTakeaways: [
+      'ICANN closed its 2026 new gTLD application window with roughly 1,600 applications—setting up the next wave of brand and generic extensions.',
+      'Global domain registrations reached 411.6 million (+8.7% YoY), led by 32%+ expansion in newer gTLDs like .xyz and .shop alongside steady .com demand.',
+      'December legal and corporate coverage featured Team Internet’s conditional $200M domains divestment and heightened ICANN scrutiny on phishing-heavy registrars.',
+    ],
+    sections: [
+      {
+        heading: '1,600 applications shape the next wave of top-level domains',
+        paragraphs: [
+          'Coverage across StrategicRevenue.com, Dynadot, and Google News this month spotlighted the closing of ICANN’s 2026 New gTLD application window, which drew roughly 1,600 applications—about 17% fewer than the landmark 2012 round, yet far more concentrated around serious corporate brands and commercial registry operators.',
+          'Rather than speculative land grabs across dozens of obscure strings, analysts note that 2026 applicants largely focused on protected brand extensions, fintech ecosystems, and high-trust vertical namespaces.',
+        ],
+      },
+      {
+        heading: 'Global namespace hits 411.6 million domains',
+        paragraphs: [
+          'Industry registration tracking through Q3 2026 showed total worldwide domain names reaching 411.6 million—an 8.7% annual increase. Newer generic extensions such as .xyz and .shop recorded growth above 32%, while Verisign implemented its scheduled November 1 wholesale .com fee adjustment to $10.97.',
+          'At the corporate M&A level, Team Internet made headlines in mid-December 2026 after announcing a conditional agreement to divest its core domains business at a $200 million enterprise value to buyers backed by General Atlantic Credit and Kestrel Partners.',
+        ],
+      },
+      {
+        heading: 'Tighter registrar compliance and UDRP rulings',
+        paragraphs: [
+          'Security and legal governance also dominated December domain headlines on Google News. ICANN issued a formal breach notice to a registrar flagged for persistent phishing abuse, reinforcing stricter DNS anti-abuse enforcement obligations.',
+          'Separately, legal commentary highlighted fresh court decisions clarifying how UDRP domain disputes interact with arbitration statutes—reminding founders and domain investors to verify trademark clearances carefully before launching or acquiring aftermarket names.',
+        ],
+      },
+    ],
+    ctaLabel: 'Check Bulk Availability Across TLDs',
+    ctaTarget: 'checker',
+  },
   {
     slug: 'how-to-choose-a-domain-name-for-a-small-business',
     title: 'How to Choose a Domain Name for a Small Business (Complete Guide)',

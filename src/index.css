@@ -1,10 +1,67 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  --cw-background: #ffffff;
+  --cw-foreground: #0a0a0a;
+  --cw-surface: #fafafa;
+  --cw-surface-elevated: #ffffff;
+  --cw-border: #e5e5e5;
+  --cw-border-strong: #d4d4d4;
+  --cw-primary: #111111;
+  --cw-primary-foreground: #ffffff;
+  --cw-muted: #f5f5f5;
+  --cw-muted-foreground: #525252;
+  --cw-status-available: #15803d;
+  --cw-status-available-surface: #f0fdf4;
+  --cw-status-warning: #b45309;
+  --cw-status-warning-surface: #fffbeb;
+  --cw-status-danger: #b91c1c;
+  --cw-status-danger-surface: #fef2f2;
+}
+
+.dark {
+  --cw-background: #080808;
+  --cw-foreground: #f5f5f5;
+  --cw-surface: #111111;
+  --cw-surface-elevated: #171717;
+  --cw-border: #262626;
+  --cw-border-strong: #3a3a3a;
+  --cw-primary: #e3ff00;
+  --cw-primary-foreground: #0a0a0a;
+  --cw-muted: #1a1a1a;
+  --cw-muted-foreground: #a3a3a3;
+  --cw-status-available: #4ade80;
+  --cw-status-available-surface: #052e16;
+  --cw-status-warning: #fbbf24;
+  --cw-status-warning-surface: #451a03;
+  --cw-status-danger: #f87171;
+  --cw-status-danger-surface: #450a0a;
+}
+
 @theme {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --color-background: var(--cw-background);
+  --color-foreground: var(--cw-foreground);
+  --color-surface: var(--cw-surface);
+  --color-surface-elevated: var(--cw-surface-elevated);
+  --color-border: var(--cw-border);
+  --color-border-strong: var(--cw-border-strong);
+  --color-primary: var(--cw-primary);
+  --color-primary-foreground: var(--cw-primary-foreground);
+  --color-muted: var(--cw-muted);
+  --color-muted-foreground: var(--cw-muted-foreground);
+  --color-status-available: var(--cw-status-available);
+  --color-status-available-surface: var(--cw-status-available-surface);
+  --color-status-warning: var(--cw-status-warning);
+  --color-status-warning-surface: var(--cw-status-warning-surface);
+  --color-status-danger: var(--cw-status-danger);
+  --color-status-danger-surface: var(--cw-status-danger-surface);
 }
 
 @layer base {
