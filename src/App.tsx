@@ -216,6 +216,7 @@ export default function App() {
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const [results, setResults] = useState<DomainIdea[]>([]);
+  const [relatedWords, setRelatedWords] = useState<string[]>([]);
   const [availabilityStats, setAvailabilityStats] = useState<{
     checkedCount: number;
     takenCount: number;
@@ -713,6 +714,8 @@ export default function App() {
         });
 
         const parsed = await readJsonSafely<{
+          mode?: 'description' | 'two-word' | 'geo';
+          relatedWords?: string[];
           domains?: DomainIdea[];
           checkedCount?: number;
           takenCount?: number;
@@ -727,11 +730,15 @@ export default function App() {
         }
 
         const domains: DomainIdea[] = Array.isArray(payload?.domains) ? payload.domains : [];
+        const nextRelated: string[] = Array.isArray(payload?.relatedWords)
+          ? payload.relatedWords.filter((w): w is string => typeof w === 'string' && w.trim().length >= 2)
+          : [];
         const checkedCount =
           typeof payload?.checkedCount === 'number' ? payload.checkedCount : domains.length;
         const takenCount =
           typeof payload?.takenCount === 'number' ? payload.takenCount : 0;
         setResults(domains);
+        setRelatedWords(nextRelated);
         setAvailabilityStats({ checkedCount, takenCount, hasGenerated: true });
         setVariations([]);
         setVariationSeed(null);
@@ -1034,7 +1041,8 @@ export default function App() {
       'Domain',
       'Root Name',
       'TLD',
-      'Style',
+      'Strategy',
+      'Syllables',
       'Brandability Score',
       'SEO Score',
       'Availability Status',
@@ -1047,7 +1055,8 @@ export default function App() {
         item.domain,
         item.name,
         item.tld,
-        item.style,
+        item.strategy ?? item.style,
+        item.syllables ?? '',
         item.brandabilityScore,
         item.seoScore,
         item.availabilityStatus,
@@ -1454,6 +1463,40 @@ export default function App() {
                       : form.keyword
                 }
               />
+              {/* Related Keywords Expansion Strip */}
+              {relatedWords.length > 0 && (
+                <section
+                  aria-label="Related keywords"
+                  className="rounded-xl border border-neutral-200 bg-white px-4 py-3 dark:border-[#262626] dark:bg-[#0D0D0D]"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Related Words
+                    </span>
+                    {relatedWords.map((word) => (
+                      <button
+                        key={word}
+                        type="button"
+                        disabled={isGenerating}
+                        onClick={() => {
+                          const nextForm: GeneratorFormState =
+                            form.mode === 'two-word'
+                              ? { ...form, wordOne: word }
+                              : form.mode === 'geo'
+                                ? { ...form, geoCustomJob: word }
+                                : { ...form, keyword: word };
+                          setForm(nextForm);
+                          void runGenerate(nextForm);
+                        }}
+                        title={`Generate domain ideas around "${word}"`}
+                        className="inline-flex h-7 items-center rounded-md border border-neutral-200 bg-neutral-50 px-2.5 text-xs font-medium text-neutral-800 transition-colors hover:border-black hover:bg-[#E3FF00] hover:text-black disabled:opacity-50 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-200 dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black"
+                      >
+                        {word}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
               {/* Variations Band */}
               {variationSeed && variations.length > 0 && (
                 <section className="rounded-xl border border-black/30 bg-[#E3FF00]/10 p-5 dark:border-[#E3FF00]/40 dark:bg-[#E3FF00]/5">

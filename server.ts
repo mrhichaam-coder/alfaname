@@ -11,7 +11,9 @@ import {
   BulkCheckRequestSchema,
   DeepAnalysisSchema,
   DomainIdeaSchema,
+  estimateSyllables,
   GenerateRequestSchema,
+  GenerationEngineOutputSchema,
   RelatedWordsRequestSchema,
   VariationsRequestSchema,
   type AvailabilityStatus,
@@ -263,6 +265,77 @@ const DOMAIN_LIST_SCHEMA: Record<string, unknown> = {
   },
 };
 
+const NAMESTATION_ENGINE_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    mode: {
+      type: 'string',
+      description: 'Exact mode used: "description", "two-word", or "geo".',
+    },
+    relatedWords: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Curated list of 8 to 12 related keywords or synonyms the user can click to expand their next search.',
+    },
+    suggestions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          domain: {
+            type: 'string',
+            description: 'Full lowercase domain name including TLD, e.g. "examplebrand.com". No spaces or protocols.',
+          },
+          sld: {
+            type: 'string',
+            description: 'Display second-level domain label without TLD, e.g. "PeakFlow" or "AustinRoofing".',
+          },
+          tld: {
+            type: 'string',
+            description: 'The TLD with leading dot, e.g. ".com".',
+          },
+          strategy: {
+            type: 'string',
+            description: 'One of: "Compound", "Prefix", "Suffix", "Blended", "Exact-Geo", or "Short-Brandable".',
+          },
+          syllables: {
+            type: 'integer',
+            description: 'Estimated syllable count of the SLD (1 to 8).',
+          },
+          tagline: {
+            type: 'string',
+            description: 'A crisp 4 to 6 word commercial brand tagline.',
+          },
+          rationale: {
+            type: 'string',
+            description: 'One short sentence explaining why this name fits the niche and sounds memorable.',
+          },
+          brandabilityScore: {
+            type: 'integer',
+            description: 'Integer 1-100 rating memorability, spelling ease, distinctiveness, and radio-test clarity.',
+          },
+          seoScore: {
+            type: 'integer',
+            description: 'Integer 1-100 rating keyword relevance and search intent alignment.',
+          },
+        },
+        required: [
+          'domain',
+          'sld',
+          'tld',
+          'strategy',
+          'syllables',
+          'tagline',
+          'rationale',
+          'brandabilityScore',
+          'seoScore',
+        ],
+      },
+    },
+  },
+  required: ['mode', 'relatedWords', 'suggestions'],
+};
+
 const DEEP_ANALYSIS_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -415,6 +488,97 @@ function sanitizeDomainResults(
   }
 
   return validated;
+}
+
+function sanitizeEngineOutput(
+  raw: unknown,
+  allowedTlds: string[],
+  maxLength: number,
+  options?: { allowHyphens?: boolean; allowNumbers?: boolean; fallbackMode?: 'description' | 'two-word' | 'geo' },
+): { mode: 'description' | 'two-word' | 'geo'; relatedWords: string[]; domains: DomainIdea[] } {
+  const parsed = GenerationEngineOutputSchema.safeParse(raw);
+  if (!parsed.success) {
+    // Graceful fallback if the model returned a plain array
+    if (Array.isArray(raw)) {
+      return {
+        mode: options?.fallbackMode ?? 'description',
+        relatedWords: [],
+        domains: sanitizeDomainResults(raw, allowedTlds, maxLength, options),
+      };
+    }
+    throw new Error('Structured generation output did not match schema.');
+  }
+
+  const allowHyphens = Boolean(options?.allowHyphens);
+  const allowNumbers = Boolean(options?.allowNumbers);
+  const normalizedAllowed = new Set(allowedTlds.map((t) => t.toLowerCase()));
+  const seenDomains = new Set<string>();
+  const validated: DomainIdea[] = [];
+
+  for (const record of parsed.data.suggestions) {
+    let tld = record.tld.toLowerCase().trim();
+    if (!tld.startsWith('.')) tld = `.${tld}`;
+
+    let sldRaw = (record.sld ?? record.name ?? '')
+      .replace(/\.[a-z0-9-]+$/i, '')
+      .replace(/[^a-zA-Z0-9-]/g, '');
+    if (sldRaw.length < 2) {
+      sldRaw = record.domain.split('.')[0]?.replace(/[^a-z0-9-]/gi, '') || '';
+    }
+    if (!allowHyphens) sldRaw = sldRaw.replace(/-/g, '');
+    if (!allowNumbers) sldRaw = sldRaw.replace(/[0-9]/g, '');
+    sldRaw = sldRaw.replace(/-{2,}/g, '-').replace(/^-+|-+$/g, '');
+    if (sldRaw.length < 2 || sldRaw.length > maxLength + 2) continue;
+
+    if (normalizedAllowed.size > 0 && !normalizedAllowed.has(tld)) {
+      tld = allowedTlds[0].toLowerCase();
+    }
+
+    const fullDomain = `${sldRaw.toLowerCase()}${tld}`;
+    if (seenDomains.has(fullDomain)) continue;
+    seenDomains.add(fullDomain);
+
+    const strategy = (record.strategy ?? record.style ?? 'Compound').trim();
+    const syllables = record.syllables ?? estimateSyllables(sldRaw);
+    const brandScore = record.brandabilityScore ?? Math.max(55, Math.min(92, 92 - Math.max(0, sldRaw.length - 8) * 3));
+    const seoScore = record.seoScore ?? (strategy === 'Exact-Geo' ? 88 : strategy === 'Compound' ? 76 : 64);
+
+    validated.push({
+      domain: fullDomain,
+      name: sldRaw,
+      tld,
+      style: strategy,
+      strategy,
+      syllables,
+      tagline: record.tagline ?? `${sldRaw} — memorable ${strategy.toLowerCase()} brand`,
+      rationale: record.rationale,
+      brandabilityScore: Math.min(100, Math.max(1, Math.round(brandScore))),
+      seoScore: Math.min(100, Math.max(1, Math.round(seoScore))),
+      availabilityStatus: 'Check Availability',
+    });
+  }
+
+  if (validated.length === 0) {
+    throw new Error('No valid domain suggestions passed schema validation.');
+  }
+
+  const seenWords = new Set<string>();
+  const relatedWords: string[] = [];
+  for (const w of parsed.data.relatedWords) {
+    const cleaned = w.trim().replace(/^#/, '');
+    const key = cleaned.toLowerCase();
+    if (cleaned.length >= 2 && cleaned.length <= 28 && !seenWords.has(key)) {
+      seenWords.add(key);
+      relatedWords.push(cleaned);
+    }
+    if (relatedWords.length >= 12) break;
+  }
+
+  return {
+    mode: parsed.data.mode ?? options?.fallbackMode ?? 'description',
+    relatedWords,
+    domains: validated,
+  };
 }
 
 const DOMAIN_HOSTNAME_REGEX =
@@ -722,62 +886,60 @@ app.post('/api/domains/generate', async (req, res) => {
 
   const buildSystemInstruction = (targetCount: number, isTopUp: boolean) =>
     [
-      'You are Alfa Name, an expert brand naming strategist and domain investor.',
-      'Generate original, memorable, commercially viable domain name ideas in strict JSON format.',
-      'Rules:',
-      '- Return ONLY a valid JSON array matching the provided schema.',
-      `- Return exactly ${targetCount} distinct domain names.`,
-      `- Every root name (excluding TLD) must be strictly ${maxLength} characters or fewer.`,
+      'You are the core domain name generation engine for a professional domain discovery platform modeled after NameStation.com.',
+      '### Objective',
+      'Given user inputs (generation mode, core keywords/description, industry/niche, target geo/country, and optional filters), generate high-quality, brandable, and commercially viable domain name ideas organized into structured strategies—just like NameStation\'s combinatorial and keyword-driven engine.',
+      '### Supported Generation Modes',
+      '1. Description Mode: Extract the top 3–5 commercial core concepts and related power words from the business description. Combine them into memorable, brandable names.',
+      '2. Two-Word Mode: Pair the primary keyword(s) with high-value English prefixes, suffixes, action verbs, or industry nouns (e.g., PeakFlow, CloudMint, SwiftPay). Avoid awkward phrasing.',
+      '3. Geo Mode: Combine the target city, region, or country (or its common abbreviation) with the exact job, service, or niche keyword (e.g., AustinRoofing, LondonPlumber, MiamiDental).',
+      '### Naming & Quality Rules (NameStation Style)',
+      `- Strict Length & Readability: Prefer 5–${maxLength} characters (SLD only, excluding the TLD). Strictly ${maxLength} characters or fewer. Easy to pronounce on the first read (passes the "radio test").`,
       allowHyphens
-        ? '- Hyphens are allowed inside root names when they improve clarity (never leading or trailing hyphens).'
-        : '- Do NOT use hyphens in any root name.',
+        ? '- Hyphens are allowed inside SLDs when they improve clarity (never leading or trailing hyphens).'
+        : '- No hyphens in any SLD.',
       allowNumbers
-        ? '- Digits/numbers are allowed inside root names when natural and brandable.'
-        : '- Do NOT use digits/numbers in any root name.',
-      cleanPrefix ? `- Start every root name with the prefix "${cleanPrefix}".` : '',
-      cleanSuffix ? `- End every root name with the suffix "${cleanSuffix}".` : '',
-      `- Distribute suggestions thoughtfully across the requested TLDs: ${tlds.join(', ')}.`,
+        ? '- Numbers are allowed inside SLDs when natural and brandable.'
+        : '- No numbers in any SLD.',
+      cleanPrefix ? `- Start every SLD with the prefix "${cleanPrefix}".` : '',
+      cleanSuffix ? `- End every SLD with the suffix "${cleanSuffix}".` : '',
+      `- TLD Discipline: Distribute suggestions across ONLY these allowed TLDs: ${tlds.join(', ')}.`,
+      '- Word Diversity: Do not repeat the same prefix or suffix more than twice across a single batch.',
+      '- Commercial Intent: Prioritize names that sound like real startups, agencies, or local businesses—avoid generic spammy strings or trademarked brand names.',
+      '- Related Words: Return a curated list of 8–12 related keywords/synonyms in `relatedWords` the user can click to expand their next search.',
+      '- Allowed `strategy` values: "Compound", "Prefix", "Suffix", "Blended", "Exact-Geo", "Short-Brandable".',
+      '- Estimate `syllables` accurately as an integer (1 to 8) for each SLD.',
+      '- Return strict JSON only matching the provided schema (no markdown fences, no commentary outside the JSON).',
       languageRule,
       availableOnly
-        ? '- AVAILABILITY FOCUS: Prefer fresh, coined, less-common combinations and inventive pairings that are far more likely to be unregistered today.'
+        ? '- AVAILABILITY FOCUS: Prefer fresh, coined, less-contested combinations that are more likely to be unregistered today.'
         : '',
       isTopUp
-        ? '- Earlier common suggestions were already registered. Dig deeper for inventive, original, less-contested names that are still clean and easy to pronounce.'
+        ? '- Earlier suggestions were already registered. Dig deeper for fresh, inventive, unregistered names with strong radio-test clarity.'
         : '',
       ...(isGeoMode
         ? [
-            '- GEO DOMAIN MODE: Every generated domain MUST be a high-value local/geo domain combining one of the selected cities with one of the selected jobs/services or industry niches.',
-            `- Cities to use (US, UK, Australia, Canada, Spain, Portugal, Italy, France, UAE / custom): ${resolvedCities.join(', ')}.`,
-            resolvedJobs.length > 0
-              ? `- Jobs / Services to use: ${resolvedJobs.join(', ')}.`
-              : '',
-            resolvedGeoNiches.length > 0
-              ? `- Niches / Industries to use or extract high-intent local keywords from: ${resolvedGeoNiches.join(', ')}.`
-              : '',
+            `- ACTIVE MODE: geo. Combine cities (${resolvedCities.join(', ')}) with jobs/services (${resolvedJobs.join(', ') || 'local services'})${resolvedGeoNiches.length > 0 ? ` or niches (${resolvedGeoNiches.join(', ')})` : ''}.`,
             geoOrderRule,
-            '- Set style to "Geo + Job" or "Geo + Niche" depending on the pairing.',
-            '- Favor clean exact-match or strong buyer-intent service keywords ideal for local lead generation and end-user sales.',
-            '- Score seoScore higher for exact-match high-search local combinations.',
-          ].filter(Boolean)
+            '- Use strategy "Exact-Geo" for clean city+service matches.',
+          ]
         : isTwoWordMode
           ? [
-              '- TWO-WORD DUAL-NICHE MODE: Every generated domain MUST fuse exactly TWO meaningful words (or a very tight recognizable two-word compound/blend).',
-              `- Slot 1 represents the niche "${effectiveNicheOne}"${wordOne?.trim() ? ` anchored around the word "${wordOne.trim()}" (use it directly or closely related variations/synonyms from that niche)` : ' (choose crisp, high-value brandable words from this niche)'}.`,
-              `- Slot 2 represents the niche "${effectiveNicheTwo}"${wordTwo?.trim() ? ` anchored around the word "${wordTwo.trim()}" (use it directly or closely related variations/synonyms from that niche)` : ' (choose crisp, high-value brandable words from this niche)'}.`,
+              `- ACTIVE MODE: two-word. Fuse exactly two meaningful words or a tight recognizable two-word blend.`,
+              `- Word 1 slot represents "${effectiveNicheOne}"${wordOne?.trim() ? ` anchored around "${wordOne.trim()}"` : ''}.`,
+              `- Word 2 slot represents "${effectiveNicheTwo}"${wordTwo?.trim() ? ` anchored around "${wordTwo.trim()}"` : ''}.`,
               orderRule,
-              '- Clearly explain in each rationale how the two words bridge both niches.',
             ]
           : [
-              `- Distribute suggestions across the requested naming styles: ${styles.join(', ')}.`,
+              `- ACTIVE MODE: description. Favor strategies aligned with: ${styles.join(', ')}.`,
             ]),
       allowPrefixSuffix || isTwoWordMode || isGeoMode
-        ? '- Avoid lazy generic filler words (avoid Get, Try, My, Go, Use, Hey, Online, World) unless explicitly provided by the user.'
-        : '- IMPORTANT: Do NOT use lazy generic filler prefixes or suffixes (avoid Get, Try, My, Go, Use, Hey, Pro, HQ, Hub, Lab, Labs, Ify, Zone, Spot, Nest, Base, Co, App, Tech, Online, World) because Prefix/Suffix style was NOT selected.',
-      '- Never claim or simulate live DNS/WHOIS availability; ALWAYS set availabilityStatus to exactly "Check Availability". The server performs live RDAP/DNS checks afterward.',
-      '- Score brandabilityScore realistically (spread scores meaningfully based on actual memorability, spelling ease, syllables, and radio-test clarity — not every name is a 95).',
-      '- Score seoScore realistically based on genuine keyword relevance and search intent.',
-      '- Make taglines crisp (4 to 6 words) and rationale concise (1 clear sentence).',
-      '- Avoid trademarked major brand names.',
+        ? '- Avoid lazy filler words (Get, Try, My, Go, Use, Hey, Online, World) unless explicitly requested.'
+        : '- Do NOT use lazy filler prefixes or suffixes (Get, Try, My, Go, Use, Hey, Pro, HQ, Hub, Lab, Labs, Ify, Zone, Spot, Nest, Base, Co, App, Tech, Online, World).',
+      `- Generate exactly ${targetCount} unique suggestions.`,
+      '- Score brandabilityScore realistically (spread based on memorability, spelling ease, syllables, and radio test).',
+      '- Score seoScore realistically based on keyword relevance and search intent.',
+      '- Keep tagline crisp (4–6 words) and rationale to 1 clear sentence.',
     ]
       .filter(Boolean)
       .join('\n');
@@ -785,53 +947,53 @@ app.post('/api/domains/generate', async (req, res) => {
   const buildPrompt = (targetCount: number, excluded: string[]) => {
     const excludeClauseLocal =
       excluded.length > 0
-        ? `\nDo NOT repeat any of these already-generated domains: ${excluded.slice(0, 80).join(', ')}.`
+        ? `\n- Do NOT repeat any of these already-generated domains: ${excluded.slice(0, 80).join(', ')}.`
         : '';
 
-    return isGeoMode
+    const modeValue = isGeoMode ? 'geo' : isTwoWordMode ? 'two-word' : 'description';
+    const inputValue = isGeoMode
       ? [
-          'Mode: Dedicated Geo Domain Generator',
-          `Selected Cities: ${resolvedCities.join(', ')}`,
-          resolvedJobs.length > 0 ? `Selected Jobs / Services: ${resolvedJobs.join(', ')}` : '',
-          resolvedGeoNiches.length > 0 ? `Selected Niches: ${resolvedGeoNiches.join(', ')}` : '',
-          `Preferred Order: ${geoOrder}`,
-          `Combination Languages: ${effectiveLanguages.join(', ')}`,
-          `Preferred TLDs: ${tlds.join(', ')}`,
-          `Maximum Root Length (excluding TLD): ${maxLength} characters`,
-          `Quantity: ${targetCount} unique geo domain ideas`,
-          excludeClauseLocal,
+          resolvedJobs.length > 0 ? `Services: ${resolvedJobs.join(', ')}` : '',
+          resolvedGeoNiches.length > 0 ? `Niches: ${resolvedGeoNiches.join(', ')}` : '',
+          `Order: ${geoOrder}`,
         ]
           .filter(Boolean)
-          .join('\n')
+          .join(' | ')
       : isTwoWordMode
         ? [
-            'Mode: Two-Word Dual-Niche Combination',
-            `Word 1 Slot: ${wordOne?.trim() ? `"${wordOne.trim()}"` : '(AI choose strong word)'} — Niche 1: ${effectiveNicheOne}`,
-            `Word 2 Slot: ${wordTwo?.trim() ? `"${wordTwo.trim()}"` : '(AI choose strong word)'} — Niche 2: ${effectiveNicheTwo}`,
-            `Combination Order: ${wordOrder}`,
-            keyword.trim() ? `Extra Context: ${keyword.trim()}` : '',
-            `Preferred TLDs: ${tlds.join(', ')}`,
-            `Combination Languages: ${effectiveLanguages.join(', ')}`,
-            `Maximum Root Length (excluding TLD): ${maxLength} characters`,
-            `Quantity: ${targetCount} unique two-word domain ideas`,
-            excludeClauseLocal,
+            `Word 1: ${wordOne?.trim() || '(AI choose)'} [${effectiveNicheOne}]`,
+            `Word 2: ${wordTwo?.trim() || '(AI choose)'} [${effectiveNicheTwo}]`,
+            `Order: ${wordOrder}`,
+            keyword.trim() ? `Context: ${keyword.trim()}` : '',
           ]
             .filter(Boolean)
-            .join('\n')
-        : [
-            `Business / Keyword Description: ${keyword}`,
-            `Industry / Niche: ${effectiveIndustry}`,
-            `Naming Styles: ${styles.join(', ')}`,
-            `Preferred TLDs: ${tlds.join(', ')}`,
-            `Combination Languages: ${effectiveLanguages.join(', ')}`,
-            `Maximum Root Length (excluding TLD): ${maxLength} characters`,
-            cleanPrefix ? `Required Prefix: ${cleanPrefix}` : '',
-            cleanSuffix ? `Required Suffix: ${cleanSuffix}` : '',
-            `Quantity: ${targetCount} unique domain ideas`,
-            excludeClauseLocal,
-          ]
-            .filter(Boolean)
-            .join('\n');
+            .join(' | ')
+        : keyword.trim();
+
+    const nicheValue = isGeoMode
+      ? resolvedGeoNiches.join(', ') || resolvedJobs.join(', ') || effectiveIndustry
+      : isTwoWordMode
+        ? `${effectiveNicheOne} + ${effectiveNicheTwo}`
+        : effectiveIndustry;
+
+    const locationValue = isGeoMode ? resolvedCities.join(', ') : 'N/A';
+
+    return [
+      '### User Request Variables',
+      `- Mode: ${modeValue}`,
+      `- Keywords / Description: ${inputValue}`,
+      `- Niche / Category: ${nicheValue}`,
+      `- Target Location (if Geo Mode): ${locationValue}`,
+      `- Allowed TLDs: ${tlds.join(', ')}`,
+      `- Combination Languages: ${effectiveLanguages.join(', ')}`,
+      `- Maximum SLD Length: ${maxLength} characters`,
+      cleanPrefix ? `- Required Prefix: ${cleanPrefix}` : '',
+      cleanSuffix ? `- Required Suffix: ${cleanSuffix}` : '',
+      `- Total Suggestions to Generate: ${targetCount}`,
+      excludeClauseLocal,
+    ]
+      .filter(Boolean)
+      .join('\n');
   };
 
   try {
@@ -839,6 +1001,8 @@ app.post('/api/domains/generate', async (req, res) => {
     const targetCandidateCount = availableOnly ? Math.min(35, count + 6) : count;
     const seenExcluded = new Set<string>((excludeDomains ?? []).map((d) => d.toLowerCase()));
     const availableDomains: DomainIdea[] = [];
+    let collectedRelatedWords: string[] = [];
+    let resolvedMode: 'description' | 'two-word' | 'geo' = mode;
     let totalChecked = 0;
     let totalTaken = 0;
     let totalUnknown = 0;
@@ -847,14 +1011,19 @@ app.post('/api/domains/generate', async (req, res) => {
     const rawFirst = await callGeminiJson({
       systemInstruction: buildSystemInstruction(targetCandidateCount, false),
       prompt: buildPrompt(targetCandidateCount, Array.from(seenExcluded)),
-      schema: DOMAIN_LIST_SCHEMA,
+      schema: NAMESTATION_ENGINE_SCHEMA,
       thinkingLevel: 'low',
     });
 
-    const firstCandidates = sanitizeDomainResults(rawFirst, tlds, maxLength, {
+    const firstParsed = sanitizeEngineOutput(rawFirst, tlds, maxLength, {
       allowHyphens,
       allowNumbers,
+      fallbackMode: mode,
     });
+    resolvedMode = firstParsed.mode;
+    collectedRelatedWords = firstParsed.relatedWords;
+
+    const firstCandidates = firstParsed.domains;
     for (const c of firstCandidates) seenExcluded.add(c.domain);
 
     const firstCheck = await annotateAndFilterAvailability(firstCandidates, availableOnly);
@@ -871,13 +1040,25 @@ app.post('/api/domains/generate', async (req, res) => {
         const rawTopUp = await callGeminiJson({
           systemInstruction: buildSystemInstruction(topUpCount, true),
           prompt: buildPrompt(topUpCount, Array.from(seenExcluded)),
-          schema: DOMAIN_LIST_SCHEMA,
+          schema: NAMESTATION_ENGINE_SCHEMA,
           thinkingLevel: 'low',
         });
-        const topUpCandidates = sanitizeDomainResults(rawTopUp, tlds, maxLength, {
+        const topUpParsed = sanitizeEngineOutput(rawTopUp, tlds, maxLength, {
           allowHyphens,
           allowNumbers,
-        }).filter((c) => !seenExcluded.has(c.domain));
+          fallbackMode: mode,
+        });
+        const topUpCandidates = topUpParsed.domains.filter((c) => !seenExcluded.has(c.domain));
+        if (collectedRelatedWords.length < 8 && topUpParsed.relatedWords.length > 0) {
+          const seenW = new Set(collectedRelatedWords.map((w) => w.toLowerCase()));
+          for (const w of topUpParsed.relatedWords) {
+            if (!seenW.has(w.toLowerCase())) {
+              seenW.add(w.toLowerCase());
+              collectedRelatedWords.push(w);
+            }
+            if (collectedRelatedWords.length >= 12) break;
+          }
+        }
         if (topUpCandidates.length > 0) {
           const secondCheck = await annotateAndFilterAvailability(topUpCandidates, true);
           availableDomains.push(...secondCheck.domains);
@@ -890,8 +1071,19 @@ app.post('/api/domains/generate', async (req, res) => {
       }
     }
 
+    const finalDomains = availableDomains.slice(0, count);
     res.json({
-      domains: availableDomains.slice(0, count),
+      mode: resolvedMode,
+      relatedWords: collectedRelatedWords,
+      suggestions: finalDomains.map((d) => ({
+        domain: d.domain,
+        sld: d.name,
+        tld: d.tld,
+        strategy: d.strategy ?? d.style,
+        syllables: d.syllables ?? estimateSyllables(d.name),
+        rationale: d.rationale,
+      })),
+      domains: finalDomains,
       checkedCount: totalChecked,
       takenCount: totalTaken,
       unknownCount: totalUnknown,

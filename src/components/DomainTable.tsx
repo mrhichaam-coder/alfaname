@@ -132,7 +132,13 @@ export function DomainTable({
               </div>
 
               <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
-                <span>{idea.style}</span>
+                <span>{idea.strategy ?? idea.style}</span>
+                {idea.syllables ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{idea.syllables} syl</span>
+                  </>
+                ) : null}
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums text-black dark:text-[#E3FF00]">
                   Brand {idea.brandabilityScore}
@@ -257,7 +263,12 @@ export function DomainTable({
                       ) : null}
                     </td>
                     <td className="px-3 py-3 text-neutral-600 dark:text-neutral-400">
-                      <span className="whitespace-nowrap">{idea.style}</span>
+                      <span className="whitespace-nowrap">{idea.strategy ?? idea.style}</span>
+                      {idea.syllables ? (
+                        <div className="font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+                          {idea.syllables} syl
+                        </div>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <span className="font-mono text-xs font-semibold tabular-nums text-black dark:text-[#E3FF00]">

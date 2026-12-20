@@ -364,6 +364,25 @@ export const ReviewStageSchema = z.enum(['Saved', 'Shortlisted', 'Finalist']);
 export type ReviewStage = z.infer<typeof ReviewStageSchema>;
 export const REVIEW_STAGES: readonly ReviewStage[] = ['Saved', 'Shortlisted', 'Finalist'];
 
+export const NAMESTATION_STRATEGIES = [
+  'Compound',
+  'Prefix',
+  'Suffix',
+  'Blended',
+  'Exact-Geo',
+  'Short-Brandable',
+] as const;
+
+export type NameStationStrategy = (typeof NAMESTATION_STRATEGIES)[number];
+
+export function estimateSyllables(raw: string): number {
+  const clean = raw.toLowerCase().replace(/[^a-z]/g, '');
+  if (clean.length <= 3) return 1;
+  const trimmed = clean.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '').replace(/^y/, '');
+  const groups = trimmed.match(/[aeiouy]{1,2}/g);
+  return Math.max(1, Math.min(8, groups ? groups.length : 1));
+}
+
 export const DomainIdeaSchema = z.object({
   domain: z
     .string()
@@ -378,6 +397,8 @@ export const DomainIdeaSchema = z.object({
     .max(40),
   tld: z.string().trim().min(2).max(12),
   style: z.string().trim().min(2).max(40),
+  strategy: z.string().trim().min(2).max(40).optional(),
+  syllables: z.coerce.number().int().min(1).max(8).optional(),
   tagline: z.string().trim().min(3).max(120),
   rationale: z.string().trim().min(5).max(260),
   brandabilityScore: z.coerce.number().int().min(1).max(100),
@@ -395,6 +416,31 @@ export const DomainIdeaSchema = z.object({
 });
 
 export type DomainIdea = z.infer<typeof DomainIdeaSchema>;
+
+export const EngineSuggestionSchema = z.object({
+  domain: z
+    .string()
+    .trim()
+    .min(3)
+    .max(60)
+    .transform((val) => val.toLowerCase().replace(/^https?:\/\//, '').replace(/[^a-z0-9.-]/g, '')),
+  sld: z.string().trim().min(2).max(40).optional(),
+  name: z.string().trim().min(2).max(40).optional(),
+  tld: z.string().trim().min(2).max(12),
+  strategy: z.string().trim().min(2).max(40).optional(),
+  style: z.string().trim().min(2).max(40).optional(),
+  syllables: z.coerce.number().int().min(1).max(8).optional(),
+  tagline: z.string().trim().min(3).max(120).optional(),
+  rationale: z.string().trim().min(5).max(260),
+  brandabilityScore: z.coerce.number().int().min(1).max(100).optional(),
+  seoScore: z.coerce.number().int().min(1).max(100).optional(),
+});
+
+export const GenerationEngineOutputSchema = z.object({
+  mode: z.enum(['description', 'two-word', 'geo']).optional(),
+  relatedWords: z.array(z.string().trim().min(2).max(32)).max(16).default([]),
+  suggestions: z.array(EngineSuggestionSchema).min(1),
+});
 
 export const DomainIdeaArraySchema = z.array(DomainIdeaSchema).min(1);
 

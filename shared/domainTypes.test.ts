@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   deduplicateDomainIdeas,
+  estimateSyllables,
+  GenerationEngineOutputSchema,
   parseDomainIdeasFromAi,
   safeParseDeepAnalysis,
   safeParseShortlist,
@@ -363,5 +365,38 @@ describe('namebioTypes helpers', () => {
     expect(formatCompactUsd(70730251)).toBe('$70.7M');
     expect(formatCount(1555364)).toBe('1.56M');
     expect(formatCount(28)).toBe('28');
+  });
+});
+
+describe('NameStation engine schema & syllable estimator', () => {
+  it('estimates syllables sensibly for single words, compounds, and short brands', () => {
+    expect(estimateSyllables('pay')).toBe(1);
+    expect(estimateSyllables('PeakFlow')).toBe(2);
+    expect(estimateSyllables('AustinRoofing')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('validates NameStation-style JSON output with relatedWords, strategy, and syllables', () => {
+    const parsed = GenerationEngineOutputSchema.safeParse({
+      mode: 'two-word',
+      relatedWords: ['ledger', 'vault', 'mint', 'pulse'],
+      suggestions: [
+        {
+          domain: 'PeakFlow.com',
+          sld: 'PeakFlow',
+          tld: '.com',
+          strategy: 'Compound',
+          syllables: 2,
+          rationale: 'Clean two-word financial workflow name with strong recall.',
+        },
+      ],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.mode).toBe('two-word');
+      expect(parsed.data.relatedWords).toHaveLength(4);
+      expect(parsed.data.suggestions[0].domain).toBe('peakflow.com');
+      expect(parsed.data.suggestions[0].strategy).toBe('Compound');
+      expect(parsed.data.suggestions[0].syllables).toBe(2);
+    }
   });
 });

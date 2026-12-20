@@ -123,9 +123,15 @@ export function DomainCard({
 
         {/* Quiet Unboxed Metadata */}
         <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          <span>{idea.style}</span>
+          <span>{idea.strategy ?? idea.style}</span>
           <span aria-hidden="true">·</span>
           <span className="font-mono tabular-nums">{idea.name.length} chars</span>
+          {idea.syllables ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">{idea.syllables} syl</span>
+            </>
+          ) : null}
           <span aria-hidden="true">·</span>
           {idea.availabilityStatus === 'Available' ? (
             <span className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00] dark:no-underline">
