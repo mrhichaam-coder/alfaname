@@ -541,10 +541,19 @@ export default function App() {
     const defaultImage = `${window.location.origin}/src/assets/images/namefo_og_banner_1797618220660.jpg`;
     const defaultImageAlt = 'Alfa Name — AI Domain Name Generator & Appraisal Tool';
 
-    const resolvedImage = activeArticle?.featuredImage
-      ? `${window.location.origin}${activeArticle.featuredImage}`
+    const leadArticleImage =
+      activeArticle?.featuredImage ??
+      (activeTab === 'articles' ? DOMAIN_ARTICLES[0]?.featuredImage : undefined);
+    const resolvedImage = leadArticleImage
+      ? new URL(leadArticleImage, window.location.origin).href
       : defaultImage;
-    const resolvedImageAlt = activeArticle?.featuredImageAlt ?? defaultImageAlt;
+    const resolvedImageAlt =
+      activeArticle?.featuredImageAlt ??
+      (activeTab === 'articles' ? DOMAIN_ARTICLES[0]?.featuredImageAlt : undefined) ??
+      defaultImageAlt;
+    const resolvedImageType = resolvedImage.toLowerCase().endsWith('.png')
+      ? 'image/png'
+      : 'image/jpeg';
 
     setMeta('meta[name="title"]', 'content', seo.title);
     setMeta('meta[name="description"]', 'content', seo.description);
@@ -557,7 +566,12 @@ export default function App() {
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'content', seo.description);
     setMeta('meta[property="og:image"]', 'content', resolvedImage);
+    setMeta('meta[property="og:image:secure_url"]', 'content', resolvedImage);
+    setMeta('meta[property="og:image:type"]', 'content', resolvedImageType);
+    setMeta('meta[property="og:image:width"]', 'content', '1376');
+    setMeta('meta[property="og:image:height"]', 'content', '768');
     setMeta('meta[property="og:image:alt"]', 'content', resolvedImageAlt);
+    setMeta('meta[itemprop="image"]', 'content', resolvedImage);
     setMeta('#nf-og-url', 'content', canonicalUrl);
     setMeta('meta[name="twitter:title"]', 'content', seo.title);
     setMeta('meta[name="twitter:description"]', 'content', seo.description);
@@ -579,6 +593,20 @@ export default function App() {
       existingPubMeta.remove();
     }
 
+    const existingSectionMeta = document.querySelector('meta[property="article:section"]');
+    if (activeArticle) {
+      if (existingSectionMeta) {
+        existingSectionMeta.setAttribute('content', activeArticle.category);
+      } else {
+        const meta = document.createElement('meta');
+        meta.setAttribute('property', 'article:section');
+        meta.setAttribute('content', activeArticle.category);
+        document.head.appendChild(meta);
+      }
+    } else if (existingSectionMeta) {
+      existingSectionMeta.remove();
+    }
+
     const existingLd = document.getElementById('nf-article-ldjson');
     if (activeArticle) {
       const ldData = {
@@ -586,7 +614,13 @@ export default function App() {
         '@type': 'Article',
         headline: activeArticle.title,
         description: seo.description,
-        image: [resolvedImage],
+        image: {
+          '@type': 'ImageObject',
+          url: resolvedImage,
+          width: 1376,
+          height: 768,
+          caption: activeArticle.featuredImageCaption ?? resolvedImageAlt,
+        },
         datePublished: activeArticle.isoDate ?? '2026-12-20',
         dateModified: activeArticle.isoDate ?? '2026-12-20',
         author: {

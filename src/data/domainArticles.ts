@@ -15,12 +15,37 @@ export interface DomainArticleSection {
   paragraphs: string[];
 }
 
+export interface MarketMetricItem {
+  label: string;
+  value: string;
+  detail: string;
+}
+
 export interface DomainSaleRow {
   domain: string;
   price: string;
   venue: string;
   type: string;
   note: string;
+}
+
+export interface DomainHistoryRow {
+  domain: string;
+  newPrice: string;
+  newVenue: string;
+  previousPrice: string;
+  previousDate: string;
+  previousVenue: string;
+  changeLabel: string;
+  trend: 'up' | 'down';
+}
+
+export interface ActiveAuctionRow {
+  domain: string;
+  bids: number;
+  endDate: string;
+  venue: string;
+  angle: string;
 }
 
 export interface TopSaleSpotlight {
@@ -49,7 +74,10 @@ export interface DomainArticle {
   featuredImage?: string;
   featuredImageAlt?: string;
   featuredImageCaption?: string;
+  marketMetrics?: MarketMetricItem[];
   salesHighlight?: DomainSaleRow[];
+  historyComparisons?: DomainHistoryRow[];
+  auctionWatchlist?: ActiveAuctionRow[];
   topSpotlights?: TopSaleSpotlight[];
   keyTakeaways: string[];
   sections: DomainArticleSection[];
@@ -58,6 +86,324 @@ export interface DomainArticle {
 }
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
+  {
+    slug: 'december-19-domain-market-recap-332k-sales-5308-com',
+    title: 'December 19 Domain Market Recap: $332K Volume, 5308.com ($21,428) & 22,453% Flip Swings',
+    category: 'Sales Reports',
+    readTime: '6 min read',
+    publishedAt: 'December 20, 2026',
+    isoDate: '2026-12-20',
+    excerpt:
+      'An editorial breakdown of December 19’s $331,587 aftermarket volume across 3,490 sales—unpacking 5308.com at $21,428, FriendAI.com’s 22,453% flip, sharp resale pullbacks, and active Park.io bidding.',
+    metaTitle: 'Dec 19 Domain Market Recap: $332K Volume & 5308.com ($21,428) | Alfa Name',
+    metaDescription:
+      'Explore Alfa Name’s analysis of December 19 domain sales: $288,650 in $100+ deals plus $42,937 under $100, led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com ($3,383).',
+    metaKeywords:
+      '332k domain sales December 19, 5308.com $21428, FriendAI.com $3383, GoldCenters.com $4949, MenuApp.com $5040, ErgoSeat.com, 93k.cc Park.io, evgrid.com, domain sales with history, Alfa Name',
+    xSharePost: `Dec 19 Domain Market Recap ($332K total across 3,490 sales):
+
+• 5308.com — $21,428 (GoDaddy)
+• MenuApp.com — $5,040 (+134% vs 2011)
+• GoldCenters.com — $4,949 (+6,499% vs 2017)
+• FriendAI.com — $3,383 (+22,453% vs $15)
+
+Full flip analysis & active auctions:
+
+#DomainNames #DomainInvesting #AlfaName`,
+    featuredImage: '/assets/top-sale-5308-com.jpg',
+    featuredImageAlt:
+      '5308.com sold for $21,428 — top December 19 domain sale featured by Alfa Name',
+    featuredImageCaption:
+      'Top reported closing of the session: 5308.com sold for $21,428 at GoDaddy, leading $331,587 in daily aftermarket volume.',
+    marketMetrics: [
+      {
+        label: 'Combined Daily Sales',
+        value: '$331,587',
+        detail: '3,490 transactions (~$332K total)',
+      },
+      {
+        label: 'Core Market ($100+)',
+        value: '$288,650',
+        detail: '621 sales · $465 average',
+      },
+      {
+        label: 'Day-over-Day Shift',
+        value: '-17% / -37%',
+        detail: '17% fewer sales · 37% lower total',
+      },
+      {
+        label: 'Sub-$100 Volume',
+        value: '$42,937',
+        detail: '2,869 wholesale liquidations',
+      },
+    ],
+    salesHighlight: [
+      {
+        domain: '5308.com',
+        price: '$21,428',
+        venue: 'GoDaddy',
+        type: '4-Digit Numeric .com',
+        note: 'Led day’s top 10 (6 at GoDaddy)',
+      },
+      {
+        domain: 'MenuApp.com',
+        price: '$5,040',
+        venue: 'GoDaddy',
+        type: 'Two-Word SaaS .com',
+        note: '+134% over $2,150 in 2011',
+      },
+      {
+        domain: 'GoldCenters.com',
+        price: '$4,949',
+        venue: 'Afternic',
+        type: 'Two-Word Finance .com',
+        note: '+6,499% from $75 in 2017',
+      },
+      {
+        domain: 'FriendAI.com',
+        price: '$3,383',
+        venue: 'Namecheap',
+        type: 'Keyword + AI .com',
+        note: '+22,453% from $15 in 2018',
+      },
+      {
+        domain: 'ErgoSeat.com',
+        price: '$1,327',
+        venue: 'GoDaddy',
+        type: 'Product Brand .com',
+        note: '-68% from $4,188 in 2013',
+      },
+      {
+        domain: 'OpenHold.com',
+        price: '$716',
+        venue: 'GoDaddy',
+        type: 'Two-Word Brand .com',
+        note: 'Clean 8-letter fintech/tech fit',
+      },
+      {
+        domain: 'AlbaHub.com',
+        price: '$491',
+        venue: 'GoDaddy',
+        type: 'Short Compound .com',
+        note: '7-letter platform name',
+      },
+      {
+        domain: 'KLPM.com',
+        price: '$468',
+        venue: 'GoDaddy',
+        type: '4-Letter .com',
+        note: 'Liquid acronym hold',
+      },
+      {
+        domain: 'Provention.com',
+        price: '$401',
+        venue: 'GoDaddy',
+        type: 'Blended Dictionary .com',
+        note: 'Biotech / advisory blend',
+      },
+      {
+        domain: 'ArmPay.com',
+        price: '$263',
+        venue: 'Dynadot',
+        type: '6-Letter Payments .com',
+        note: 'Concise fintech compound',
+      },
+    ],
+    historyComparisons: [
+      {
+        domain: 'FriendAI.com',
+        newPrice: '$3,383',
+        newVenue: 'Namecheap',
+        previousPrice: '$15',
+        previousDate: 'Nov 28, 2018',
+        previousVenue: 'GoDaddy',
+        changeLabel: 'Gain +22,453%',
+        trend: 'up',
+      },
+      {
+        domain: 'GoldCenters.com',
+        newPrice: '$4,949',
+        newVenue: 'Afternic',
+        previousPrice: '$75',
+        previousDate: 'Sep 11, 2017',
+        previousVenue: 'Flippa',
+        changeLabel: 'Gain +6,499%',
+        trend: 'up',
+      },
+      {
+        domain: 'MenuApp.com',
+        newPrice: '$5,040',
+        newVenue: 'GoDaddy',
+        previousPrice: '$2,150',
+        previousDate: 'Jan 7, 2011',
+        previousVenue: 'Sedo',
+        changeLabel: 'Gain +134%',
+        trend: 'up',
+      },
+      {
+        domain: 'ErgoSeat.com',
+        newPrice: '$1,327',
+        newVenue: 'GoDaddy',
+        previousPrice: '$4,188',
+        previousDate: 'May 6, 2013',
+        previousVenue: 'Afternic',
+        changeLabel: 'Drop -68%',
+        trend: 'down',
+      },
+      {
+        domain: 'AlQuran.io',
+        newPrice: '$104',
+        newVenue: 'GoDaddy',
+        previousPrice: '$1,500',
+        previousDate: 'Apr 5, 2021',
+        previousVenue: 'BookName.com',
+        changeLabel: 'Drop -93%',
+        trend: 'down',
+      },
+      {
+        domain: 'SimplyTidy.com',
+        newPrice: '$143',
+        newVenue: 'Namecheap',
+        previousPrice: '$2,022',
+        previousDate: 'Mar 19, 2019',
+        previousVenue: 'BuyDomains',
+        changeLabel: 'Drop -93%',
+        trend: 'down',
+      },
+      {
+        domain: 'AdaProject.org',
+        newPrice: '$105',
+        newVenue: 'GoDaddy',
+        previousPrice: '$2,201',
+        previousDate: 'Aug 13, 2014',
+        previousVenue: 'NameJet',
+        changeLabel: 'Drop -95%',
+        trend: 'down',
+      },
+    ],
+    auctionWatchlist: [
+      {
+        domain: '93k.cc',
+        bids: 114,
+        endDate: 'Jan 2 · 11:00 AM',
+        venue: 'Park.io',
+        angle: '3-character numeric-alpha .cc drawing heavy investor velocity',
+      },
+      {
+        domain: 'evgrid.com',
+        bids: 79,
+        endDate: 'Jan 14 · 11:00 AM',
+        venue: 'Park.io',
+        angle: 'Clean 6-letter electric mobility & charging infrastructure .com',
+      },
+      {
+        domain: '1b.cc',
+        bids: 34,
+        endDate: 'Jan 14 · 11:00 AM',
+        venue: 'Park.io',
+        angle: 'Ultra-short 2-character .cc shorthand for billion-scale brands',
+      },
+      {
+        domain: 'adore.io',
+        bids: 26,
+        endDate: 'Dec 21 · 3:00 PM',
+        venue: 'Park.io',
+        angle: '5-letter dictionary verb fit for creator or consumer apps',
+      },
+      {
+        domain: 'itournament.com',
+        bids: 15,
+        endDate: 'Dec 21 · 1:08 PM',
+        venue: 'Park.io',
+        angle: 'Esports & bracket competition domain nearing close',
+      },
+    ],
+    topSpotlights: [
+      {
+        rank: 1,
+        domain: '5308.com',
+        price: '$21,428',
+        venue: 'GoDaddy Auctions',
+        category: '4-Digit Numeric .com (NNNN)',
+        profile: '4 digits · Zero "4" · Ends in "8"',
+        summary:
+          'Accounting for roughly 7.4% of the entire $288,650 core aftermarket session, 5308.com anchored GoDaddy’s sweep of six spots in the daily top ten. Even as aggregate market dollar volume cooled 37% day-over-day, clean NNNN.com assets cleared five figures cleanly.',
+        highlights: [
+          'Fixed cap of 10,000 four-digit .com domains creates reliable wholesale-to-investor liquidity across market cycles.',
+          'Digit pattern avoids "4" and closes with "8", a combination historically favored by Asian and international numeric buyers.',
+          'Demonstrates how premium numeric .com names hold value even on quieter pre-holiday trading days.',
+        ],
+      },
+      {
+        rank: 2,
+        domain: 'MenuApp.com',
+        price: '$5,040',
+        venue: 'GoDaddy',
+        category: 'Category Two-Word .com',
+        profile: '7 letters · 15-year appreciation (+134%)',
+        summary:
+          'Originally sold for $2,150 on Sedo back in January 2011—before QR menus and mobile restaurant ordering became everyday tools—MenuApp.com resold on GoDaddy for $5,040. Real-world software adoption turned a patient long-term hold into a steady compounder.',
+        highlights: [
+          'Two crisp everyday words totaling 7 characters with unmistakable hospitality and SaaS utility.',
+          'Nearly 16 years between reported sales highlights the slow, compounding edge of descriptive .com software names.',
+          'Broad end-user pool spanning POS startups, digital dining startups, and food delivery platforms.',
+        ],
+      },
+      {
+        rank: 3,
+        domain: 'GoldCenters.com & FriendAI.com',
+        price: '$4,949 / $3,383',
+        venue: 'Afternic / Namecheap',
+        category: 'High-Multiple Historical Flips',
+        profile: '+6,499% (2017) & +22,453% (2018)',
+        summary:
+          'Both domains illustrate the upside of spotting durable commercial themes early at micro-prices. GoldCenters.com scaled from a $75 Flippa purchase in 2017 to $4,949 at Afternic, while FriendAI.com—picked up for $15 in November 2018—closed at $3,383 as AI companion apps matured.',
+        highlights: [
+          'FriendAI.com turned a $15 registration-tier entry into a 22,453% gross return over eight years.',
+          'GoldCenters.com proves high-intent retail commerce phrases in .com command strong Afternic sell-through.',
+          'Clean category alignment outweighed short-term holding fees across nearly a decade of patience.',
+        ],
+      },
+    ],
+    keyTakeaways: [
+      'December 19 recorded $331,587 across 3,490 domains—$288,650 from 621 sales $100+ ($465 average) and $42,937 across 2,869 sub-$100 sales.',
+      'Market velocity cooled 17% in transaction count and 37% in dollar volume from the prior session, while GoDaddy captured 6 of the top 10 sales.',
+      'Historical flips diverged sharply: FriendAI.com (+22,453%) and GoldCenters.com (+6,499%) soared, whereas AdaProject.org (-95%), SimplyTidy.com (-93%), and AlQuran.io (-93%) dropped steeply.',
+      'Early Park.io auction demand clusters around scarce 2–3 character .cc strings (93k.cc with 114 bids, 1b.cc with 34) and practical .com startups (evgrid.com with 79 bids).',
+    ],
+    sections: [
+      {
+        heading: 'How $332K in volume split between flagship sales and liquidations',
+        paragraphs: [
+          'Public sales tracking for December 19 logged $288,650 across 621 transactions priced at $100 or higher—averaging $465 per domain—alongside 2,869 sub-$100 liquidations totaling $42,937. Combined, roughly 3,490 domains changed hands for just under $332,000.',
+          'Compared with the prior day’s session, transaction count pulled back 17% and total dollar volume dropped 37%, reflecting typical late-December selectivity rather than broad weakness. GoDaddy dominated upper-tier liquidity by closing six of the top ten sales, anchored by 5308.com at $21,428 and four-figure transactions like End2End.com, PDFNow.com, CareerExpert.com, and BartellDrugs.com.',
+        ],
+      },
+      {
+        heading: 'What a +22,453% AI flip and +6,499% gold flip reveal about timing',
+        paragraphs: [
+          'Two historical sales stood out far above the day’s $465 average. FriendAI.com climbed from a $15 GoDaddy closeout in November 2018 to $3,383 at Namecheap (+22,453%), while GoldCenters.com moved from a $75 Flippa buy in September 2017 to $4,949 on Afternic (+6,499%).',
+          'Neither acquisition required heavy upfront capital—what mattered was pairing a timeless commercial suffix (.com) with clear emerging or evergreen buyer demand and holding through quiet years until real budgets caught up. Meanwhile, MenuApp.com rose 134% from $2,150 in 2011 to $5,040, proving high-utility SaaS compounds hold value across full tech cycles.',
+        ],
+      },
+      {
+        heading: 'Why four historical resales dropped between 68% and 95%',
+        paragraphs: [
+          'Not every multi-year hold compounds. On the same ledger, AdaProject.org fell 95% from $2,201 in 2014 to $105, SimplyTidy.com slipped 93% from a $2,022 BuyDomains retail price in 2019 to $143, AlQuran.io dropped 93% from $1,500 in 2021 to $104, and ErgoSeat.com slid 68% from $4,188 in 2013 to $1,327.',
+          'The pattern offers an essential rule for founders and investors using Alfa Name: buying a domain near its retail ceiling—or paying four figures in a niche non-.com extension like .org or .io—leaves almost zero margin of safety if you ever exit via wholesale auction instead of waiting for a matching end user.',
+        ],
+      },
+      {
+        heading: 'Sub-$500 brandables & active Park.io auctions to watch',
+        paragraphs: [
+          'Below the four-figure headline bracket, practical startup and niche names continued clearing smoothly between $100 and $750—including OpenHold.com ($716), AlbaHub.com ($491), KLPM.com ($468), ChainBreakers.com ($437), Provention.com ($401), ArmPay.com ($263), FurnitureNow.com ($159), YiLabs.com ($113), and Assurio.com ($107). Many of those price tiers mirror what founders can screen fresh or via closeouts before paying $2,500+ retail.',
+          'Forward bidding on Park.io reinforces the same two-track appetite: ultra-scarce character assets like 93k.cc (114 bids) and 1b.cc (34 bids) draw rapid investor speculation, while focused startup names like evgrid.com (79 bids) and adore.io (26 bids) attract targeted brand builders ahead of January closings.',
+        ],
+      },
+    ],
+    ctaLabel: 'Appraise or Generate Similar Names',
+    ctaTarget: 'appraisal',
+  },
   {
     slug: '2026-domain-market-records-shop-com-eco-ai-google-news',
     title: '2026 Domain Market Roundup: Shop.com ($99M), Eco.ai ($850K) & Record .COM Surge',

@@ -248,12 +248,35 @@ export function ArticlesView({
           </div>
         </div>
 
+        {/* Market Volume Metrics Strip */}
+        {activeArticle.marketMetrics && activeArticle.marketMetrics.length > 0 && (
+          <section
+            aria-label="Market session volume metrics"
+            className="grid grid-cols-1 divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4 dark:divide-[#1F1F1F] dark:border-[#262626] dark:bg-[#0D0D0D]"
+          >
+            {activeArticle.marketMetrics.map((metric) => (
+              <div key={metric.label} className="p-4 sm:p-5">
+                <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                  {metric.label}
+                </p>
+                <p className="mt-1 font-mono text-xl font-bold tracking-tight tabular-nums text-black dark:text-[#E3FF00]">
+                  {metric.value}
+                </p>
+                <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+                  {metric.detail}
+                </p>
+              </div>
+            ))}
+          </section>
+        )}
+
         {/* Featured Image */}
         {activeArticle.featuredImage && (
           <figure className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50 dark:border-[#262626] dark:bg-[#0D0D0D]">
             <img
               src={activeArticle.featuredImage}
               alt={activeArticle.featuredImageAlt ?? activeArticle.title}
+              referrerPolicy="no-referrer"
               className="aspect-video w-full object-cover"
               loading="eager"
               decoding="async"
@@ -311,6 +334,123 @@ export function ArticlesView({
                       </td>
                       <td className="px-5 py-3 text-neutral-500 dark:text-neutral-400">
                         {row.note}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Historical Resale Comparisons */}
+        {activeArticle.historyComparisons && activeArticle.historyComparisons.length > 0 && (
+          <section
+            aria-label="Sales with prior resale history"
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]"
+          >
+            <div className="border-b border-neutral-200 px-5 py-3.5 dark:border-[#1F1F1F]">
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
+                Sales With History: Multi-Year Appreciation &amp; Pullbacks
+              </h2>
+              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                Verified prior transactions compared against December 19 resale prices
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[580px] text-left text-xs sm:text-sm">
+                <thead className="bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:bg-[#141414] dark:text-neutral-400">
+                  <tr>
+                    <th className="px-5 py-3">Domain</th>
+                    <th className="px-4 py-3 text-right">New Sale</th>
+                    <th className="px-4 py-3 text-right">Prior Sale</th>
+                    <th className="px-4 py-3">Prior Venue &amp; Date</th>
+                    <th className="px-5 py-3 text-right">Outcome</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200 dark:divide-[#1F1F1F]">
+                  {activeArticle.historyComparisons.map((item) => (
+                    <tr
+                      key={item.domain}
+                      className="transition-colors hover:bg-neutral-50/70 dark:hover:bg-[#141414]/70"
+                    >
+                      <td className="px-5 py-3 font-mono text-sm font-semibold text-black dark:text-white">
+                        {item.domain}
+                        <span className="ml-2 font-sans text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                          · {item.newVenue}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-black dark:text-white">
+                        {item.newPrice}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums text-neutral-600 dark:text-neutral-400">
+                        {item.previousPrice}
+                      </td>
+                      <td className="px-4 py-3 text-neutral-600 dark:text-neutral-400">
+                        {item.previousVenue} · {item.previousDate}
+                      </td>
+                      <td
+                        className={`px-5 py-3 text-right font-mono text-xs font-bold tabular-nums ${
+                          item.trend === 'up'
+                            ? 'text-emerald-700 dark:text-[#E3FF00]'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {item.changeLabel}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Active Auction Watchlist */}
+        {activeArticle.auctionWatchlist && activeArticle.auctionWatchlist.length > 0 && (
+          <section
+            aria-label="Active domain auction watchlist"
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]"
+          >
+            <div className="border-b border-neutral-200 px-5 py-3.5 dark:border-[#1F1F1F]">
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
+                Active Bidding Watchlist
+              </h2>
+              <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                Most contested live auctions tracked alongside the daily closing ledger
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] text-left text-xs sm:text-sm">
+                <thead className="bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:bg-[#141414] dark:text-neutral-400">
+                  <tr>
+                    <th className="px-5 py-3">Domain</th>
+                    <th className="px-4 py-3 text-right">Bids</th>
+                    <th className="px-4 py-3">Venue</th>
+                    <th className="px-4 py-3">Closes</th>
+                    <th className="px-5 py-3">Market Angle</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200 dark:divide-[#1F1F1F]">
+                  {activeArticle.auctionWatchlist.map((lot) => (
+                    <tr
+                      key={lot.domain}
+                      className="transition-colors hover:bg-neutral-50/70 dark:hover:bg-[#141414]/70"
+                    >
+                      <td className="px-5 py-3 font-mono text-sm font-semibold text-black dark:text-white">
+                        {lot.domain}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono font-bold tabular-nums text-black dark:text-[#E3FF00]">
+                        {lot.bids}
+                      </td>
+                      <td className="px-4 py-3 text-neutral-700 dark:text-neutral-300">
+                        {lot.venue}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
+                        {lot.endDate}
+                      </td>
+                      <td className="px-5 py-3 text-neutral-600 dark:text-neutral-400">
+                        {lot.angle}
                       </td>
                     </tr>
                   ))}
@@ -519,6 +659,7 @@ export function ArticlesView({
                 <img
                   src={activeArticle.featuredImage}
                   alt={activeArticle.featuredImageAlt ?? activeArticle.title}
+                  referrerPolicy="no-referrer"
                   className="aspect-video w-full object-cover"
                   loading="lazy"
                   decoding="async"
@@ -672,69 +813,90 @@ export function ArticlesView({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filteredArticles.map((article) => (
-            <article
-              key={article.slug}
-              className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-colors hover:border-black dark:border-[#262626] dark:bg-[#0D0D0D] dark:hover:border-[#E3FF00]/70 ${
-                article.featuredImage ? 'md:col-span-2' : ''
-              }`}
-            >
-              {article.featuredImage && (
-                <button
-                  type="button"
-                  onClick={() => onSelectArticle(article.slug)}
-                  className="block w-full overflow-hidden border-b border-neutral-200 text-left dark:border-[#1F1F1F]"
-                  aria-label={`Read ${article.title}`}
-                >
-                  <img
-                    src={article.featuredImage}
-                    alt={article.featuredImageAlt ?? article.title}
-                    className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </button>
-              )}
-              <div className="flex flex-1 flex-col justify-between p-5">
-              <div>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                  <span className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
-                    {article.category}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>{article.readTime}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{article.publishedAt}</span>
-                </p>
-
-                <h2 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-black dark:text-white">
+          {filteredArticles.map((article) => {
+            const isSpotlightCard = Boolean(
+              article.featuredImage || (article.marketMetrics && article.marketMetrics.length > 0),
+            );
+            return (
+              <article
+                key={article.slug}
+                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-colors hover:border-black dark:border-[#262626] dark:bg-[#0D0D0D] dark:hover:border-[#E3FF00]/70 ${
+                  isSpotlightCard ? 'md:col-span-2' : ''
+                }`}
+              >
+                {article.featuredImage && (
                   <button
                     type="button"
                     onClick={() => onSelectArticle(article.slug)}
-                    className="text-left hover:underline hover:decoration-[#E3FF00] hover:decoration-2 hover:underline-offset-4 dark:hover:text-[#E3FF00] dark:hover:no-underline"
+                    className="block w-full overflow-hidden border-b border-neutral-200 text-left dark:border-[#1F1F1F]"
+                    aria-label={`Read ${article.title}`}
                   >
-                    {article.title}
+                    <img
+                      src={article.featuredImage}
+                      alt={article.featuredImageAlt ?? article.title}
+                      referrerPolicy="no-referrer"
+                      className="aspect-video w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                      loading="lazy"
+                      decoding="async"
+                    />
                   </button>
-                </h2>
+                )}
+                <div className="flex flex-1 flex-col justify-between p-5">
+                  <div>
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                      <span className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
+                        {article.category}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{article.readTime}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{article.publishedAt}</span>
+                    </p>
 
-                <p className="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
-                  {article.excerpt}
-                </p>
-              </div>
+                    <h2 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-black dark:text-white">
+                      <button
+                        type="button"
+                        onClick={() => onSelectArticle(article.slug)}
+                        className="text-left hover:underline hover:decoration-[#E3FF00] hover:decoration-2 hover:underline-offset-4 dark:hover:text-[#E3FF00] dark:hover:no-underline"
+                      >
+                        {article.title}
+                      </button>
+                    </h2>
 
-              <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-3.5 dark:border-[#1F1F1F]">
-                <button
-                  type="button"
-                  onClick={() => onSelectArticle(article.slug)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 hover:bg-[#E3FF00] sm:min-h-0 dark:text-[#E3FF00] dark:no-underline dark:hover:bg-transparent dark:hover:underline"
-                >
-                  <span>Read article</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </button>
-              </div>
-              </div>
-            </article>
-          ))}
+                    <p className="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
+                      {article.excerpt}
+                    </p>
+
+                    {article.marketMetrics && article.marketMetrics.length > 0 && (
+                      <div className="mt-4 grid grid-cols-2 gap-y-2.5 border-t border-neutral-200 pt-3.5 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-0 dark:border-[#1F1F1F]">
+                        {article.marketMetrics.map((metric) => (
+                          <div key={metric.label} className="min-w-0">
+                            <p className="truncate text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
+                              {metric.label}
+                            </p>
+                            <p className="mt-0.5 font-mono text-sm font-bold tabular-nums text-black dark:text-[#E3FF00]">
+                              {metric.value}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-3.5 dark:border-[#1F1F1F]">
+                    <button
+                      type="button"
+                      onClick={() => onSelectArticle(article.slug)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 hover:bg-[#E3FF00] sm:min-h-0 dark:text-[#E3FF00] dark:no-underline dark:hover:bg-transparent dark:hover:underline"
+                    >
+                      <span>Read article</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
 
