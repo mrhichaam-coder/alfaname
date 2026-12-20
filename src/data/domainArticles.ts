@@ -44,6 +44,7 @@ export interface DomainArticle {
   metaTitle?: string;
   metaDescription?: string;
   metaKeywords?: string;
+  xSharePost?: string;
   featuredImage?: string;
   featuredImageAlt?: string;
   featuredImageCaption?: string;
@@ -70,6 +71,15 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'Explore top reported domain sales including BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050) with detailed value breakdowns.',
     metaKeywords:
       '5308.com sold, 5308.com $21428, domain sales report December 2026, BB.at domain sale, marketx.com sold, OurVoice.com DropCatch, 4-digit numeric .com, Alfa Name',
+    xSharePost: `Domain Sales Report — Dec 20, 2026
+
+1. BB.at — $30,526
+2. 5308.com — $21,428 (166 bids)
+3. marketx.com — $16,050
+
+Full breakdown & valuation insights:
+
+#DomainNames #DomainInvesting`,
     featuredImage:
       '/assets/aistudio/5308.com_Sold_Banner_in_Asian_Landscape_af01d912.png',
     featuredImageAlt:
