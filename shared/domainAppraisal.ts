@@ -25,9 +25,12 @@ export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
   const hasHyphen = root.includes('-');
   const hasNumber = /\d/.test(root);
 
+  const isPureNumeric = /^\d+$/.test(root);
+
   let pattern = 'Brandable Word / Compound';
   if (hasHyphen && hasNumber) pattern = 'Hyphenated Alphanumeric';
   else if (hasHyphen) pattern = 'Hyphenated Phrase';
+  else if (isPureNumeric) pattern = `${root.length}-Digit Numeric`;
   else if (hasNumber) pattern = 'Alphanumeric Mix';
   else if (root.length <= 4) pattern = `${root.length}-Char Short / Acronym`;
   else if (root.length <= 6) pattern = 'Short Pronounceable';
@@ -142,6 +145,7 @@ const TLD_CONFIG: Record<string, { multiplier: number; score: number; label: str
   '.shop': { multiplier: 0.17, score: 60, label: '.shop retail vertical extension' },
   '.xyz': { multiplier: 0.13, score: 52, label: '.xyz modern budget extension' },
   '.si': { multiplier: 0.15, score: 55, label: '.si regional ccTLD' },
+  '.at': { multiplier: 0.18, score: 62, label: '.at Austrian country-code extension' },
 };
 
 interface RootAnalysis {
@@ -270,11 +274,25 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
       CITY_SET.has(analysis.matchedParts[1]) ||
       SERVICE_SET.has(analysis.matchedParts[1]));
 
+  const isPureNumeric = /^\d+$/.test(metrics.root);
+  const isRepeatingTwoLetter =
+    len === 2 && /^[a-z]{2}$/.test(metrics.root) && metrics.root[0] === metrics.root[1];
+
   // Base .com equivalent valuation before extension & penalties
   let baseComValue = 180;
 
-  if (len <= 2 && !metrics.hasHyphen && !metrics.hasNumber) {
-    baseComValue = 165000;
+  if (isPureNumeric) {
+    // Numeric domains trade as liquid global assets rather than penalized mixed strings
+    const hasFour = metrics.root.includes('4');
+    const endsWithEight = metrics.root.endsWith('8');
+    const luckFactor = (hasFour ? 0.62 : 1.12) * (endsWithEight ? 1.18 : 1.0);
+    if (len <= 2) baseComValue = 420000 * luckFactor;
+    else if (len === 3) baseComValue = 95000 * luckFactor;
+    else if (len === 4) baseComValue = 16500 * luckFactor;
+    else if (len === 5) baseComValue = 1250 * luckFactor;
+    else baseComValue = 220 * luckFactor;
+  } else if (len <= 2 && !metrics.hasHyphen && !metrics.hasNumber) {
+    baseComValue = isRepeatingTwoLetter ? 185000 : 165000;
   } else if (len === 3 && !metrics.hasHyphen && !metrics.hasNumber) {
     baseComValue = analysis.isExactKeyword ? 85000 : analysis.pronounceability >= 0.65 ? 36000 : 19500;
   } else if (len === 4 && !metrics.hasHyphen && !metrics.hasNumber) {
@@ -337,10 +355,10 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
     }
   }
 
-  // Penalties for hyphens & numbers
+  // Penalties for hyphens & mixed alphanumeric numbers (pure numeric domains already calibrated above)
   let structureMultiplier = 1.0;
   if (metrics.hasHyphen) structureMultiplier *= analysis.hasDoubleHyphen ? 0.14 : 0.24;
-  if (metrics.hasNumber) structureMultiplier *= analysis.digitCount > 2 ? 0.22 : 0.38;
+  if (metrics.hasNumber && !isPureNumeric) structureMultiplier *= analysis.digitCount > 2 ? 0.22 : 0.38;
 
   // Deterministic tie-breaker within +/- 12% so similar domains stay differentiated yet fixed forever
   const deterministicJitter = 0.88 + hashFraction(`alfa-val:${cleanDomain}`) * 0.24;
@@ -361,22 +379,34 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
   const lengthScore =
     len <= 4 ? 95 : len <= 6 ? 88 : len <= 9 ? 80 : len <= 12 ? 70 : len <= 15 ? 58 : 42;
   const radioTestScore = clampScore(
-    analysis.pronounceability * 72 +
-      (metrics.hasHyphen ? -24 : 16) +
-      (metrics.hasNumber ? -18 : 10) +
-      (len <= 10 ? 6 : -6)
+    isPureNumeric
+      ? (len <= 4 ? 86 : len === 5 ? 70 : 54) - (metrics.hasHyphen ? 24 : 0)
+      : analysis.pronounceability * 72 +
+          (metrics.hasHyphen ? -24 : 16) +
+          (metrics.hasNumber ? -18 : 10) +
+          (len <= 10 ? 6 : -6)
   );
   const tldPowerScore = tldInfo.score;
   const brandScore = clampScore(
     lengthScore * 0.34 +
       radioTestScore * 0.36 +
       tldPowerScore * 0.2 +
-      (analysis.isExactKeyword || twoRecognizedWords ? 14 : 4) -
+      (analysis.isExactKeyword || twoRecognizedWords ? 14 : isPureNumeric && len <= 4 ? 10 : 4) -
       (metrics.hasHyphen ? 18 : 0) -
-      (metrics.hasNumber ? 14 : 0)
+      (metrics.hasNumber && !isPureNumeric ? 14 : 0)
   );
   const seoCommercialScore = clampScore(
-    (analysis.isGeoService ? 88 : analysis.isExactKeyword ? 84 : twoRecognizedWords ? 78 : analysis.matchedParts.length === 2 ? 64 : 44) *
+    (analysis.isGeoService
+      ? 88
+      : analysis.isExactKeyword
+        ? 84
+        : twoRecognizedWords
+          ? 78
+          : isPureNumeric && len <= 4
+            ? 62
+            : analysis.matchedParts.length === 2
+              ? 64
+              : 44) *
       0.7 +
       tldPowerScore * 0.3 -
       (metrics.hasHyphen ? 10 : 0)
@@ -384,9 +414,13 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
   const liquidityScore = clampScore(
     tldPowerScore * 0.42 +
       lengthScore * 0.32 +
-      (analysis.isExactKeyword || analysis.isGeoService || twoRecognizedWords ? 24 : analysis.pronounceability * 18) -
+      (isPureNumeric && len <= 4
+        ? 26
+        : analysis.isExactKeyword || analysis.isGeoService || twoRecognizedWords
+          ? 24
+          : analysis.pronounceability * 18) -
       (metrics.hasHyphen ? 22 : 0) -
-      (metrics.hasNumber ? 16 : 0)
+      (metrics.hasNumber && !isPureNumeric ? 16 : 0)
   );
   const overallScore = clampScore(
     brandScore * 0.35 + seoCommercialScore * 0.3 + liquidityScore * 0.2 + tldPowerScore * 0.15
@@ -394,7 +428,9 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
 
   // Deterministic concise 1-sentence valuationSummary aligned to the exact price & tier
   let valuationSummary = '';
-  if (analysis.isGeoService) {
+  if (isPureNumeric) {
+    valuationSummary = `Pure ${len}-digit numeric ${tldInfo.label} prized across global markets for scarcity, recall, and cross-language liquidity.`;
+  } else if (analysis.isGeoService) {
     valuationSummary = `Exact-match local service ${metrics.tld} combining "${analysis.matchedParts.join(' + ')}" with strong buyer-intent SEO and direct lead-generation demand.`;
   } else if (len <= 4 && !metrics.hasHyphen && !metrics.hasNumber) {
     valuationSummary = `Scarce ${len}-character ${tldInfo.label} prized by founders and domain investors for instant recall and compact branding.`;

@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowUpRight,
   Award,
   BadgeDollarSign,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
+  Database,
   ExternalLink,
   History,
   Loader2,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   buildRegistrarUrls,
   type AppraisalRecord,
 } from '../../shared/domainTypes.ts';
+import {
+  computeMarketBenchmark,
+  findComparableSales,
+  parseNameBioCsv,
+  REPORTED_DOMAIN_SALES,
+  type ComparableSale,
+} from '../../shared/comparableSales.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
 
 interface AppraisalViewProps {
@@ -24,13 +35,14 @@ interface AppraisalViewProps {
 }
 
 const APPRAISAL_HISTORY_KEY = 'alfaname-appraisals-v2';
+const IMPORTED_SALES_KEY = 'alfaname-namebio-comps-v1';
 
 const SAMPLE_DOMAINS = [
+  '5308.com',
+  'marketx.com',
+  'bb.at',
   'mintflow.com',
   'austinplumber.com',
-  'alfaname.com',
-  'rvsz.com',
-  'supato.com',
 ];
 
 function formatUsd(amount: number): string {
@@ -64,6 +76,31 @@ function loadSavedHistory(): AppraisalRecord[] {
   }
 }
 
+function loadImportedSales(): ComparableSale[] {
+  try {
+    const raw = localStorage.getItem(IMPORTED_SALES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is ComparableSale =>
+          Boolean(
+            item &&
+              typeof item === 'object' &&
+              typeof item.domain === 'string' &&
+              typeof item.price === 'number' &&
+              item.price > 0 &&
+              typeof item.date === 'string' &&
+              typeof item.venue === 'string',
+          ),
+      )
+      .slice(0, 2000);
+  } catch {
+    return [];
+  }
+}
+
 function getTierBadgeClasses(tier: string): string {
   switch (tier) {
     case 'Ultra-Premium':
@@ -92,12 +129,20 @@ export function AppraisalView({
   const [domainInput, setDomainInput] = useState('');
   const [currentRecord, setCurrentRecord] = useState<AppraisalRecord | null>(null);
   const [history, setHistory] = useState<AppraisalRecord[]>(loadSavedHistory);
+  const [importedSales, setImportedSales] = useState<ComparableSale[]>(loadImportedSales);
+  const [showImportPanel, setShowImportPanel] = useState(false);
+  const [csvDraft, setCsvDraft] = useState('');
+  const [importFeedback, setImportFeedback] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+  } | null>(null);
   const [isAppraising, setIsAppraising] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -113,6 +158,72 @@ export function AppraisalView({
       // Ignore storage failures
     }
   }, [history]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(IMPORTED_SALES_KEY, JSON.stringify(importedSales));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [importedSales]);
+
+  const mergeImportedCsv = useCallback((rawText: string) => {
+    const { sales, skippedCount } = parseNameBioCsv(rawText);
+    if (sales.length === 0) {
+      setImportFeedback({
+        kind: 'error',
+        message:
+          'No valid sales rows found. Expected CSV columns like Domain, Price, Date, Venue (e.g., 5308.com,21428,2026-12-20,GoDaddy).',
+      });
+      return;
+    }
+
+    setImportedSales((prev) => {
+      const merged = new Map<string, ComparableSale>();
+      for (const existing of prev) {
+        merged.set(`${existing.domain}|${existing.price}|${existing.date}`, existing);
+      }
+      for (const added of sales) {
+        merged.set(`${added.domain}|${added.price}|${added.date}`, added);
+      }
+      return Array.from(merged.values()).slice(0, 2000);
+    });
+
+    setCsvDraft('');
+    setImportFeedback({
+      kind: 'success',
+      message: `Imported ${sales.length} sale${sales.length === 1 ? '' : 's'}${
+        skippedCount > 0 ? ` (${skippedCount} skipped)` : ''
+      }. Comparable matching now includes your NameBio CSV data.`,
+    });
+  }, []);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setImportFeedback({
+        kind: 'error',
+        message: 'CSV file is too large (max 5 MB). Export a smaller filtered set from NameBio.',
+      });
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = typeof reader.result === 'string' ? reader.result : '';
+      mergeImportedCsv(text);
+      e.target.value = '';
+    };
+    reader.onerror = () => {
+      setImportFeedback({
+        kind: 'error',
+        message: 'Could not read that file. Try pasting the CSV lines instead.',
+      });
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  };
 
   const flashCopied = (key: string) => {
     setCopiedKey(key);
@@ -206,6 +317,16 @@ export function AppraisalView({
       })
     : null;
 
+  const comparableMatches = useMemo(() => {
+    if (!currentRecord) return [];
+    return findComparableSales(currentRecord.appraisal.domain, importedSales, 6);
+  }, [currentRecord, importedSales]);
+
+  const marketBenchmark = useMemo(
+    () => computeMarketBenchmark(comparableMatches),
+    [comparableMatches],
+  );
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Centered Header */}
@@ -279,6 +400,126 @@ export function AppraisalView({
         </div>
       </form>
 
+      {/* Comparable Sales Database & NameBio CSV Importer */}
+      <section className="rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]">
+        <button
+          type="button"
+          onClick={() => setShowImportPanel((prev) => !prev)}
+          aria-expanded={showImportPanel}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-5 dark:hover:bg-[#141414]"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Database className="h-4 w-4 shrink-0 text-black dark:text-[#E3FF00]" />
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-black dark:text-white">
+                Comparable Sales Data (NameBio CSV Import)
+              </p>
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                {REPORTED_DOMAIN_SALES.length} verified 2026 public sales
+                {importedSales.length > 0
+                  ? ` · ${importedSales.length} imported from CSV`
+                  : ' · Upload or paste NameBio CSV exports'}
+              </p>
+            </div>
+          </div>
+          {showImportPanel ? (
+            <ChevronUp className="h-4 w-4 shrink-0 text-neutral-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500" />
+          )}
+        </button>
+
+        {showImportPanel && (
+          <div className="space-y-4 border-t border-neutral-200 px-4 py-4 sm:px-5 dark:border-[#1F1F1F]">
+            <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+              NameBio&apos;s live API and bulk CSV export require a NameBio subscription, and automated scraping is blocked by their terms. Export a CSV from{' '}
+              <a
+                href="https://namebio.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00] dark:no-underline dark:hover:underline"
+              >
+                namebio.com
+              </a>{' '}
+              and upload or paste it below to match those sales directly in every appraisal. Data stays in your browser.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,.tsv,.txt"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E3FF00] px-3.5 text-xs font-bold text-black transition-colors hover:bg-[#d2ec00]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Upload CSV File</span>
+              </button>
+
+              {importedSales.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportedSales([]);
+                    setImportFeedback({
+                      kind: 'success',
+                      message: 'Cleared imported NameBio CSV records.',
+                    });
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-700 hover:border-red-500 hover:text-red-600 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-300 dark:hover:border-red-500 dark:hover:text-red-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Clear imported ({importedSales.length})</span>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="namebio-csv-paste"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400"
+              >
+                Or paste CSV rows
+              </label>
+              <textarea
+                id="namebio-csv-paste"
+                rows={4}
+                value={csvDraft}
+                onChange={(e) => setCsvDraft(e.target.value)}
+                placeholder={'Domain,Price,Date,Venue\n5308.com,21428,2026-12-20,GoDaddy\nmarketx.com,16050,2026-12-18,Dynadot'}
+                className="w-full rounded-xl border border-neutral-300 bg-neutral-50 p-3 font-mono text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-xs dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
+              />
+              <button
+                type="button"
+                disabled={!csvDraft.trim()}
+                onClick={() => mergeImportedCsv(csvDraft)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black bg-black px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 disabled:opacity-40 dark:border-white/20 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+              >
+                <span>Import Pasted Rows</span>
+              </button>
+            </div>
+
+            {importFeedback && (
+              <div
+                role="status"
+                className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                  importFeedback.kind === 'success'
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300'
+                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-300'
+                }`}
+              >
+                {importFeedback.message}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
       {/* Error */}
       {error && (
         <div
@@ -345,11 +586,19 @@ export function AppraisalView({
               {/* Exact Estimated Value */}
               <div className="w-full shrink-0 rounded-2xl border border-black/20 bg-[#F6FAD2] px-6 py-4 text-center sm:w-auto sm:min-w-[210px] sm:px-7 sm:py-5 dark:border-[#E3FF00]/40 dark:bg-[#121406]">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:text-neutral-400">
-                  Appraised Value
+                  {marketBenchmark?.exactSale ? 'Model Estimate' : 'Appraised Value'}
                 </p>
                 <p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-black sm:text-4xl dark:text-[#E3FF00]">
                   {formatUsd(currentRecord.appraisal.estimatedValueMid)}
                 </p>
+                {marketBenchmark?.exactSale && (
+                  <p className="mt-2 border-t border-black/15 pt-2 text-[11px] font-semibold text-black dark:border-[#E3FF00]/25 dark:text-neutral-200">
+                    {marketBenchmark.exactSale.source === 'namebio-csv'
+                      ? 'Imported Sale'
+                      : 'Reported Sale'}
+                    : <span className="font-mono">{formatUsd(marketBenchmark.exactSale.price)}</span>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -446,6 +695,70 @@ export function AppraisalView({
               )}
             </div>
           </div>
+
+          {/* Comparable Sales Table */}
+          {comparableMatches.length > 0 && (
+            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 px-5 py-3.5 dark:border-[#1F1F1F]">
+                <div>
+                  <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-black sm:text-base dark:text-white">
+                    Comparable Sales
+                  </h3>
+                  <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                    Matched from verified 2026 reported sales
+                    {importedSales.length > 0 ? ' and your imported NameBio CSV' : ''}
+                  </p>
+                </div>
+                {marketBenchmark && (
+                  <p className="font-mono text-xs text-neutral-600 dark:text-neutral-300">
+                    Median:{' '}
+                    <span className="font-bold text-black dark:text-[#E3FF00]">
+                      {formatUsd(marketBenchmark.medianPrice)}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-xs">
+                  <thead className="bg-neutral-50 text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:bg-[#141414] dark:text-neutral-400">
+                    <tr>
+                      <th className="px-5 py-2.5">Domain</th>
+                      <th className="px-4 py-2.5 text-right">Sale Price</th>
+                      <th className="px-4 py-2.5">Venue</th>
+                      <th className="px-4 py-2.5">Date</th>
+                      <th className="px-5 py-2.5">Match</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200 dark:divide-[#1F1F1F]">
+                    {comparableMatches.map((comp) => (
+                      <tr
+                        key={`${comp.domain}-${comp.price}-${comp.date}`}
+                        className="transition-colors hover:bg-neutral-50/70 dark:hover:bg-[#141414]/70"
+                      >
+                        <td className="px-5 py-2.5 font-mono font-semibold text-black dark:text-white">
+                          {comp.domain}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono font-bold tabular-nums text-black dark:text-[#E3FF00]">
+                          {formatUsd(comp.price)}
+                        </td>
+                        <td className="px-4 py-2.5 text-neutral-700 dark:text-neutral-300">
+                          {comp.venue}
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-neutral-500 dark:text-neutral-400">
+                          {comp.date}
+                        </td>
+                        <td className="px-5 py-2.5 text-neutral-600 dark:text-neutral-400">
+                          {comp.matchReason}
+                          {comp.source === 'namebio-csv' ? ' · CSV' : ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

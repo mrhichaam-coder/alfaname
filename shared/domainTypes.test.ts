@@ -8,6 +8,11 @@ import {
   type DomainIdea,
 } from './domainTypes';
 import { computeDeterministicAppraisal } from './domainAppraisal';
+import {
+  computeMarketBenchmark,
+  findComparableSales,
+  parseNameBioCsv,
+} from './comparableSales';
 
 const makeIdea = (overrides: Partial<DomainIdea> = {}): DomainIdea => ({
   domain: 'mintflow.com',
@@ -263,5 +268,48 @@ describe('computeDeterministicAppraisal', () => {
     expect(shortCom.estimatedValueMid).toBeGreaterThan(weakXyz.estimatedValueMid);
     expect(premiumCom.estimatedValueLow).toBeLessThanOrEqual(premiumCom.estimatedValueMid);
     expect(premiumCom.estimatedValueMid).toBeLessThanOrEqual(premiumCom.estimatedValueHigh);
+  });
+
+  it('values pure 4-digit numeric .com domains realistically (not as mixed alphanumeric junk)', () => {
+    const res = computeDeterministicAppraisal('5308.com');
+    expect(res.metrics.pattern).toBe('4-Digit Numeric');
+    expect(res.appraisal.estimatedValueMid).toBeGreaterThanOrEqual(10000);
+    expect(res.appraisal.liquidityScore).toBeGreaterThanOrEqual(80);
+  });
+});
+
+describe('comparableSales & NameBio CSV importer', () => {
+  it('parses quoted NameBio-style CSV lines and skips invalid or duplicate rows', () => {
+    const csv = [
+      'Domain,Price,Date,Venue',
+      '"8188.com","$29,500","2026-12-10","GoDaddy"',
+      '8188.com,$29500,2026-12-10,GoDaddy',
+      'not-a-domain,500,2026-12-01,Sedo',
+      'marketbay.com,8900,2026-12-15,Afternic',
+    ].join('\n');
+
+    const { sales, skippedCount } = parseNameBioCsv(csv);
+    expect(sales).toHaveLength(2);
+    expect(skippedCount).toBe(2);
+    expect(sales[0]).toMatchObject({
+      domain: '8188.com',
+      price: 29500,
+      venue: 'GoDaddy',
+      source: 'namebio-csv',
+    });
+  });
+
+  it('matches exact reported sales and similar numeric or imported comps', () => {
+    const exact = findComparableSales('5308.com', []);
+    expect(exact[0].domain).toBe('5308.com');
+    expect(exact[0].price).toBe(21428);
+
+    const bench = computeMarketBenchmark(exact);
+    expect(bench?.exactSale?.price).toBe(21428);
+
+    const customComps = parseNameBioCsv('Domain,Price,Date,Venue\n6308.com,19800,2026-11-20,Sedo').sales;
+    const matched = findComparableSales('8128.com', customComps);
+    expect(matched.some((m) => m.domain === '5308.com')).toBe(true);
+    expect(matched.some((m) => m.domain === '6308.com' && m.source === 'namebio-csv')).toBe(true);
   });
 });
