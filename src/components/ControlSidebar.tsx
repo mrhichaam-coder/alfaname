@@ -1195,17 +1195,17 @@ export function ControlSidebar({
             <span className="mb-1.5 block text-xs font-semibold text-black dark:text-white">
               Results
             </span>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-0.5 dark:bg-[#161616]">
+            <div className="grid grid-cols-5 gap-1 rounded-lg bg-neutral-100 p-0.5 dark:bg-[#161616]">
               {GENERATE_COUNTS.map((cnt) => (
                 <button
                   key={cnt}
                   type="button"
                   onClick={() => onChange({ ...form, count: cnt })}
                   aria-pressed={form.count === cnt}
-                  className={`h-7 rounded-md font-mono text-xs font-semibold ${
+                  className={`h-7 rounded-md font-mono text-[11px] font-semibold transition-colors ${
                     form.count === cnt
                       ? 'bg-black text-[#E3FF00] dark:bg-[#E3FF00] dark:text-black'
-                      : 'text-neutral-600 dark:text-neutral-400'
+                      : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
                   }`}
                 >
                   {cnt}

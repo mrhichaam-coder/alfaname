@@ -741,7 +741,7 @@ async function annotateAndFilterAvailability(
   let takenCount = 0;
   let unknownCount = 0;
 
-  const concurrency = 6;
+  const concurrency = candidates.length > 35 ? 10 : 6;
   let nextIndex = 0;
 
   async function worker() {
@@ -998,8 +998,8 @@ app.post('/api/domains/generate', async (req, res) => {
 
   try {
     const startMs = Date.now();
-    const targetCandidateCount = availableOnly ? Math.min(35, count + 6) : count;
     const seenExcluded = new Set<string>((excludeDomains ?? []).map((d) => d.toLowerCase()));
+    const seenDomains = new Set<string>(seenExcluded);
     const availableDomains: DomainIdea[] = [];
     let collectedRelatedWords: string[] = [];
     let resolvedMode: 'description' | 'two-word' | 'geo' = mode;
@@ -1007,24 +1007,86 @@ app.post('/api/domains/generate', async (req, res) => {
     let totalTaken = 0;
     let totalUnknown = 0;
 
-    // Round 1
-    const rawFirst = await callGeminiJson({
-      systemInstruction: buildSystemInstruction(targetCandidateCount, false),
-      prompt: buildPrompt(targetCandidateCount, Array.from(seenExcluded)),
-      schema: NAMESTATION_ENGINE_SCHEMA,
-      thinkingLevel: 'low',
-    });
+    const mergeRelatedWords = (words: string[]) => {
+      const seenW = new Set(collectedRelatedWords.map((w) => w.toLowerCase()));
+      for (const w of words) {
+        if (!seenW.has(w.toLowerCase())) {
+          seenW.add(w.toLowerCase());
+          collectedRelatedWords.push(w);
+        }
+        if (collectedRelatedWords.length >= 12) break;
+      }
+    };
 
-    const firstParsed = sanitizeEngineOutput(rawFirst, tlds, maxLength, {
-      allowHyphens,
-      allowNumbers,
-      fallbackMode: mode,
-    });
-    resolvedMode = firstParsed.mode;
-    collectedRelatedWords = firstParsed.relatedWords;
+    const runBatch = async (
+      batchTarget: number,
+      isTopUp: boolean,
+      angleHint?: string,
+    ): Promise<DomainIdea[]> => {
+      const sys = [
+        buildSystemInstruction(batchTarget, isTopUp),
+        angleHint ? `- BATCH DIVERSITY ANGLE: ${angleHint}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      const raw = await callGeminiJson({
+        systemInstruction: sys,
+        prompt: buildPrompt(batchTarget, Array.from(seenDomains)),
+        schema: NAMESTATION_ENGINE_SCHEMA,
+        thinkingLevel: 'low',
+      });
+      const parsed = sanitizeEngineOutput(raw, tlds, maxLength, {
+        allowHyphens,
+        allowNumbers,
+        fallbackMode: mode,
+      });
+      resolvedMode = parsed.mode;
+      mergeRelatedWords(parsed.relatedWords);
+      return parsed.domains;
+    };
 
-    const firstCandidates = firstParsed.domains;
-    for (const c of firstCandidates) seenExcluded.add(c.domain);
+    // For > 30 results, split into parallel diversified batches (~25-35 each)
+    // so Gemini stays fast, well within output token limits, and avoids repeats.
+    const batchAngles = [
+      'Focus on crisp Compound and Exact-Match commercial names starting with strong core nouns.',
+      'Focus on Short-Brandable, Blended portmanteaus, and sleek invented coined names.',
+      'Focus on action-oriented Prefix and modern Suffix pairings that sound like funded startups.',
+      'Focus on creative metaphor, sensory imagery, and distinct lesser-used synonyms.',
+    ];
+
+    const totalCandidatesWanted = availableOnly ? Math.min(140, Math.ceil(count * 1.25) + 6) : count;
+    const batchSizes: number[] = [];
+    let remaining = totalCandidatesWanted;
+    while (remaining > 0 && batchSizes.length < 4) {
+      const size = Math.min(35, Math.max(10, remaining));
+      batchSizes.push(size);
+      remaining -= size;
+    }
+
+    const batchResults = await Promise.allSettled(
+      batchSizes.map((size, idx) =>
+        runBatch(size, false, batchSizes.length > 1 ? batchAngles[idx % batchAngles.length] : undefined),
+      ),
+    );
+
+    const firstCandidates: DomainIdea[] = [];
+    let firstError: unknown = null;
+    for (const r of batchResults) {
+      if (r.status === 'fulfilled') {
+        for (const c of r.value) {
+          if (!seenDomains.has(c.domain)) {
+            seenDomains.add(c.domain);
+            firstCandidates.push(c);
+          }
+        }
+      } else if (!firstError) {
+        firstError = r.reason;
+      }
+    }
+
+    if (firstCandidates.length === 0) {
+      throw firstError ?? new Error('No valid domain suggestions passed schema validation.');
+    }
 
     const firstCheck = await annotateAndFilterAvailability(firstCandidates, availableOnly);
     availableDomains.push(...firstCheck.domains);
@@ -1032,42 +1094,45 @@ app.post('/api/domains/generate', async (req, res) => {
     totalTaken += firstCheck.takenCount;
     totalUnknown += firstCheck.unknownCount;
 
-    // Round 2 top-up if availableOnly left us short of the requested count and Round 1 was fast
-    if (availableOnly && availableDomains.length < count && Date.now() - startMs < 15000) {
+    // Optional top-up round if availableOnly left us short of the requested count
+    const maxTimeBudgetMs = count > 30 ? 38000 : 18000;
+    if (availableOnly && availableDomains.length < count && Date.now() - startMs < maxTimeBudgetMs) {
       const shortage = count - availableDomains.length;
-      const topUpCount = Math.min(20, Math.max(10, shortage + 6));
-      try {
-        const rawTopUp = await callGeminiJson({
-          systemInstruction: buildSystemInstruction(topUpCount, true),
-          prompt: buildPrompt(topUpCount, Array.from(seenExcluded)),
-          schema: NAMESTATION_ENGINE_SCHEMA,
-          thinkingLevel: 'low',
-        });
-        const topUpParsed = sanitizeEngineOutput(rawTopUp, tlds, maxLength, {
-          allowHyphens,
-          allowNumbers,
-          fallbackMode: mode,
-        });
-        const topUpCandidates = topUpParsed.domains.filter((c) => !seenExcluded.has(c.domain));
-        if (collectedRelatedWords.length < 8 && topUpParsed.relatedWords.length > 0) {
-          const seenW = new Set(collectedRelatedWords.map((w) => w.toLowerCase()));
-          for (const w of topUpParsed.relatedWords) {
-            if (!seenW.has(w.toLowerCase())) {
-              seenW.add(w.toLowerCase());
-              collectedRelatedWords.push(w);
+      const topUpBatches: number[] = [];
+      let remTopUp = Math.min(60, shortage + 10);
+      while (remTopUp > 0 && topUpBatches.length < 2) {
+        topUpBatches.push(Math.min(32, Math.max(10, remTopUp)));
+        remTopUp -= 32;
+      }
+
+      const topUpSettled = await Promise.allSettled(
+        topUpBatches.map((size, idx) =>
+          runBatch(
+            size,
+            true,
+            batchAngles[(idx + 2) % batchAngles.length],
+          ),
+        ),
+      );
+
+      const topUpCandidates: DomainIdea[] = [];
+      for (const r of topUpSettled) {
+        if (r.status === 'fulfilled') {
+          for (const c of r.value) {
+            if (!seenDomains.has(c.domain)) {
+              seenDomains.add(c.domain);
+              topUpCandidates.push(c);
             }
-            if (collectedRelatedWords.length >= 12) break;
           }
         }
-        if (topUpCandidates.length > 0) {
-          const secondCheck = await annotateAndFilterAvailability(topUpCandidates, true);
-          availableDomains.push(...secondCheck.domains);
-          totalChecked += secondCheck.checkedCount;
-          totalTaken += secondCheck.takenCount;
-          totalUnknown += secondCheck.unknownCount;
-        }
-      } catch (topUpError) {
-        console.warn(`[Alfa Name /generate top-up skipped] ${formatErrorForLog(topUpError)}`);
+      }
+
+      if (topUpCandidates.length > 0) {
+        const secondCheck = await annotateAndFilterAvailability(topUpCandidates, true);
+        availableDomains.push(...secondCheck.domains);
+        totalChecked += secondCheck.checkedCount;
+        totalTaken += secondCheck.takenCount;
+        totalUnknown += secondCheck.unknownCount;
       }
     }
 

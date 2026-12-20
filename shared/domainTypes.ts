@@ -346,7 +346,7 @@ export const TLDS = [
   '.si',
 ] as const;
 
-export const GENERATE_COUNTS = [10, 20, 30] as const;
+export const GENERATE_COUNTS = [10, 20, 30, 50, 100] as const;
 
 export const AvailabilityStatusSchema = z.enum([
   'Available',
@@ -473,10 +473,13 @@ export const GenerateRequestSchema = z
     styles: z.array(z.enum(NAMING_STYLES)).min(1, 'Select at least one naming style.').max(6),
     tlds: z.array(z.enum(TLDS)).min(1, 'Select at least one preferred TLD.').max(10),
     maxLength: z.coerce.number().int().min(6).max(22).default(14),
-    count: z.coerce.number().int().refine((v) => v === 10 || v === 20 || v === 30, {
-      message: 'Count must be 10, 20, or 30.',
-    }).default(10),
-    excludeDomains: z.array(z.string().max(60)).max(80).optional(),
+    count: z.coerce
+      .number()
+      .int()
+      .min(1, 'Count must be between 1 and 100.')
+      .max(100, 'Count must be between 1 and 100.')
+      .default(10),
+    excludeDomains: z.array(z.string().max(60)).max(200).optional(),
     availableOnly: z.boolean().default(true),
     prefixWord: z.string().trim().max(20).optional(),
     suffixWord: z.string().trim().max(20).optional(),

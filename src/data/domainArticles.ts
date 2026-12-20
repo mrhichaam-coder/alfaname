@@ -58,6 +58,102 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'how-to-choose-a-domain-name-for-a-small-business',
+    title: 'How to Choose a Domain Name for a Small Business (Complete Guide)',
+    category: 'Branding',
+    readTime: '7 min read',
+    publishedAt: 'December 20, 2026',
+    isoDate: '2026-12-20',
+    excerpt:
+      'A step-by-step guide to picking a memorable, trustworthy, and available domain name for your small business—covering length, .com vs niche extensions, trademarks, local SEO, and smart registration habits.',
+    metaTitle: 'How to Choose a Domain Name for a Small Business | Alfa Name',
+    metaDescription:
+      'Learn how to choose the best domain name for your small business. Practical steps on length, .com extensions, keywords, trademarks, and live availability checks.',
+    metaKeywords:
+      'how to choose a domain name for a small business, small business domain name guide, best domain extension for small business, .com vs .co, local business domain names, brandable domain tips, check domain availability, Alfa Name',
+    xSharePost: `How to Choose a Domain Name for a Small Business:
+
+• Keep it short & radio-test friendly
+• Default to .com for customer trust
+• Skip hyphens, digits & trademarks
+• Check live RDAP, history & handles
+
+Full step-by-step guide:
+
+#SmallBusiness #DomainNames #Branding`,
+    featuredImage: '/assets/small_business_domain_guide.jpg',
+    featuredImageAlt:
+      'Minimalist editorial illustration connecting a clean .com browser address bar to a small business storefront and compass',
+    featuredImageCaption:
+      'A clear, easy-to-spell domain name turns word-of-mouth referrals and local searches into lasting brand trust.',
+    keyTakeaways: [
+      'Aim for a clean 5–15 character name that passes the radio test on the first listen—no hyphens, digits, or forced misspellings.',
+      'Default to .com for consumer trust and email reliability; consider country-code TLDs or .co/.ai/.io only when your audience expects them.',
+      'Leave room for future growth so your domain never locks you into one narrow product or single neighborhood if you expand.',
+      'Before registering, verify trademarks, matching social handles, past site history, and real RDAP/DNS availability.',
+    ],
+    sections: [
+      {
+        heading: 'Start with a name that can grow with your business',
+        paragraphs: [
+          'Your domain name is the digital storefront customers type into their browser, read on invoices, and see inside your email address every day. Changing it two years after launch is expensive and risks losing search rankings, backlinks, and repeat buyers.',
+          'Before brainstorming, map out where your business could go over the next five years. A bakery called BestSourdoughLoaves.com feels tight if you later expand into pastries, catering, or wholesale coffee. A broader anchor like HearthAndCrumb.com or MillhouseBakery.com stays accurate as your catalog evolves.',
+        ],
+      },
+      {
+        heading: 'Keep it short, intuitive, and radio-test friendly',
+        paragraphs: [
+          'Short domains are easier to scan in search results, cleaner on business cards and storefront signage, and less prone to typos on mobile keyboards. As a practical target, aim for 5 to 15 characters before the dot and two to three crisp syllables.',
+          'Always run the radio test before finalizing a candidate: say the domain aloud once to someone who has never seen it written down, then ask them to type it. If they pause over spelling, confuse homophones (like "write" vs "right"), or ask whether words are hyphenated, keep looking for a smoother option.',
+        ],
+      },
+      {
+        heading: 'Choose .com first—or pick an extension your customers trust',
+        paragraphs: [
+          'For most small businesses serving everyday consumers, local households, or traditional B2B clients, .com remains the safest choice. When someone forgets a URL or guesses a company email address, they almost always type .com first—meaning alternative extensions can quietly leak traffic and emails to the .com owner.',
+          'That said, smart alternatives do exist when your preferred .com is unavailable or priced out of budget. Country-code extensions such as .co.uk, .ca, or .de build immediate local trust inside a single country. Tech-focused startups and agencies often thrive on .co, .io, or .ai—just check annual renewal rates first, since extensions like .ai carry noticeably higher multi-year fees than .com.',
+        ],
+      },
+      {
+        heading: 'Balance descriptive keywords with real brandability',
+        paragraphs: [
+          'Including one natural industry word—like "dental", "roasters", "books", or "legal"—tells first-time visitors what you offer before they even click. Pairing a clear noun with a fresh modifier creates strong two-word brands (for example, NorthsideDental.com or BrightLedger.com) without feeling generic.',
+          'Avoid stuffing multiple keywords together into robotic strings such as AffordableEmergencyPlumberNearMe.com. Search engines prioritize helpful content, reputation, and genuine user trust over long exact-match URLs, and customers rarely remember or recommend keyword-stuffed domains.',
+        ],
+      },
+      {
+        heading: 'Consider city or region terms for local service businesses',
+        paragraphs: [
+          'If your revenue comes from one metro area—such as roofing, plumbing, accounting, clinics, or home remodeling—combining your city with your core service (like AustinRoofing.com or DenverTaxCo.com) delivers instant relevance. Shoppers immediately know you operate nearby, which lifts click-through rates across both search results and local ads.',
+          'Keep geo names concise by pairing one primary city or neighborhood with one main trade. If you plan to open locations in other cities later, pair your city name with a distinct brand name on a secondary landing page rather than tying your main company identity to one street or zip code.',
+        ],
+      },
+      {
+        heading: 'Skip hyphens, numbers, awkward seams, and trademark risks',
+        paragraphs: [
+          'Hyphens and numerals create constant friction when spoken aloud and can make unfamiliar brands look hastily built or spammy. Watch out for accidental double or triple letters where two words collide—such as combining "press" and "studio"—because readers frequently drop a letter while typing.',
+          'Just as important, run a trademark and web search before spending a dollar on registration. Checking national trademark databases (such as the USPTO in the U.S. or EUIPO in Europe) and existing company registries helps you avoid costly legal disputes or forced rebrands after you have already invested in logos and packaging.',
+        ],
+      },
+      {
+        heading: 'Check live availability, past history, and matching handles',
+        paragraphs: [
+          'Never assume a domain is free just because visiting it shows a blank page. Many registered domains are held for email-only use, private projects, or resale without a live website. Use an RDAP and DNS lookup tool to verify authoritative registry status before falling in love with a name.',
+          'If you plan to buy a previously owned domain or win one at auction, inspect its archive history and search footprint to confirm it was not previously used for spam or penalized content. At the same time, check handle availability on the social networks your customers actually use—like Instagram, LinkedIn, YouTube, or X—so your entire brand footprint stays consistent.',
+        ],
+      },
+      {
+        heading: 'Register securely and protect your core brand',
+        paragraphs: [
+          'Good domains disappear quickly once you start searching and sharing ideas with teammates, so register your top choice promptly through a reputable, ICANN-accredited registrar. Enable two-factor authentication, turn on domain lock and WHOIS privacy where available, and enable auto-renew so an expired card never takes your website and business email offline.',
+          'If budget allows, consider securing a couple of obvious defensive variations—such as the plural form, a common typo, or a key regional extension—and forward them cleanly to your primary .com. Finally, set up a branded business email address on your new domain (such as hello@yourbrand.com) right away to strengthen trust on every quote and customer reply.',
+        ],
+      },
+    ],
+    ctaLabel: 'Generate Small Business Names',
+    ctaTarget: 'description',
+  },
+  {
     slug: 'domain-sales-report-5308-com-21428',
     title: 'Domain Sales Report: 5308.com Sells for $21,428 & Top Closings',
     category: 'Sales Reports',

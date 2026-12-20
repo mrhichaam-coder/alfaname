@@ -1356,7 +1356,7 @@ export default function App() {
                   Checking live RDAP / DNS
                 </span>
               </div>
-              <DomainSkeletons count={form.count} />
+              <DomainSkeletons count={Math.min(form.count, 18)} />
             </div>
           )}
 
