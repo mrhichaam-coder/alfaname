@@ -11,6 +11,10 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildNonJsonErrorMessage,
+  readJsonSafely,
+} from '../utils/safeJson.ts';
+import {
   COMBINATION_LANGUAGES,
   GENERATE_COUNTS,
   GEO_CITIES,
@@ -249,9 +253,13 @@ export function ControlSidebar({
           count: 10,
         }),
       });
-      const payload = await res.json();
+      const parsed = await readJsonSafely<{ words?: string[]; error?: string }>(res);
+      if (!parsed.ok || !parsed.data) {
+        throw new Error(buildNonJsonErrorMessage(res, 'Could not load related words.'));
+      }
+      const payload = parsed.data;
       if (!res.ok) {
-        throw new Error(payload?.error || 'Could not load related words.');
+        throw new Error(payload.error || 'Could not load related words.');
       }
       if (Array.isArray(payload?.words) && payload.words.length > 0) {
         setExtraWordsBySlot((prev) => ({

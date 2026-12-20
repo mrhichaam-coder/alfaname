@@ -1,3 +1,5 @@
+import { splitDomainWithTld } from './domainAppraisal.ts';
+
 export type ComparableSaleSource = 'reported' | 'namebio-csv';
 
 export interface ComparableSale {
@@ -161,9 +163,7 @@ function normalizeSaleDomain(raw: string): string {
 }
 
 function splitDomain(domain: string): { root: string; tld: string } {
-  const dotIdx = domain.indexOf('.');
-  if (dotIdx < 0) return { root: domain, tld: '' };
-  return { root: domain.slice(0, dotIdx), tld: domain.slice(dotIdx) };
+  return splitDomainWithTld(domain);
 }
 
 function sanitizeTextField(raw: string, maxLen = 80): string {

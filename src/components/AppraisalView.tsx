@@ -27,7 +27,16 @@ import {
   REPORTED_DOMAIN_SALES,
   type ComparableSale,
 } from '../../shared/comparableSales.ts';
+import {
+  computeDeterministicAppraisal,
+  normalizeAppraisalDomain,
+} from '../../shared/domainAppraisal.ts';
+import {
+  checkDnsAvailabilityClient,
+  readJsonSafely,
+} from '../utils/safeJson.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
+import { NameBioInlinePanel } from './NameBioInlinePanel.tsx';
 
 interface AppraisalViewProps {
   initialDomain?: string;
@@ -41,8 +50,8 @@ const SAMPLE_DOMAINS = [
   '5308.com',
   'marketx.com',
   'bb.at',
-  'mintflow.com',
-  'austinplumber.com',
+  'shop.co.uk',
+  'robotics.tax',
 ];
 
 function formatUsd(amount: number): string {
@@ -253,19 +262,59 @@ export function AppraisalView({
     setIsAppraising(true);
 
     try {
-      const res = await fetch('/api/domains/appraise', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({ domain: cleaned }),
-      });
+      const normalized = normalizeAppraisalDomain(cleaned);
+      let record: AppraisalRecord | null = null;
 
-      const payload = await res.json();
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not appraise this domain right now.');
+      try {
+        const res = await fetch('/api/domains/appraise', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({ domain: normalized }),
+        });
+
+        const parsed = await readJsonSafely<AppraisalRecord & { error?: string }>(res);
+        if (parsed.ok && parsed.data) {
+          if (!res.ok) {
+            throw new Error(
+              parsed.data.error || 'Could not appraise this domain right now.',
+            );
+          }
+          record = parsed.data;
+        }
+      } catch (apiErr) {
+        if ((apiErr as { name?: string })?.name === 'AbortError') throw apiErr;
+        // If server returned a validation/domain error message (JSON 4xx), surface it.
+        if (
+          apiErr instanceof Error &&
+          /valid domain|extension/i.test(apiErr.message)
+        ) {
+          throw apiErr;
+        }
       }
 
-      const record = payload as AppraisalRecord;
+      // Seamless fallback if `/api/domains/appraise` is unavailable or returns non-JSON (e.g., static hosting 404)
+      if (!record) {
+        const hostnameRegex =
+          /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
+        if (!hostnameRegex.test(normalized)) {
+          throw new Error(
+            'Please enter a valid domain name with an extension (e.g., mintflow.com, brand.co.uk, robotics.tax).',
+          );
+        }
+        const [{ appraisal, metrics }, availability] = await Promise.all([
+          Promise.resolve(computeDeterministicAppraisal(normalized)),
+          checkDnsAvailabilityClient(normalized, controller.signal),
+        ]);
+        record = {
+          appraisal,
+          availabilityStatus: availability.status,
+          availabilitySource: availability.source,
+          metrics,
+          appraisedAt: new Date().toISOString(),
+        };
+      }
+
       setCurrentRecord(record);
       setHistory((prev) => {
         const filtered = prev.filter(
@@ -338,7 +387,7 @@ export function AppraisalView({
           Domain Name Appraisal
         </h1>
         <p className="max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
-          Get an instant domain valuation and live RDAP/DNS status.
+          Get an instant domain valuation for any extension (.com, .ai, .co.uk, .de, .tax, and all gTLDs/ccTLDs) with live RDAP/DNS status.
         </p>
       </div>
 
@@ -354,9 +403,9 @@ export function AppraisalView({
               type="text"
               value={domainInput}
               onChange={(e) => setDomainInput(e.target.value)}
-              placeholder="Enter domain name (e.g., mintflow.com)"
+              placeholder="Enter domain name (e.g., mintflow.com, brand.co.uk, robotics.tax)"
               aria-label="Domain name to appraise"
-              maxLength={80}
+              maxLength={253}
               className="h-12 w-full rounded-xl border border-neutral-300 bg-white pr-4 pl-10 font-mono text-base text-black placeholder:font-sans placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-sm dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
             />
           </div>
@@ -705,6 +754,13 @@ export function AppraisalView({
               )}
             </div>
           </div>
+
+          {/* Live NameBio Market Stats */}
+          <NameBioInlinePanel
+            keyword={currentRecord.metrics.root}
+            tld={currentRecord.metrics.tld}
+            title={`Live NameBio Stats · ${currentRecord.metrics.root} & ${currentRecord.metrics.tld}`}
+          />
 
           {/* Comparable Sales Table */}
           {comparableMatches.length > 0 && (

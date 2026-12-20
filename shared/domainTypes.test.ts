@@ -13,6 +13,13 @@ import {
   findComparableSales,
   parseNameBioCsv,
 } from './comparableSales';
+import {
+  extractPrimaryKeyword,
+  formatCompactUsd,
+  formatCount,
+  normalizeNameBioExtension,
+  normalizeNameBioKeyword,
+} from './namebioTypes';
 
 const makeIdea = (overrides: Partial<DomainIdea> = {}): DomainIdea => ({
   domain: 'mintflow.com',
@@ -276,6 +283,31 @@ describe('computeDeterministicAppraisal', () => {
     expect(res.appraisal.estimatedValueMid).toBeGreaterThanOrEqual(10000);
     expect(res.appraisal.liquidityScore).toBeGreaterThanOrEqual(80);
   });
+
+  it('supports multi-part ccTLDs, long new gTLDs, unlisted ccTLDs, and IDN extensions', () => {
+    const uk = computeDeterministicAppraisal('shop.co.uk');
+    expect(uk.metrics.root).toBe('shop');
+    expect(uk.metrics.tld).toBe('.co.uk');
+    expect(uk.metrics.tldTier).toBe('Major Country-Code TLD');
+
+    const au = computeDeterministicAppraisal('solar.com.au');
+    expect(au.metrics.root).toBe('solar');
+    expect(au.metrics.tld).toBe('.com.au');
+
+    const tax = computeDeterministicAppraisal('robotics.tax');
+    expect(tax.metrics.tld).toBe('.tax');
+    expect(tax.metrics.tldTier).toBe('Tier 2 Vertical Extension');
+
+    const longTld = computeDeterministicAppraisal('global.international');
+    expect(longTld.metrics.root).toBe('global');
+    expect(longTld.metrics.tld).toBe('.international');
+
+    const unlistedCc = computeDeterministicAppraisal('studio.lu');
+    expect(unlistedCc.metrics.tldTier).toBe('Country-Code TLD');
+
+    const idn = computeDeterministicAppraisal('brand.xn--p1ai');
+    expect(idn.metrics.tldTier).toBe('Internationalized (IDN) TLD');
+  });
 });
 
 describe('comparableSales & NameBio CSV importer', () => {
@@ -311,5 +343,25 @@ describe('comparableSales & NameBio CSV importer', () => {
     const matched = findComparableSales('8128.com', customComps);
     expect(matched.some((m) => m.domain === '5308.com')).toBe(true);
     expect(matched.some((m) => m.domain === '6308.com' && m.source === 'namebio-csv')).toBe(true);
+  });
+});
+
+describe('namebioTypes helpers', () => {
+  it('normalizes keywords and extensions strictly for API safety', () => {
+    expect(normalizeNameBioKeyword('  AI-Cloud! ')).toBe('ai-cloud');
+    expect(normalizeNameBioKeyword('   ')).toBe('');
+    expect(normalizeNameBioExtension('.COM')).toBe('com');
+    expect(normalizeNameBioExtension('.co.uk')).toBe('co.uk');
+    expect(normalizeNameBioExtension('..ai')).toBe('ai');
+    expect(normalizeNameBioExtension('bad ext/path')).toBe('');
+  });
+
+  it('extracts meaningful primary keyword and formats USD and counts', () => {
+    expect(extractPrimaryKeyword('AI bookkeeping tool for freelancers')).toBe('ai');
+    expect(extractPrimaryKeyword('The best coffee roaster online')).toBe('coffee');
+    expect(formatCompactUsd(9176.35)).toBe('$9.2k');
+    expect(formatCompactUsd(70730251)).toBe('$70.7M');
+    expect(formatCount(1555364)).toBe('1.56M');
+    expect(formatCount(28)).toBe('28');
   });
 });

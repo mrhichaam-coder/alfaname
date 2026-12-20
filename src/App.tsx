@@ -45,6 +45,19 @@ import {
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
 import { DOMAIN_ARTICLES } from './data/domainArticles.ts';
+import {
+  buildNonJsonErrorMessage,
+  readJsonSafely,
+} from './utils/safeJson.ts';
+import {
+  NameBioAttribution,
+  NameBioMarketBar,
+} from './components/NameBioMarketBar.tsx';
+import {
+  getAllCachedTldStats,
+  subscribeNameBioCache,
+} from './utils/namebioClient.ts';
+import type { TldStatsResponse } from '../shared/namebioTypes.ts';
 
 const THEME_STORAGE_KEY = 'nameforge-theme';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'alfaname-sidebar-width-v1';
@@ -235,6 +248,16 @@ export default function App() {
   const [analysisCache, setAnalysisCache] = useState<Record<string, DeepAnalysis>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [tldStatsByExt, setTldStatsByExt] = useState<Record<string, TldStatsResponse>>(
+    () => getAllCachedTldStats(),
+  );
+
+  useEffect(() => {
+    setTldStatsByExt(getAllCachedTldStats());
+    return subscribeNameBioCache(() => {
+      setTldStatsByExt(getAllCachedTldStats());
+    });
+  }, []);
 
   // Abort controllers for async requests
   const generateAbortRef = useRef<AbortController | null>(null);
@@ -689,9 +712,18 @@ export default function App() {
           }),
         });
 
-        const payload = await res.json();
+        const parsed = await readJsonSafely<{
+          domains?: DomainIdea[];
+          checkedCount?: number;
+          takenCount?: number;
+          error?: string;
+        }>(res);
+        if (!parsed.ok || !parsed.data) {
+          throw new Error(buildNonJsonErrorMessage(res, 'Could not generate domain names.'));
+        }
+        const payload = parsed.data;
         if (!res.ok) {
-          throw new Error(payload?.error || 'Could not generate domain names.');
+          throw new Error(payload.error || 'Could not generate domain names.');
         }
 
         const domains: DomainIdea[] = Array.isArray(payload?.domains) ? payload.domains : [];
@@ -807,9 +839,18 @@ export default function App() {
           }),
         });
 
-        const payload = await res.json();
+        const parsed = await readJsonSafely<{
+          domains?: DomainIdea[];
+          checkedCount?: number;
+          takenCount?: number;
+          error?: string;
+        }>(res);
+        if (!parsed.ok || !parsed.data) {
+          throw new Error(buildNonJsonErrorMessage(res, 'Could not generate variations.'));
+        }
+        const payload = parsed.data;
         if (!res.ok) {
-          throw new Error(payload?.error || 'Could not generate variations.');
+          throw new Error(payload.error || 'Could not generate variations.');
         }
 
         const nextVariations: DomainIdea[] = Array.isArray(payload?.domains)
@@ -877,9 +918,16 @@ export default function App() {
           }),
         });
 
-        const payload = await res.json();
+        const parsed = await readJsonSafely<{
+          analysis?: DeepAnalysis;
+          error?: string;
+        }>(res);
+        if (!parsed.ok || !parsed.data) {
+          throw new Error(buildNonJsonErrorMessage(res, 'Unable to run deep analysis.'));
+        }
+        const payload = parsed.data;
         if (!res.ok) {
-          throw new Error(payload?.error || 'Unable to run deep analysis.');
+          throw new Error(payload.error || 'Unable to run deep analysis.');
         }
 
         if (payload?.analysis) {
@@ -1395,6 +1443,17 @@ export default function App() {
                   </button>
                 )}
               </div>
+              {/* NameBio Live Market Strength Bar */}
+              <NameBioMarketBar
+                availableTlds={availableTlds}
+                defaultKeywordSource={
+                  form.mode === 'two-word'
+                    ? form.wordOne || form.wordTwo
+                    : form.mode === 'geo'
+                      ? form.geoJobs[0] || form.geoCities[0] || ''
+                      : form.keyword
+                }
+              />
               {/* Variations Band */}
               {variationSeed && variations.length > 0 && (
                 <section className="rounded-xl border border-black/30 bg-[#E3FF00]/10 p-5 dark:border-[#E3FF00]/40 dark:bg-[#E3FF00]/5">
@@ -1435,6 +1494,7 @@ export default function App() {
                         onAnalyze={(item) => void fetchDeepAnalysis(item)}
                         onGenerateVariations={(item) => void handleGenerateVariations(item)}
                         isVariation
+                        tldStats={tldStatsByExt[idea.tld]}
                       />
                     ))}
                   </div>
@@ -1493,6 +1553,7 @@ export default function App() {
                     activeVariationDomain={activeVariationDomain}
                     onAnalyze={(item) => void fetchDeepAnalysis(item)}
                     onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                    tldStatsByExt={tldStatsByExt}
                   />
                 ) : (
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -1503,13 +1564,17 @@ export default function App() {
                         isGeneratingVariations={activeVariationDomain === idea.domain}
                         onAnalyze={(item) => void fetchDeepAnalysis(item)}
                         onGenerateVariations={(item) => void handleGenerateVariations(item)}
+                        tldStats={tldStatsByExt[idea.tld]}
                       />
                     ))}
                   </div>
                 )}
 
-                <p className="mt-4 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  Availability checks query live RDAP and DNS records as a best-effort filter; confirm final registration status and pricing at a registrar before purchase.
+                <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span>
+                    Availability checks query live RDAP and DNS records as a best-effort filter; confirm final registration status and pricing at a registrar before purchase.
+                  </span>
+                  <NameBioAttribution className="text-[11px]" />
                 </p>
               </section>
             </div>

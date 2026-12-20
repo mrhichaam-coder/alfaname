@@ -22,7 +22,13 @@ import {
 import {
   computeDeterministicAppraisal,
   normalizeAppraisalDomain,
+  splitDomainWithTld,
 } from './shared/domainAppraisal.ts';
+import {
+  getRetailStats,
+  getTldStats,
+  NameBioError,
+} from './server/namebio.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -410,7 +416,8 @@ function sanitizeDomainResults(
   return validated;
 }
 
-const DOMAIN_HOSTNAME_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.[a-z]{2,12}$/;
+const DOMAIN_HOSTNAME_REGEX =
+  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
 
 // Hardcoded allowlisted authoritative RDAP base URLs verified for accurate 200/404 status.
 // `.co` is intentionally excluded because rdap.registry.co returns 404 for registered domains.
@@ -522,8 +529,7 @@ async function checkDomainAvailability(rawDomain: string): Promise<AvailabilityR
   const cached = getCachedAvailability(domain);
   if (cached) return cached;
 
-  const dotIdx = domain.lastIndexOf('.');
-  const tld = dotIdx >= 0 ? domain.slice(dotIdx) : '';
+  const { tld } = splitDomainWithTld(domain);
   const rdapBase = Object.hasOwn(RDAP_ENDPOINTS, tld) ? RDAP_ENDPOINTS[tld] : undefined;
 
   let result: AvailabilityResult = { status: 'Unknown', source: 'none' };
@@ -1237,8 +1243,49 @@ app.get('/google67f5c4ed4baee823.html', (_req, res) => {
     .send('google-site-verification: google67f5c4ed4baee823.html');
 });
 
+app.get('/api/namebio/retailstats', async (req, res) => {
+  const keyword = typeof req.query.keyword === 'string' ? req.query.keyword : '';
+  try {
+    const payload = await getRetailStats(keyword);
+    res
+      .set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=3600')
+      .json(payload);
+  } catch (err) {
+    if (err instanceof NameBioError) {
+      res.status(err.statusCode).json({ error: err.message });
+      return;
+    }
+    res.status(502).json({ error: 'Failed to fetch keyword sales stats from NameBio.' });
+  }
+});
+
+app.get('/api/namebio/tldstats', async (req, res) => {
+  const extension =
+    typeof req.query.extension === 'string'
+      ? req.query.extension
+      : typeof req.query.tld === 'string'
+        ? req.query.tld
+        : '';
+  try {
+    const payload = await getTldStats(extension);
+    res
+      .set('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=3600')
+      .json(payload);
+  } catch (err) {
+    if (err instanceof NameBioError) {
+      res.status(err.statusCode).json({ error: err.message });
+      return;
+    }
+    res.status(502).json({ error: 'Failed to fetch TLD sales stats from NameBio.' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
+});
+
+app.all('/api/*', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
 });
 
 async function startServer() {

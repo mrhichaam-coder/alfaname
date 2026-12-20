@@ -8,6 +8,51 @@ import {
   type DomainAppraisal,
 } from './domainTypes.ts';
 
+export const MULTI_PART_TLDS: ReadonlySet<string> = new Set([
+  '.co.uk', '.org.uk', '.me.uk', '.ltd.uk', '.plc.uk', '.ac.uk', '.gov.uk',
+  '.com.au', '.net.au', '.org.au', '.edu.au',
+  '.co.nz', '.net.nz', '.org.nz',
+  '.co.in', '.net.in', '.org.in', '.firm.in', '.gen.in', '.ind.in',
+  '.co.jp', '.ne.jp', '.or.jp', '.ac.jp',
+  '.com.br', '.net.br', '.org.br',
+  '.com.mx', '.org.mx', '.net.mx',
+  '.com.sg', '.org.sg', '.net.sg',
+  '.com.hk', '.org.hk', '.net.hk',
+  '.com.tw', '.org.tw', '.net.tw',
+  '.com.tr', '.org.tr', '.net.tr',
+  '.com.ar', '.com.co', '.com.pe', '.com.cl',
+  '.co.za', '.org.za', '.net.za',
+  '.co.il', '.org.il',
+  '.co.kr', '.or.kr',
+  '.co.id', '.or.id',
+  '.co.th', '.in.th',
+  '.com.cn', '.net.cn', '.org.cn',
+  '.com.my', '.com.ph', '.com.ua', '.com.eg', '.com.sa', '.com.ae', '.co.ae',
+  '.co.ke', '.com.ng', '.com.pk', '.com.vn', '.com.pl',
+  '.eu.com', '.uk.com', '.us.com', '.de.com',
+]);
+
+export function splitDomainWithTld(domain: string): { root: string; tld: string } {
+  const clean = normalizeAppraisalDomain(domain);
+  const parts = clean.split('.').filter(Boolean);
+  if (parts.length < 2) return { root: clean, tld: '' };
+
+  if (parts.length >= 3) {
+    const lastTwo = `.${parts[parts.length - 2]}.${parts[parts.length - 1]}`;
+    if (MULTI_PART_TLDS.has(lastTwo)) {
+      return {
+        root: parts[parts.length - 3],
+        tld: lastTwo,
+      };
+    }
+  }
+
+  return {
+    root: parts[parts.length - 2],
+    tld: `.${parts[parts.length - 1]}`,
+  };
+}
+
 export function normalizeAppraisalDomain(raw: string): string {
   return raw
     .trim()
@@ -15,16 +60,14 @@ export function normalizeAppraisalDomain(raw: string): string {
     .replace(/^https?:\/\//, '')
     .replace(/^www\./, '')
     .replace(/\/.*$/, '')
+    .replace(/\.+$/, '')
     .replace(/\s+/g, '');
 }
 
 export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
-  const dotIdx = domain.indexOf('.');
-  const root = dotIdx >= 0 ? domain.slice(0, dotIdx) : domain;
-  const tld = dotIdx >= 0 ? domain.slice(dotIdx) : '';
+  const { root, tld } = splitDomainWithTld(domain);
   const hasHyphen = root.includes('-');
   const hasNumber = /\d/.test(root);
-
   const isPureNumeric = /^\d+$/.test(root);
 
   let pattern = 'Brandable Word / Compound';
@@ -36,15 +79,7 @@ export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
   else if (root.length <= 6) pattern = 'Short Pronounceable';
   else if (root.length >= 14) pattern = 'Multi-Word / Descriptive';
 
-  const tldLower = tld.toLowerCase();
-  let tldTier = 'Specialty / Niche TLD';
-  if (tldLower === '.com') tldTier = 'Tier 1 Global Standard (.com)';
-  else if (tldLower === '.ai' || tldLower === '.io') tldTier = 'Tier 1 Tech / Startup TLD';
-  else if (tldLower === '.co' || tldLower === '.net' || tldLower === '.org') {
-    tldTier = 'Tier 2 Established Extension';
-  } else if (tldLower === '.app' || tldLower === '.dev' || tldLower === '.shop') {
-    tldTier = 'Tier 2 Vertical Extension';
-  }
+  const tldInfo = resolveTldConfig(tld);
 
   return {
     root,
@@ -53,7 +88,7 @@ export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
     hasHyphen,
     hasNumber,
     pattern,
-    tldTier,
+    tldTier: tldInfo.tierLabel,
   };
 }
 
@@ -133,20 +168,259 @@ const HIGH_VALUE_KEYWORDS: Set<string> = new Set([
   'clinic', 'finance', 'crypto', 'wealth', 'invest', 'estate', 'energy',
 ]);
 
-const TLD_CONFIG: Record<string, { multiplier: number; score: number; label: string }> = {
-  '.com': { multiplier: 1.0, score: 98, label: '.com global commercial standard' },
-  '.ai': { multiplier: 0.62, score: 86, label: '.ai high-demand tech extension' },
-  '.io': { multiplier: 0.44, score: 80, label: '.io startup and developer extension' },
-  '.co': { multiplier: 0.28, score: 72, label: '.co concise commercial alternative' },
-  '.net': { multiplier: 0.25, score: 70, label: '.net legacy network extension' },
-  '.org': { multiplier: 0.26, score: 71, label: '.org trusted institution extension' },
-  '.app': { multiplier: 0.22, score: 67, label: '.app product-focused extension' },
-  '.dev': { multiplier: 0.22, score: 66, label: '.dev engineering extension' },
-  '.shop': { multiplier: 0.17, score: 60, label: '.shop retail vertical extension' },
-  '.xyz': { multiplier: 0.13, score: 52, label: '.xyz modern budget extension' },
-  '.si': { multiplier: 0.15, score: 55, label: '.si regional ccTLD' },
-  '.at': { multiplier: 0.18, score: 62, label: '.at Austrian country-code extension' },
+interface TldConfigEntry {
+  multiplier: number;
+  score: number;
+  label: string;
+  tierLabel: string;
+}
+
+const TLD_CONFIG: Record<string, { multiplier: number; score: number; label: string; tierLabel?: string }> = {
+  // Tier 1 Global & Tech
+  '.com': { multiplier: 1.0, score: 98, label: '.com global commercial standard', tierLabel: 'Tier 1 Global Standard (.com)' },
+  '.ai': { multiplier: 0.62, score: 86, label: '.ai high-demand tech extension', tierLabel: 'Tier 1 Tech / AI TLD' },
+  '.io': { multiplier: 0.44, score: 80, label: '.io startup and developer extension', tierLabel: 'Tier 1 Tech / Startup TLD' },
+  '.co': { multiplier: 0.28, score: 72, label: '.co concise commercial alternative', tierLabel: 'Tier 2 Established Extension' },
+  '.net': { multiplier: 0.25, score: 70, label: '.net legacy network extension', tierLabel: 'Tier 2 Established Extension' },
+  '.org': { multiplier: 0.26, score: 71, label: '.org trusted institution extension', tierLabel: 'Tier 2 Established Extension' },
+  '.app': { multiplier: 0.22, score: 67, label: '.app product-focused extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.dev': { multiplier: 0.22, score: 66, label: '.dev engineering extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.gg': { multiplier: 0.26, score: 69, label: '.gg gaming and tech extension', tierLabel: 'Tier 2 Tech / Gaming TLD' },
+  '.vc': { multiplier: 0.24, score: 67, label: '.vc venture and startup extension', tierLabel: 'Tier 2 Startup TLD' },
+  '.so': { multiplier: 0.2, score: 64, label: '.so modern SaaS extension', tierLabel: 'Tier 2 Startup TLD' },
+  '.sh': { multiplier: 0.2, score: 63, label: '.sh developer extension', tierLabel: 'Tier 2 Tech TLD' },
+  '.tv': { multiplier: 0.24, score: 68, label: '.tv media and streaming extension', tierLabel: 'Tier 2 Media TLD' },
+  '.me': { multiplier: 0.2, score: 64, label: '.me personal brand extension', tierLabel: 'Tier 2 Brand TLD' },
+  '.cc': { multiplier: 0.19, score: 61, label: '.cc short commercial extension', tierLabel: 'Tier 2 Commercial ccTLD' },
+  '.to': { multiplier: 0.18, score: 60, label: '.to concise link/brand extension', tierLabel: 'Tier 2 Short ccTLD' },
+  '.ly': { multiplier: 0.18, score: 60, label: '.ly short brand extension', tierLabel: 'Tier 2 Short ccTLD' },
+  '.is': { multiplier: 0.16, score: 58, label: '.is brandable ccTLD' },
+  '.fm': { multiplier: 0.19, score: 62, label: '.fm audio and podcast extension' },
+  '.am': { multiplier: 0.16, score: 57, label: '.am media ccTLD' },
+  '.la': { multiplier: 0.15, score: 56, label: '.la regional/city ccTLD' },
+  '.ws': { multiplier: 0.12, score: 50, label: '.ws web extension' },
+  '.cx': { multiplier: 0.15, score: 55, label: '.cx short ccTLD' },
+  '.ac': { multiplier: 0.15, score: 55, label: '.ac short ccTLD' },
+  '.im': { multiplier: 0.14, score: 54, label: '.im messaging ccTLD' },
+
+  // Major National & Multi-Part ccTLDs
+  '.de': { multiplier: 0.34, score: 78, label: '.de Germany flagship ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.uk': { multiplier: 0.3, score: 75, label: '.uk United Kingdom ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.co.uk': { multiplier: 0.32, score: 76, label: '.co.uk United Kingdom commercial ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.org.uk': { multiplier: 0.17, score: 59, label: '.org.uk UK organization ccTLD', tierLabel: 'Country-Code TLD' },
+  '.me.uk': { multiplier: 0.14, score: 53, label: '.me.uk UK personal ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ca': { multiplier: 0.27, score: 73, label: '.ca Canada flagship ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.au': { multiplier: 0.26, score: 72, label: '.au Australia ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.com.au': { multiplier: 0.28, score: 74, label: '.com.au Australia commercial ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.net.au': { multiplier: 0.15, score: 56, label: '.net.au Australia network ccTLD', tierLabel: 'Country-Code TLD' },
+  '.fr': { multiplier: 0.24, score: 70, label: '.fr France flagship ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.nl': { multiplier: 0.25, score: 71, label: '.nl Netherlands ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.eu': { multiplier: 0.22, score: 67, label: '.eu European Union extension', tierLabel: 'Major Regional TLD' },
+  '.ch': { multiplier: 0.25, score: 72, label: '.ch Switzerland ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.at': { multiplier: 0.18, score: 62, label: '.at Austria ccTLD', tierLabel: 'Country-Code TLD' },
+  '.be': { multiplier: 0.18, score: 62, label: '.be Belgium ccTLD', tierLabel: 'Country-Code TLD' },
+  '.se': { multiplier: 0.21, score: 66, label: '.se Sweden ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.no': { multiplier: 0.19, score: 63, label: '.no Norway ccTLD', tierLabel: 'Country-Code TLD' },
+  '.dk': { multiplier: 0.19, score: 63, label: '.dk Denmark ccTLD', tierLabel: 'Country-Code TLD' },
+  '.fi': { multiplier: 0.18, score: 61, label: '.fi Finland ccTLD', tierLabel: 'Country-Code TLD' },
+  '.es': { multiplier: 0.22, score: 67, label: '.es Spain ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.it': { multiplier: 0.22, score: 67, label: '.it Italy ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.pt': { multiplier: 0.16, score: 58, label: '.pt Portugal ccTLD', tierLabel: 'Country-Code TLD' },
+  '.pl': { multiplier: 0.18, score: 61, label: '.pl Poland ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ie': { multiplier: 0.18, score: 62, label: '.ie Ireland ccTLD', tierLabel: 'Country-Code TLD' },
+  '.cz': { multiplier: 0.16, score: 58, label: '.cz Czechia ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ro': { multiplier: 0.15, score: 56, label: '.ro Romania ccTLD', tierLabel: 'Country-Code TLD' },
+  '.hu': { multiplier: 0.15, score: 56, label: '.hu Hungary ccTLD', tierLabel: 'Country-Code TLD' },
+  '.gr': { multiplier: 0.15, score: 56, label: '.gr Greece ccTLD', tierLabel: 'Country-Code TLD' },
+  '.si': { multiplier: 0.15, score: 55, label: '.si Slovenia ccTLD', tierLabel: 'Country-Code TLD' },
+  '.us': { multiplier: 0.2, score: 64, label: '.us United States ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.in': { multiplier: 0.2, score: 65, label: '.in India ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.co.in': { multiplier: 0.16, score: 58, label: '.co.in India commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.jp': { multiplier: 0.24, score: 70, label: '.jp Japan ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.co.jp': { multiplier: 0.22, score: 68, label: '.co.jp Japan corporate ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.cn': { multiplier: 0.24, score: 69, label: '.cn China ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.com.cn': { multiplier: 0.2, score: 64, label: '.com.cn China commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.hk': { multiplier: 0.18, score: 62, label: '.hk Hong Kong ccTLD', tierLabel: 'Country-Code TLD' },
+  '.com.hk': { multiplier: 0.16, score: 59, label: '.com.hk Hong Kong commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.sg': { multiplier: 0.19, score: 63, label: '.sg Singapore ccTLD', tierLabel: 'Country-Code TLD' },
+  '.com.sg': { multiplier: 0.17, score: 60, label: '.com.sg Singapore commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.nz': { multiplier: 0.18, score: 61, label: '.nz New Zealand ccTLD', tierLabel: 'Country-Code TLD' },
+  '.co.nz': { multiplier: 0.2, score: 64, label: '.co.nz New Zealand commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.br': { multiplier: 0.17, score: 60, label: '.br Brazil ccTLD', tierLabel: 'Country-Code TLD' },
+  '.com.br': { multiplier: 0.22, score: 68, label: '.com.br Brazil commercial ccTLD', tierLabel: 'Major Country-Code TLD' },
+  '.mx': { multiplier: 0.17, score: 60, label: '.mx Mexico ccTLD', tierLabel: 'Country-Code TLD' },
+  '.com.mx': { multiplier: 0.18, score: 62, label: '.com.mx Mexico commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.za': { multiplier: 0.15, score: 56, label: '.za South Africa ccTLD', tierLabel: 'Country-Code TLD' },
+  '.co.za': { multiplier: 0.18, score: 61, label: '.co.za South Africa commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.co.il': { multiplier: 0.18, score: 61, label: '.co.il Israel commercial ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ae': { multiplier: 0.19, score: 63, label: '.ae UAE ccTLD', tierLabel: 'Country-Code TLD' },
+  '.sa': { multiplier: 0.16, score: 58, label: '.sa Saudi Arabia ccTLD', tierLabel: 'Country-Code TLD' },
+  '.tw': { multiplier: 0.16, score: 58, label: '.tw Taiwan ccTLD', tierLabel: 'Country-Code TLD' },
+  '.kr': { multiplier: 0.18, score: 62, label: '.kr South Korea ccTLD', tierLabel: 'Country-Code TLD' },
+  '.id': { multiplier: 0.16, score: 58, label: '.id Indonesia ccTLD', tierLabel: 'Country-Code TLD' },
+  '.th': { multiplier: 0.14, score: 54, label: '.th Thailand ccTLD', tierLabel: 'Country-Code TLD' },
+  '.my': { multiplier: 0.15, score: 56, label: '.my Malaysia ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ph': { multiplier: 0.15, score: 56, label: '.ph Philippines ccTLD', tierLabel: 'Country-Code TLD' },
+  '.ua': { multiplier: 0.15, score: 56, label: '.ua Ukraine ccTLD', tierLabel: 'Country-Code TLD' },
+  '.eg': { multiplier: 0.14, score: 54, label: '.eg Egypt ccTLD', tierLabel: 'Country-Code TLD' },
+
+  // Legacy & Commercial gTLDs
+  '.info': { multiplier: 0.15, score: 56, label: '.info informational extension', tierLabel: 'Legacy gTLD' },
+  '.biz': { multiplier: 0.14, score: 54, label: '.biz business extension', tierLabel: 'Legacy gTLD' },
+  '.pro': { multiplier: 0.18, score: 61, label: '.pro professional extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.name': { multiplier: 0.11, score: 46, label: '.name personal extension' },
+  '.mobi': { multiplier: 0.1, score: 44, label: '.mobi mobile extension' },
+
+  // High-Demand New gTLDs
+  '.shop': { multiplier: 0.19, score: 63, label: '.shop retail vertical extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.store': { multiplier: 0.18, score: 62, label: '.store e-commerce extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.tech': { multiplier: 0.19, score: 64, label: '.tech technology extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.cloud': { multiplier: 0.2, score: 65, label: '.cloud infrastructure extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.online': { multiplier: 0.15, score: 57, label: '.online broad web extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.site': { multiplier: 0.14, score: 54, label: '.site general web extension' },
+  '.space': { multiplier: 0.14, score: 54, label: '.space creative extension' },
+  '.digital': { multiplier: 0.16, score: 58, label: '.digital marketing/tech extension' },
+  '.software': { multiplier: 0.17, score: 60, label: '.software SaaS extension' },
+  '.systems': { multiplier: 0.15, score: 56, label: '.systems enterprise extension' },
+  '.network': { multiplier: 0.16, score: 58, label: '.network connectivity extension' },
+  '.data': { multiplier: 0.19, score: 63, label: '.data analytics extension' },
+  '.bot': { multiplier: 0.2, score: 65, label: '.bot automation/AI extension' },
+  '.build': { multiplier: 0.17, score: 60, label: '.build maker/dev extension' },
+  '.tools': { multiplier: 0.16, score: 58, label: '.tools utility extension' },
+  '.run': { multiplier: 0.16, score: 58, label: '.run developer extension' },
+  '.codes': { multiplier: 0.16, score: 57, label: '.codes engineering extension' },
+  '.tax': { multiplier: 0.18, score: 61, label: '.tax finance and accounting extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.finance': { multiplier: 0.19, score: 63, label: '.finance vertical extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.capital': { multiplier: 0.18, score: 62, label: '.capital investment extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.ventures': { multiplier: 0.18, score: 61, label: '.ventures VC extension' },
+  '.fund': { multiplier: 0.18, score: 61, label: '.fund asset extension' },
+  '.money': { multiplier: 0.18, score: 62, label: '.money fintech extension' },
+  '.cash': { multiplier: 0.17, score: 60, label: '.cash finance extension' },
+  '.pay': { multiplier: 0.18, score: 61, label: '.pay payments extension' },
+  '.bank': { multiplier: 0.24, score: 69, label: '.bank regulated finance extension', tierLabel: 'Premium Restricted TLD' },
+  '.insure': { multiplier: 0.17, score: 60, label: '.insure insurance extension' },
+  '.credit': { multiplier: 0.16, score: 58, label: '.credit finance extension' },
+  '.loans': { multiplier: 0.16, score: 58, label: '.loans lending extension' },
+  '.market': { multiplier: 0.17, score: 60, label: '.market commerce extension' },
+  '.trade': { multiplier: 0.16, score: 58, label: '.trade exchange extension' },
+  '.homes': { multiplier: 0.17, score: 60, label: '.homes real estate extension' },
+  '.realty': { multiplier: 0.17, score: 60, label: '.realty property extension' },
+  '.estate': { multiplier: 0.16, score: 58, label: '.estate real estate extension' },
+  '.properties': { multiplier: 0.16, score: 58, label: '.properties real estate extension' },
+  '.auto': { multiplier: 0.19, score: 63, label: '.auto automotive extension' },
+  '.cars': { multiplier: 0.18, score: 61, label: '.cars automotive extension' },
+  '.health': { multiplier: 0.2, score: 65, label: '.health wellness/medical extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.care': { multiplier: 0.16, score: 58, label: '.care healthcare extension' },
+  '.bio': { multiplier: 0.18, score: 61, label: '.bio biotech/profile extension' },
+  '.clinic': { multiplier: 0.16, score: 58, label: '.clinic medical extension' },
+  '.dental': { multiplier: 0.16, score: 58, label: '.dental local medical extension' },
+  '.fit': { multiplier: 0.15, score: 56, label: '.fit fitness extension' },
+  '.law': { multiplier: 0.2, score: 64, label: '.law legal vertical extension', tierLabel: 'Tier 2 Vertical Extension' },
+  '.legal': { multiplier: 0.17, score: 60, label: '.legal industry extension' },
+  '.news': { multiplier: 0.18, score: 61, label: '.news publishing extension' },
+  '.media': { multiplier: 0.17, score: 60, label: '.media content extension' },
+  '.press': { multiplier: 0.15, score: 56, label: '.press publishing extension' },
+  '.studio': { multiplier: 0.17, score: 60, label: '.studio creative extension' },
+  '.design': { multiplier: 0.17, score: 60, label: '.design creative extension' },
+  '.agency': { multiplier: 0.16, score: 58, label: '.agency services extension' },
+  '.art': { multiplier: 0.17, score: 60, label: '.art creative extension' },
+  '.music': { multiplier: 0.17, score: 60, label: '.music entertainment extension' },
+  '.film': { multiplier: 0.16, score: 58, label: '.film cinema extension' },
+  '.video': { multiplier: 0.16, score: 58, label: '.video media extension' },
+  '.photo': { multiplier: 0.14, score: 54, label: '.photo imagery extension' },
+  '.photography': { multiplier: 0.15, score: 56, label: '.photography portfolio extension' },
+  '.live': { multiplier: 0.17, score: 60, label: '.live broadcast/events extension' },
+  '.life': { multiplier: 0.16, score: 58, label: '.life lifestyle extension' },
+  '.world': { multiplier: 0.16, score: 58, label: '.world global extension' },
+  '.global': { multiplier: 0.16, score: 58, label: '.global enterprise extension' },
+  '.group': { multiplier: 0.16, score: 58, label: '.group corporate extension' },
+  '.club': { multiplier: 0.17, score: 60, label: '.club community extension' },
+  '.games': { multiplier: 0.17, score: 60, label: '.games gaming extension' },
+  '.vip': { multiplier: 0.16, score: 58, label: '.vip luxury/membership extension' },
+  '.plus': { multiplier: 0.15, score: 56, label: '.plus brand extension' },
+  '.one': { multiplier: 0.15, score: 56, label: '.one minimalist extension' },
+  '.now': { multiplier: 0.18, score: 61, label: '.now action brand extension' },
+  '.new': { multiplier: 0.19, score: 63, label: '.new shortcut extension' },
+  '.page': { multiplier: 0.15, score: 56, label: '.page publishing extension' },
+  '.blog': { multiplier: 0.15, score: 57, label: '.blog content extension' },
+  '.email': { multiplier: 0.14, score: 54, label: '.email communication extension' },
+  '.link': { multiplier: 0.14, score: 54, label: '.link short URL extension' },
+  '.click': { multiplier: 0.12, score: 49, label: '.click marketing extension' },
+  '.work': { multiplier: 0.15, score: 56, label: '.work career/SaaS extension' },
+  '.jobs': { multiplier: 0.17, score: 60, label: '.jobs recruiting extension' },
+  '.academy': { multiplier: 0.16, score: 58, label: '.academy education extension' },
+  '.education': { multiplier: 0.15, score: 56, label: '.education learning extension' },
+  '.university': { multiplier: 0.15, score: 56, label: '.university higher-ed extension' },
+  '.solutions': { multiplier: 0.15, score: 56, label: '.solutions B2B extension' },
+  '.services': { multiplier: 0.15, score: 56, label: '.services B2B extension' },
+  '.consulting': { multiplier: 0.16, score: 58, label: '.consulting advisory extension' },
+  '.management': { multiplier: 0.14, score: 54, label: '.management corporate extension' },
+  '.technologies': { multiplier: 0.15, score: 56, label: '.technologies tech extension' },
+  '.engineering': { multiplier: 0.15, score: 56, label: '.engineering technical extension' },
+  '.construction': { multiplier: 0.14, score: 54, label: '.construction trades extension' },
+  '.international': { multiplier: 0.15, score: 56, label: '.international global extension' },
+  '.entertainment': { multiplier: 0.14, score: 54, label: '.entertainment media extension' },
+  '.xyz': { multiplier: 0.14, score: 54, label: '.xyz modern budget extension', tierLabel: 'New gTLD' },
+  '.top': { multiplier: 0.12, score: 49, label: '.top budget gTLD', tierLabel: 'Budget gTLD' },
+  '.fun': { multiplier: 0.12, score: 49, label: '.fun casual gTLD', tierLabel: 'New gTLD' },
+  '.ink': { multiplier: 0.13, score: 51, label: '.ink creative gTLD', tierLabel: 'New gTLD' },
+  '.wtf': { multiplier: 0.13, score: 50, label: '.wtf viral gTLD', tierLabel: 'New gTLD' },
+  '.icu': { multiplier: 0.1, score: 44, label: '.icu budget gTLD', tierLabel: 'Budget gTLD' },
+  '.cfd': { multiplier: 0.09, score: 42, label: '.cfd budget gTLD', tierLabel: 'Budget gTLD' },
+  '.sbs': { multiplier: 0.09, score: 42, label: '.sbs budget gTLD', tierLabel: 'Budget gTLD' },
+  '.cyou': { multiplier: 0.09, score: 42, label: '.cyou budget gTLD', tierLabel: 'Budget gTLD' },
 };
+
+function resolveTldConfig(tld: string): TldConfigEntry {
+  const lower = tld.toLowerCase();
+  const matched = Object.hasOwn(TLD_CONFIG, lower) ? TLD_CONFIG[lower] : undefined;
+  if (matched) {
+    return {
+      multiplier: matched.multiplier,
+      score: matched.score,
+      label: matched.label,
+      tierLabel: matched.tierLabel ?? 'Vertical / Niche TLD',
+    };
+  }
+
+  // Punycode / Internationalized extension
+  if (lower.startsWith('.xn--')) {
+    return {
+      multiplier: 0.11,
+      score: 46,
+      label: `${lower} internationalized (IDN) extension`,
+      tierLabel: 'Internationalized (IDN) TLD',
+    };
+  }
+
+  // Unlisted 2-letter country-code TLD (e.g., .ar, .cl, .lu, .ee, .lv, .lt)
+  if (/^\.[a-z]{2}$/.test(lower)) {
+    return {
+      multiplier: 0.15,
+      score: 56,
+      label: `${lower} country-code extension`,
+      tierLabel: 'Country-Code TLD',
+    };
+  }
+
+  // Unlisted multi-part country-code TLD (e.g., .com.uy, .org.nz)
+  if (/^\.[a-z]{2,4}\.[a-z]{2}$/.test(lower)) {
+    return {
+      multiplier: 0.14,
+      score: 54,
+      label: `${lower} regional commercial extension`,
+      tierLabel: 'Country-Code TLD',
+    };
+  }
+
+  // Any other valid new gTLD (all 1,400+ ICANN extensions)
+  return {
+    multiplier: 0.13,
+    score: 50,
+    label: `${lower || 'specialty'} new gTLD extension`,
+    tierLabel: 'Specialty / New gTLD',
+  };
+}
 
 interface RootAnalysis {
   pronounceability: number; // 0..1
@@ -258,11 +532,7 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
   const metrics = computeAppraisalMetrics(cleanDomain);
   const analysis = analyzeRoot(metrics.root);
   const tldLower = metrics.tld.toLowerCase();
-  const tldInfo = TLD_CONFIG[tldLower] ?? {
-    multiplier: 0.14,
-    score: 50,
-    label: `${metrics.tld || 'specialty'} niche extension`,
-  };
+  const tldInfo = resolveTldConfig(tldLower);
 
   const len = metrics.length;
   const twoRecognizedWords =

@@ -228,7 +228,16 @@ export function SeoContentSection({
         <SponsorsBar />
 
         <p className="mt-6 px-2 text-xs text-neutral-400 dark:text-neutral-500">
-          © {new Date().getFullYear()} Alfa Name. Confirm final domain availability and pricing directly at registrars.
+          © {new Date().getFullYear()} Alfa Name. Confirm final domain availability and pricing directly at registrars. Sales data powered by{' '}
+          <a
+            href="https://namebio.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-neutral-400/60 underline-offset-2 transition-colors hover:text-black hover:decoration-[#E3FF00] dark:hover:text-[#E3FF00]"
+          >
+            NameBio
+          </a>
+          .
         </p>
       </footer>
     </div>

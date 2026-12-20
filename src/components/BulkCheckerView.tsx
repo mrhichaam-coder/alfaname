@@ -18,6 +18,11 @@ import {
   type BulkCheckResultItem,
   type DomainIdea,
 } from '../../shared/domainTypes.ts';
+import { splitDomainWithTld } from '../../shared/domainAppraisal.ts';
+import {
+  checkDnsAvailabilityClient,
+  readJsonSafely,
+} from '../utils/safeJson.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
 
 interface BulkCheckerViewProps {
@@ -94,26 +99,103 @@ export function BulkCheckerView({
     setIsChecking(true);
 
     try {
-      const res = await fetch('/api/domains/check-bulk', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({ domains: domains.slice(0, 50) }),
-      });
+      type BulkCheckPayload = {
+        results?: BulkCheckResultItem[];
+        checkedCount?: number;
+        availableCount?: number;
+        takenCount?: number;
+        unknownCount?: number;
+        skippedInvalidCount?: number;
+        error?: string;
+      };
+      const targetDomains = domains.slice(0, 50);
+      let serverPayload: BulkCheckPayload | null = null;
 
-      const payload = await res.json();
-      if (!res.ok) {
-        throw new Error(payload?.error || 'Could not complete bulk availability check.');
+      try {
+        const res = await fetch('/api/domains/check-bulk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({ domains: targetDomains }),
+        });
+
+        const parsed = await readJsonSafely<BulkCheckPayload>(res);
+        if (parsed.ok && parsed.data) {
+          if (!res.ok) {
+            throw new Error(
+              parsed.data.error || 'Could not complete bulk availability check.',
+            );
+          }
+          serverPayload = parsed.data;
+        }
+      } catch (apiErr) {
+        if ((apiErr as { name?: string })?.name === 'AbortError') throw apiErr;
+        if (
+          apiErr instanceof Error &&
+          /enter at least one|up to 50/i.test(apiErr.message)
+        ) {
+          throw apiErr;
+        }
       }
 
-      setResults(Array.isArray(payload?.results) ? payload.results : []);
-      setStats({
-        checkedCount: Number(payload?.checkedCount ?? 0),
-        availableCount: Number(payload?.availableCount ?? 0),
-        takenCount: Number(payload?.takenCount ?? 0),
-        unknownCount: Number(payload?.unknownCount ?? 0),
-        skippedInvalidCount: Number(payload?.skippedInvalidCount ?? 0),
-      });
+      if (serverPayload) {
+        setResults(Array.isArray(serverPayload.results) ? serverPayload.results : []);
+        setStats({
+          checkedCount: Number(serverPayload.checkedCount ?? 0),
+          availableCount: Number(serverPayload.availableCount ?? 0),
+          takenCount: Number(serverPayload.takenCount ?? 0),
+          unknownCount: Number(serverPayload.unknownCount ?? 0),
+          skippedInvalidCount: Number(serverPayload.skippedInvalidCount ?? 0),
+        });
+      } else {
+        // Fallback: check domains directly via CORS-enabled Google Public DNS-over-HTTPS
+        const fallbackResults: BulkCheckResultItem[] = [];
+        let skippedInvalidCount = 0;
+        const hostnameRegex =
+          /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
+
+        const validList: string[] = [];
+        for (const raw of targetDomains) {
+          const clean = raw
+            .trim()
+            .toLowerCase()
+            .replace(/^https?:\/\//, '')
+            .replace(/^www\./, '')
+            .replace(/\/.*$/, '');
+          if (hostnameRegex.test(clean)) validList.push(clean);
+          else skippedInvalidCount++;
+        }
+
+        const checked = await Promise.all(
+          validList.map(async (domain) => {
+            const { root, tld } = splitDomainWithTld(domain);
+            const dnsRes = await checkDnsAvailabilityClient(domain, controller.signal);
+            return {
+              domain,
+              name: root,
+              tld,
+              availabilityStatus: dnsRes.status,
+              availabilitySource: dnsRes.source,
+            } satisfies BulkCheckResultItem;
+          }),
+        );
+        fallbackResults.push(...checked);
+
+        const availableCount = fallbackResults.filter(
+          (r) => r.availabilityStatus === 'Available' || r.availabilityStatus === 'Likely Available',
+        ).length;
+        const takenCount = fallbackResults.filter((r) => r.availabilityStatus === 'Taken').length;
+        const unknownCount = fallbackResults.length - availableCount - takenCount;
+
+        setResults(fallbackResults);
+        setStats({
+          checkedCount: fallbackResults.length,
+          availableCount,
+          takenCount,
+          unknownCount,
+          skippedInvalidCount,
+        });
+      }
     } catch (err) {
       if ((err as { name?: string })?.name === 'AbortError') return;
       setError(err instanceof Error ? err.message : 'Unable to check domains right now.');

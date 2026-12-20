@@ -12,12 +12,17 @@ import {
   type AvailabilityStatus,
   type DomainIdea,
 } from '../../shared/domainTypes.ts';
+import {
+  formatCompactUsd,
+  type TldStatsResponse,
+} from '../../shared/namebioTypes.ts';
 
 interface DomainTableProps {
   items: DomainIdea[];
   activeVariationDomain: string | null;
   onAnalyze: (idea: DomainIdea) => void;
   onGenerateVariations: (idea: DomainIdea) => void;
+  tldStatsByExt?: Record<string, TldStatsResponse>;
 }
 
 export function getAvailabilityLabel(idea: Pick<DomainIdea, 'availabilityStatus' | 'availabilitySource'>): {
@@ -65,6 +70,7 @@ export function DomainTable({
   activeVariationDomain,
   onAnalyze,
   onGenerateVariations,
+  tldStatsByExt,
 }: DomainTableProps) {
   const [copiedDomain, setCopiedDomain] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -135,6 +141,14 @@ export function DomainTable({
                 <span className="font-mono tabular-nums">
                   SEO {idea.seoScore}
                 </span>
+                {tldStatsByExt?.[idea.tld]?.data.all_retail.price_avg ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums text-neutral-700 dark:text-[#E3FF00]/85">
+                      {idea.tld} avg {formatCompactUsd(tldStatsByExt[idea.tld].data.all_retail.price_avg)}
+                    </span>
+                  </>
+                ) : null}
               </div>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 dark:border-[#1F1F1F]">
@@ -235,7 +249,12 @@ export function DomainTable({
                       </p>
                     </td>
                     <td className="px-3 py-3 font-mono text-xs text-neutral-600 dark:text-neutral-300">
-                      {idea.tld}
+                      <div>{idea.tld}</div>
+                      {tldStatsByExt?.[idea.tld]?.data.all_retail.price_avg ? (
+                        <div className="text-[10px] text-neutral-500 dark:text-[#E3FF00]/80">
+                          avg {formatCompactUsd(tldStatsByExt[idea.tld].data.all_retail.price_avg)}
+                        </div>
+                      ) : null}
                     </td>
                     <td className="px-3 py-3 text-neutral-600 dark:text-neutral-400">
                       <span className="whitespace-nowrap">{idea.style}</span>

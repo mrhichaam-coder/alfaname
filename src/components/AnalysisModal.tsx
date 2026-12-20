@@ -18,6 +18,7 @@ import {
   type DeepAnalysis,
   type DomainIdea,
 } from '../../shared/domainTypes.ts';
+import { NameBioInlinePanel } from './NameBioInlinePanel.tsx';
 
 export interface AnalysisModalProps {
   idea: DomainIdea | null;
@@ -458,6 +459,13 @@ export function AnalysisModal({
 
           {activeTab === 'overview' && (
             <>
+              <div className="mb-6">
+                <NameBioInlinePanel
+                  keyword={idea.name}
+                  tld={idea.tld}
+                  title={`NameBio Market Data for ${idea.domain}`}
+                />
+              </div>
               {isLoading && (
                 <div
                   role="status"

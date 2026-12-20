@@ -609,7 +609,7 @@ export const AppraisalTierSchema = z.enum(APPRAISAL_TIERS);
 export type AppraisalTier = z.infer<typeof AppraisalTierSchema>;
 
 export const AppraiseRequestSchema = z.object({
-  domain: z.string().trim().min(3, 'Enter a valid domain name like example.com.').max(80),
+  domain: z.string().trim().min(3, 'Enter a valid domain name like example.com.').max(253),
   industry: z.string().trim().max(60).optional(),
   context: z.string().trim().max(400).optional(),
 });
@@ -617,7 +617,7 @@ export const AppraiseRequestSchema = z.object({
 export type AppraiseRequest = z.infer<typeof AppraiseRequestSchema>;
 
 export const DomainAppraisalSchema = z.object({
-  domain: z.string().trim().min(3).max(80),
+  domain: z.string().trim().min(3).max(253),
   estimatedValueLow: z.coerce.number().int().min(0).max(50000000),
   estimatedValueMid: z.coerce.number().int().min(0).max(50000000),
   estimatedValueHigh: z.coerce.number().int().min(0).max(50000000),

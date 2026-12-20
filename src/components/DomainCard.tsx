@@ -8,6 +8,10 @@ import {
   Loader2,
 } from 'lucide-react';
 import { buildRegistrarUrls, type DomainIdea } from '../../shared/domainTypes.ts';
+import {
+  formatCompactUsd,
+  type TldStatsResponse,
+} from '../../shared/namebioTypes.ts';
 
 interface DomainCardProps {
   idea: DomainIdea;
@@ -15,6 +19,7 @@ interface DomainCardProps {
   onAnalyze: (idea: DomainIdea) => void;
   onGenerateVariations: (idea: DomainIdea) => void;
   isVariation?: boolean;
+  tldStats?: TldStatsResponse;
 }
 
 function getScoreBarClass(score: number): string {
@@ -29,6 +34,7 @@ export function DomainCard({
   onAnalyze,
   onGenerateVariations,
   isVariation = false,
+  tldStats,
 }: DomainCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -135,6 +141,17 @@ export function DomainCard({
             <span className="font-medium text-amber-700 dark:text-amber-300">Unknown</span>
           ) : (
             <span>Check Availability</span>
+          )}
+          {tldStats && tldStats.data.all_retail.price_avg > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span
+                className="font-mono tabular-nums text-neutral-700 dark:text-[#E3FF00]/85"
+                title={`NameBio ${idea.tld} all-time retail average (${tldStats.data.all_retail.sale_count.toLocaleString()} sales)`}
+              >
+                {idea.tld} avg {formatCompactUsd(tldStats.data.all_retail.price_avg)}
+              </span>
+            </>
           )}
         </p>
 
