@@ -28,6 +28,7 @@ import {
   type GeneratorFormState,
 } from './components/ControlSidebar.tsx';
 import { CompoundWordsGenerator } from './components/CompoundWordsGenerator.tsx';
+import { GeoDomainsGenerator } from './components/GeoDomainsGenerator.tsx';
 import {
   ResultsToolbar,
   type ResultsViewMode,
@@ -1154,8 +1155,8 @@ export default function App() {
 
   const activeSeo = activePreset ?? DEFAULT_SEO;
   const activeSuggestions = activePreset?.suggestions ?? STARTER_PROMPTS;
-  const leftSidebarMode: 'description' | 'geo' | null =
-    activeTab === 'description' ? 'description' : activeTab === 'geo' ? 'geo' : null;
+  const leftSidebarMode: 'description' | null =
+    activeTab === 'description' ? 'description' : null;
   const hasLeftSidebar = leftSidebarMode !== null;
 
   const pageHeading =
@@ -1379,6 +1380,18 @@ export default function App() {
                   if (nextMode === 'description') navigateToTab('description');
                   else if (nextMode === 'geo') navigateToTab('geo');
                   else navigateToTab('two-words');
+                }}
+                onAnalyzeDomain={(item) => void fetchDeepAnalysis(item)}
+              />
+            )}
+
+            {activeTab === 'geo' && (
+              <GeoDomainsGenerator
+                mode="geo"
+                onModeChange={(nextMode) => {
+                  if (nextMode === 'description') navigateToTab('description');
+                  else if (nextMode === 'two-word') navigateToTab('two-words');
+                  else navigateToTab('geo');
                 }}
                 onAnalyzeDomain={(item) => void fetchDeepAnalysis(item)}
               />

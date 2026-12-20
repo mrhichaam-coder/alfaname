@@ -38,8 +38,7 @@ export function Header({
   onTabChange,
   onOpenMobileFilters,
 }: HeaderProps) {
-  const isGeneratorTab =
-    activeTab === 'description' || activeTab === 'geo';
+  const isGeneratorTab = activeTab === 'description';
 
   const navTabs: Array<{
     id: WorkspaceTab;

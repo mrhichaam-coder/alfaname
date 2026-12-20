@@ -692,7 +692,7 @@ export const GenerateRequestSchema = z
     allowNumbers: z.boolean().optional().default(false),
     wordPopularity: z.enum(['any', 'popular', 'balanced', 'unique']).optional().default('any'),
     shortenMode: z
-      .enum(['off', 'drop-vowels', 'blend-overlap', 'trim-endings'])
+      .enum(['off', 'city-abbr', 'drop-vowels', 'blend-overlap', 'trim-endings'])
       .optional()
       .default('off'),
     languages: z

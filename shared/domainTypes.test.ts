@@ -25,6 +25,14 @@ import {
   deduplicateCompoundResults,
   mapCompoundStateToGeneratePayload,
 } from '../src/types/compoundWords';
+import {
+  DEFAULT_GEO_STATE,
+  GEO_COUNTRY_PRESETS,
+  GEO_LOCATION_SOURCE_OPTIONS,
+  GEO_QUICK_PRESETS,
+  GEO_SERVICE_SOURCE_OPTIONS,
+  mapGeoStateToGeneratePayload,
+} from '../src/types/geoDomains';
 import { computeDeterministicAppraisal } from './domainAppraisal';
 import {
   computeMarketBenchmark,
@@ -530,6 +538,32 @@ describe('Compound Words two-part sources & custom wordlist', () => {
     ]);
     expect(deduped).toHaveLength(2);
     expect(deduped[0].domain).toBe('cloudmint.com');
+  });
+
+  it('maps GeoDomainsGenerator state and exposes country/service preset counts accurately', () => {
+    expect(GEO_LOCATION_SOURCE_OPTIONS).toHaveLength(4);
+    expect(GEO_SERVICE_SOURCE_OPTIONS).toHaveLength(5);
+    expect(GEO_QUICK_PRESETS).toHaveLength(7);
+    for (const preset of GEO_COUNTRY_PRESETS) {
+      expect(preset.count).toBe(preset.items.length);
+    }
+
+    const payload = mapGeoStateToGeneratePayload({
+      ...DEFAULT_GEO_STATE,
+      filters: {
+        ...DEFAULT_GEO_STATE.filters,
+        order: 'service-first',
+        length: 'short',
+        languages: ['Match City'],
+        shorten: 'city-abbr',
+      },
+    });
+    expect(payload.mode).toBe('geo');
+    expect(payload.geoOrder).toBe('Service + City');
+    expect(payload.maxLength).toBe(12);
+    expect(payload.languages).toEqual(['Match City']);
+    expect(payload.shortenMode).toBe('city-abbr');
+    expect(GenerateRequestSchema.safeParse(payload).success).toBe(true);
   });
 
   it('parses Google News RSS XML items safely', () => {

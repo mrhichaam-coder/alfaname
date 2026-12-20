@@ -1068,6 +1068,13 @@ app.post('/api/domains/generate', async (req, res) => {
             `- ACTIVE MODE: geo. Combine cities (${resolvedCities.join(', ')}) with jobs/services (${resolvedJobs.join(', ') || 'local services'})${resolvedGeoNiches.length > 0 ? ` or niches (${resolvedGeoNiches.join(', ')})` : ''}.`,
             geoOrderRule,
             '- Use strategy "Exact-Geo" for clean city+service matches.',
+            shortenMode === 'city-abbr'
+              ? '- SHORTENING RULE (City Abbreviations): Mix full city names with crisp airport/metro abbreviations (e.g., ATX, NYC, LDN, LA, SF, MIA, DXB).'
+              : shortenMode === 'drop-vowels'
+                ? '- SHORTENING RULE (Drop vowels): Apply light vowel-drop stylization where natural and easy to read.'
+                : shortenMode === 'trim-endings'
+                  ? '- SHORTENING RULE (Trim endings): Clip longer service words to concise roots where natural.'
+                  : '',
           ]
         : isTwoWordMode
           ? [
