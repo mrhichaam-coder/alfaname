@@ -206,8 +206,8 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
   },
 ];
 
-export function getNichePresetFromHash(hash: string): NicheSeoPreset | null {
-  const match = hash.match(/^#\/niche\/([a-z0-9-]+)\/?$/i);
+export function getNichePresetFromHash(hashOrPath: string): NicheSeoPreset | null {
+  const match = hashOrPath.match(/^#?\/niche\/([a-z0-9-]+)\/?$/i);
   if (!match) return null;
   const slug = match[1].toLowerCase();
   return NICHE_PRESETS.find((preset) => preset.slug === slug) ?? null;

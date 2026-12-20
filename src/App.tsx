@@ -162,26 +162,34 @@ function getInitialTheme(): 'light' | 'dark' {
   return 'light';
 }
 
+function getCurrentRouteString(): string {
+  if (typeof window === 'undefined') return '/';
+  const h = window.location.hash.replace(/^#/, '');
+  if (h && h !== '/') return h.toLowerCase().replace(/\/+$/, '');
+  const p = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  return p || '/';
+}
+
 function getInitialPreset(): NicheSeoPreset | null {
   if (typeof window === 'undefined') return null;
-  return getNichePresetFromHash(window.location.hash);
+  return getNichePresetFromHash(getCurrentRouteString());
 }
 
 function getInitialTabFromHash(): WorkspaceTab {
   if (typeof window === 'undefined') return 'home';
-  const h = window.location.hash.toLowerCase().replace(/\/+$/, '');
-  if (h === '#/description') return 'description';
-  if (h === '#/two-words') return 'two-words';
-  if (h === '#/geo') return 'geo';
-  if (h === '#/checker') return 'checker';
-  if (h === '#/appraisal') return 'appraisal';
-  if (h === '#/articles' || h.startsWith('#/articles/')) return 'articles';
-  if (h === '#/privacy') return 'privacy';
-  if (h === '#/terms') return 'terms';
-  if (h === '#/about') return 'about';
-  if (h === '#/contact') return 'contact';
-  if (h.startsWith('#/niche/')) {
-    const preset = getNichePresetFromHash(window.location.hash);
+  const r = getCurrentRouteString();
+  if (r === '/description') return 'description';
+  if (r === '/two-words') return 'two-words';
+  if (r === '/geo') return 'geo';
+  if (r === '/checker') return 'checker';
+  if (r === '/appraisal') return 'appraisal';
+  if (r === '/articles' || r.startsWith('/articles/')) return 'articles';
+  if (r === '/privacy') return 'privacy';
+  if (r === '/terms') return 'terms';
+  if (r === '/about') return 'about';
+  if (r === '/contact') return 'contact';
+  if (r.startsWith('/niche/')) {
+    const preset = getNichePresetFromHash(r);
     if (preset?.formPatch?.mode === 'geo') return 'geo';
     if (preset?.formPatch?.mode === 'two-word') return 'two-words';
     return 'description';
@@ -191,7 +199,8 @@ function getInitialTabFromHash(): WorkspaceTab {
 
 function getInitialArticleSlugFromHash(): string | null {
   if (typeof window === 'undefined') return null;
-  const match = window.location.hash.match(/^#\/articles\/([a-z0-9-]+)\/?$/i);
+  const r = getCurrentRouteString();
+  const match = r.match(/^\/articles\/([a-z0-9-]+)$/i);
   return match ? match[1].toLowerCase() : null;
 }
 
@@ -425,7 +434,7 @@ export default function App() {
       if (nextMode) {
         setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
       }
-      const nextPreset = getNichePresetFromHash(window.location.hash);
+      const nextPreset = getNichePresetFromHash(getCurrentRouteString());
       setActivePreset((prev) => {
         if (prev?.slug === nextPreset?.slug) return prev;
         if (nextPreset) {
@@ -443,7 +452,11 @@ export default function App() {
       });
     };
     window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
   }, []);
 
   // Dynamically update title, description, Open Graph, Twitter Card, and canonical tags
@@ -527,14 +540,13 @@ export default function App() {
 
     const canonicalUrl =
       window.location.origin +
-      window.location.pathname +
       (activeArticle
-        ? `#/articles/${activeArticle.slug}`
+        ? `/articles/${activeArticle.slug}`
         : isPresetActive
-          ? `#/niche/${activePreset!.slug}`
+          ? `/niche/${activePreset!.slug}`
           : activeTab !== 'home'
-            ? `#/${activeTab}`
-            : '');
+            ? `/${activeTab}`
+            : '/');
 
     const defaultKeywords =
       'AI domain name generator, domain name appraisal, domain availability checker, bulk domain checker, brandable domain names, geo domain generator, two-word domain generator, Alfa Name';
