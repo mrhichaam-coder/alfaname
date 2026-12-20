@@ -26,7 +26,7 @@ export async function readJsonSafely<T = Record<string, unknown>>(
 
 export function buildNonJsonErrorMessage(res: Response, fallback: string): string {
   if (res.status === 404) {
-    return 'Backend API endpoint is unavailable in this hosting environment.';
+    return 'API route not found (404). Make sure the backend server or Vercel /api serverless function is deployed with GEMINI_API_KEY configured.';
   }
   if (res.status >= 500) {
     return 'The server returned an unexpected error. Please try again in a moment.';

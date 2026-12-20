@@ -1315,7 +1315,16 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start Alfa Name server:', err);
-  process.exit(1);
-});
+export { app };
+
+const isDirectEntry =
+  !process.env.VERCEL &&
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectEntry) {
+  startServer().catch((err) => {
+    console.error('Failed to start Alfa Name server:', err);
+    process.exit(1);
+  });
+}
