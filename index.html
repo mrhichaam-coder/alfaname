@@ -3,6 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        try {
+          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (
+            typeof window.fetch === 'function' &&
+            (!desc || (!desc.writable && desc.configurable))
+          ) {
+            Object.defineProperty(window, 'fetch', {
+              value: window.fetch.bind(window),
+              writable: true,
+              configurable: true,
+              enumerable: true,
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M9MWBW89"></script>
     <script>

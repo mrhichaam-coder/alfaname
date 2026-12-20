@@ -61,6 +61,18 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://alfaname.com/#/articles</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://alfaname.com/#/articles/domain-sales-report-5308-com-21428</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://alfaname.com/#/about</loc>
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>

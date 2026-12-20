@@ -36,6 +36,7 @@ import { DomainSkeletons } from './components/DomainSkeletons.tsx';
 import { BulkCheckerView } from './components/BulkCheckerView.tsx';
 import { AppraisalView } from './components/AppraisalView.tsx';
 import { InfoPagesView, type InfoPageTab } from './components/InfoPagesView.tsx';
+import { ArticlesView } from './components/ArticlesView.tsx';
 import { AnalysisModal } from './components/AnalysisModal.tsx';
 import { SeoContentSection } from './components/SeoContentSection.tsx';
 import {
@@ -43,6 +44,7 @@ import {
   getNichePresetFromHash,
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
+import { DOMAIN_ARTICLES } from './data/domainArticles.ts';
 
 const THEME_STORAGE_KEY = 'nameforge-theme';
 const SIDEBAR_WIDTH_STORAGE_KEY = 'alfaname-sidebar-width-v1';
@@ -147,6 +149,7 @@ function getInitialTabFromHash(): WorkspaceTab {
   if (h === '#/geo') return 'geo';
   if (h === '#/checker') return 'checker';
   if (h === '#/appraisal') return 'appraisal';
+  if (h === '#/articles' || h.startsWith('#/articles/')) return 'articles';
   if (h === '#/privacy') return 'privacy';
   if (h === '#/terms') return 'terms';
   if (h === '#/about') return 'about';
@@ -158,6 +161,12 @@ function getInitialTabFromHash(): WorkspaceTab {
     return 'description';
   }
   return 'home';
+}
+
+function getInitialArticleSlugFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.hash.match(/^#\/articles\/([a-z0-9-]+)\/?$/i);
+  return match ? match[1].toLowerCase() : null;
 }
 
 function isInfoPage(tab: WorkspaceTab): tab is InfoPageTab {
@@ -179,6 +188,7 @@ function tabToMode(tab: WorkspaceTab): 'description' | 'two-word' | 'geo' | null
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromHash);
+  const [articleSlug, setArticleSlug] = useState<string | null>(getInitialArticleSlugFromHash);
   const [viewMode, setViewMode] = useState<ResultsViewMode>('grid');
   const [bulkSeedDomains, setBulkSeedDomains] = useState<string[] | undefined>(undefined);
   const [bulkInitialMode, setBulkInitialMode] = useState<'root' | 'bulk' | undefined>(undefined);
@@ -298,6 +308,9 @@ export default function App() {
 
   const navigateToTab = useCallback((tab: WorkspaceTab, updateHash = true) => {
     setActiveTab(tab);
+    if (tab === 'articles') {
+      setArticleSlug(null);
+    }
     setMobileFiltersOpen(false);
     setValidationError(null);
     const nextMode = tabToMode(tab);
@@ -311,6 +324,19 @@ export default function App() {
       }
     }
     if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleSelectArticle = useCallback((slug: string | null) => {
+    setActiveTab('articles');
+    setArticleSlug(slug);
+    setMobileFiltersOpen(false);
+    if (typeof window !== 'undefined') {
+      const nextHash = slug ? `#/articles/${slug}` : '#/articles';
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
@@ -357,6 +383,7 @@ export default function App() {
     const handleHashChange = () => {
       const nextTab = getInitialTabFromHash();
       setActiveTab(nextTab);
+      setArticleSlug(getInitialArticleSlugFromHash());
       const nextMode = tabToMode(nextTab);
       if (nextMode) {
         setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
@@ -410,6 +437,11 @@ export default function App() {
         description:
           'Get an instant, consistent domain name appraisal with estimated market value, brandability, commercial SEO, and liquidity scores plus live DNS status.',
       },
+      articles: {
+        title: 'Domain Name Guides & Strategy Articles | Alfa Name',
+        description:
+          'Read practical articles on choosing brandable .com domains, domain appraisal factors, geo SEO domains, and RDAP availability checks.',
+      },
       privacy: {
         title: 'Privacy Policy — Data & Storage | Alfa Name',
         description:
@@ -436,7 +468,19 @@ export default function App() {
       Boolean(activePreset) &&
       (activeTab === 'description' || activeTab === 'two-words' || activeTab === 'geo');
 
-    const seo = isPresetActive ? activePreset! : pageSeoMap[activeTab] ?? DEFAULT_SEO;
+    const activeArticle =
+      activeTab === 'articles' && articleSlug
+        ? DOMAIN_ARTICLES.find((a) => a.slug === articleSlug) ?? null
+        : null;
+
+    const seo = activeArticle
+      ? {
+          title: activeArticle.metaTitle ?? `${activeArticle.title} | Alfa Name`,
+          description: activeArticle.metaDescription ?? activeArticle.excerpt,
+        }
+      : isPresetActive
+        ? activePreset!
+        : pageSeoMap[activeTab] ?? DEFAULT_SEO;
     document.title = seo.title;
 
     const setMeta = (selector: string, attribute: 'content' | 'href', value: string) => {
@@ -447,21 +491,97 @@ export default function App() {
     const canonicalUrl =
       window.location.origin +
       window.location.pathname +
-      (isPresetActive
-        ? `#/niche/${activePreset!.slug}`
-        : activeTab !== 'home'
-          ? `#/${activeTab}`
-          : '');
+      (activeArticle
+        ? `#/articles/${activeArticle.slug}`
+        : isPresetActive
+          ? `#/niche/${activePreset!.slug}`
+          : activeTab !== 'home'
+            ? `#/${activeTab}`
+            : '');
+
+    const defaultKeywords =
+      'AI domain name generator, domain name appraisal, domain availability checker, bulk domain checker, brandable domain names, geo domain generator, two-word domain generator, Alfa Name';
+    const defaultImage = `${window.location.origin}/src/assets/images/namefo_og_banner_1797618220660.jpg`;
+    const defaultImageAlt = 'Alfa Name — AI Domain Name Generator & Appraisal Tool';
+
+    const resolvedImage = activeArticle?.featuredImage
+      ? `${window.location.origin}${activeArticle.featuredImage}`
+      : defaultImage;
+    const resolvedImageAlt = activeArticle?.featuredImageAlt ?? defaultImageAlt;
 
     setMeta('meta[name="title"]', 'content', seo.title);
     setMeta('meta[name="description"]', 'content', seo.description);
+    setMeta(
+      'meta[name="keywords"]',
+      'content',
+      activeArticle?.metaKeywords ?? defaultKeywords,
+    );
+    setMeta('meta[property="og:type"]', 'content', activeArticle ? 'article' : 'website');
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'content', seo.description);
+    setMeta('meta[property="og:image"]', 'content', resolvedImage);
+    setMeta('meta[property="og:image:alt"]', 'content', resolvedImageAlt);
     setMeta('#nf-og-url', 'content', canonicalUrl);
     setMeta('meta[name="twitter:title"]', 'content', seo.title);
     setMeta('meta[name="twitter:description"]', 'content', seo.description);
+    setMeta('meta[name="twitter:image"]', 'content', resolvedImage);
+    setMeta('meta[name="twitter:image:alt"]', 'content', resolvedImageAlt);
     setMeta('#nf-canonical-link', 'href', canonicalUrl);
-  }, [activePreset, activeTab]);
+
+    const existingPubMeta = document.querySelector('meta[property="article:published_time"]');
+    if (activeArticle?.isoDate) {
+      if (existingPubMeta) {
+        existingPubMeta.setAttribute('content', activeArticle.isoDate);
+      } else {
+        const meta = document.createElement('meta');
+        meta.setAttribute('property', 'article:published_time');
+        meta.setAttribute('content', activeArticle.isoDate);
+        document.head.appendChild(meta);
+      }
+    } else if (existingPubMeta) {
+      existingPubMeta.remove();
+    }
+
+    const existingLd = document.getElementById('nf-article-ldjson');
+    if (activeArticle) {
+      const ldData = {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: activeArticle.title,
+        description: seo.description,
+        image: [resolvedImage],
+        datePublished: activeArticle.isoDate ?? '2026-12-20',
+        dateModified: activeArticle.isoDate ?? '2026-12-20',
+        author: {
+          '@type': 'Organization',
+          name: 'Alfa Name',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Alfa Name',
+          logo: {
+            '@type': 'ImageObject',
+            url: `${window.location.origin}/assets/alfaname-icon-black.png`,
+          },
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': canonicalUrl,
+        },
+      };
+      if (existingLd) {
+        existingLd.textContent = JSON.stringify(ldData);
+      } else {
+        const script = document.createElement('script');
+        script.id = 'nf-article-ldjson';
+        script.type = 'application/ld+json';
+        script.textContent = JSON.stringify(ldData);
+        document.head.appendChild(script);
+      }
+    } else if (existingLd) {
+      existingLd.remove();
+    }
+  }, [activePreset, activeTab, articleSlug]);
 
   const handleResetForm = useCallback(() => {
     const locked = tabToMode(activeTab);
@@ -1110,6 +1230,14 @@ export default function App() {
 
             {activeTab === 'appraisal' && (
               <AppraisalView />
+            )}
+
+            {activeTab === 'articles' && (
+              <ArticlesView
+                selectedSlug={articleSlug}
+                onSelectArticle={handleSelectArticle}
+                onNavigate={(tab) => navigateToTab(tab)}
+              />
             )}
 
             {isInfoPage(activeTab) && (

@@ -17,14 +17,15 @@ interface SeoContentSectionProps {
 }
 
 const FOOTER_INFO_PAGES: Array<{
-  id: Extract<WorkspaceTab, 'privacy' | 'terms' | 'about' | 'contact'>;
+  id: Extract<WorkspaceTab, 'articles' | 'privacy' | 'terms' | 'about' | 'contact'>;
   label: string;
   href: string;
 }> = [
-  { id: 'privacy', label: 'Privacy Policy', href: '/#/privacy' },
-  { id: 'terms', label: 'Terms of Service', href: '/#/terms' },
+  { id: 'articles', label: 'Articles', href: '/#/articles' },
   { id: 'about', label: 'About Us', href: '/#/about' },
   { id: 'contact', label: 'Contact Us', href: '/#/contact' },
+  { id: 'privacy', label: 'Privacy Policy', href: '/#/privacy' },
+  { id: 'terms', label: 'Terms of Service', href: '/#/terms' },
 ];
 
 export function SeoContentSection({
@@ -193,9 +194,9 @@ export function SeoContentSection({
             </ul>
           </nav>
 
-          <nav aria-label="Company and legal">
+          <nav aria-label="Resources and legal">
             <h2 className="text-xs font-semibold text-black dark:text-white">
-              Company & Legal
+              Resources & Legal
             </h2>
             <ul className="mt-2.5 flex flex-wrap justify-center gap-x-5 gap-y-2 px-2 text-xs sm:gap-x-6">
               {FOOTER_INFO_PAGES.map((item) => {

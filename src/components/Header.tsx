@@ -17,6 +17,7 @@ export type WorkspaceTab =
   | 'geo'
   | 'checker'
   | 'appraisal'
+  | 'articles'
   | 'privacy'
   | 'terms'
   | 'about'
