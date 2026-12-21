@@ -89,6 +89,118 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'two-word-domain-names-real-world-examples-strategies',
+    title: 'Two-Word Domain Names: Real-World Examples & Strategies for Business',
+    category: 'Branding',
+    readTime: '7 min read',
+    publishedAt: 'December 21, 2026',
+    isoDate: '2026-12-21',
+    excerpt:
+      'Finding a single-word .com domain today is nearly impossible without a six- or seven-figure budget. Learn the five proven two-word domain formulas used by Facebook, Dropbox, PayPal, and Blue Apron—and four practical rules to pick your own.',
+    metaTitle: 'Two-Word Domain Names: Real-World Examples & Strategies | Alfa Name',
+    metaDescription:
+      'Explore 5 proven two-word domain name formulas with real-world examples like Facebook.com, Dropbox.com, PayPal.com, and BlueApron.com—plus 4 rules for choosing a memorable business domain.',
+    metaKeywords:
+      'two-word domain names, compound domain examples, business domain naming strategies, noun + noun domain names, verb + noun domains, adjective + noun domains, radio test domain, Alfa Name',
+    xSharePost:
+      'Two-word domain names power brands like Dropbox, PayPal, and Blue Apron — 5 formulas & real-world examples.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_d8abec8f19adc7ba_e1310284.jpeg',
+    featuredImageAlt:
+      'Two-Word Domain Names blueprint showing Compound Nouns, Verb + Noun, Adjective + Noun, and Prefix/Suffix Workarounds with real-world examples like Facebook.com, Dropbox.com, PayPal.com, and BlueApron.com',
+    featuredImageCaption:
+      'Five proven two-word domain formulas used by global brands—from compound nouns and action pairs to vivid descriptors and prefix/suffix workarounds.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    keyTakeaways: [
+      'High availability and lower cost: combining two familiar words unlocks millions of unregistered or affordable .com options without a six-figure budget.',
+      'Five proven formulas cover nearly every business: Compound Nouns, Action & Outcome (Verb + Noun), Descriptive & Vivid (Adjective + Noun), Direct Action Prefixes, and Categorical Suffixes.',
+      'Two-word combinations carry built-in storytelling, stronger trademark defensibility, and memorable rhythm like DoorDash and PayPal.',
+      'Before registering, pass the Radio Test, keep length under 15 characters, skip hyphens, and check USPTO or local trademark registries.',
+    ],
+    sections: [
+      {
+        heading: 'Why two-word domain names work',
+        paragraphs: [
+          'Finding a single-word .com domain name today is nearly impossible without a six- or seven-figure budget. Virtually every generic dictionary word was claimed decades ago. Fortunately, you don’t need a single-word domain to build a global brand. Some of the world’s most iconic companies—from Facebook and Dropbox to PayPal and Blue Apron—rely on two-word domain names.',
+          'Two-word domains combine familiarity, availability, and trademark strength while remaining easy to say, spell, and remember:',
+          '• High Availability: Combining two words opens up millions of unique combinations that are still unregistered or affordable to acquire.',
+          '• Built-In Storytelling: Pairing two words immediately creates a mental image or communicates what your business does.',
+          '• Trademark Protection: Common single words like "Apple" or "Target" are hard to trademark unless completely distinct from your industry. Combining two words creates an inherently defensible brand.',
+          '• Natural Rhythm: Humans naturally remember alliterative or rhythmic pairs like DoorDash or PayPal.',
+        ],
+      },
+      {
+        heading: '1. The Compound Noun (Noun + Noun)',
+        paragraphs: [
+          'The most successful modern startup pattern. You take two unrelated or complementary nouns and fuse them into a single brand. The result often creates an entirely new, evocative meaning.',
+          '• Facebook.com (Face + Book) — Originally a student directory, now a global tech giant.',
+          '• Dropbox.com (Drop + Box) — Instantly conveys a place to store files.',
+          '• Mailchimp.com (Mail + Chimp) — Combines the utility of email with a playful mascot.',
+          '• Salesforce.com (Sales + Force) — Conveys an unstoppable team and engine for sales.',
+          '• Coinbase.com (Coin + Base) — Positions itself as the foundation for digital currency.',
+          '• Cloudflare.com (Cloud + Flare) — Signifies web infrastructure and protection.',
+          '• WordPress.com (Word + Press) — An evocative nod to modern publishing.',
+        ],
+      },
+      {
+        heading: '2. Action & Outcome (Verb + Noun)',
+        paragraphs: [
+          'These domains state what your user does, making them ideal for transaction-led, software, and delivery platforms.',
+          '• PayPal.com (Pay + Pal) — A friendly companion for online transactions.',
+          '• DoorDash.com (Door + Dash) — Evokes speed and delivery straight to your home.',
+          '• Snapchat.com (Snap + Chat) — Captures the quick, casual nature of sending photos.',
+          '• Wealthfront.com (Wealth + Front) — Suggests leading and managing your financial future.',
+          '• WeTransfer.com (We + Transfer) — Simple, collaborative, and action-oriented.',
+          '• Skillshare.com (Skill + Share) — Directly states the mission of community education.',
+        ],
+      },
+      {
+        heading: '3. Descriptive & Vivid (Adjective + Noun)',
+        paragraphs: [
+          'Adding a sensory or evocative adjective to a functional noun creates an instant visual anchor.',
+          '• BlueApron.com (Blue + Apron) — Evokes culinary craftsmanship and chef culture.',
+          '• BigCommerce.com (Big + Commerce) — Projects scale, authority, and enterprise power.',
+          '• RedBull.com (Red + Bull) — Conveys energy, strength, and boldness.',
+          '• Greenlight.com (Green + Light) — Symbolizes permission, money (fintech), and moving forward.',
+          '• Sweetgreen.com (Sweet + Green) — Evokes fresh, appetizing, healthy food.',
+          '• DarkTrace.com (Dark + Trace) — Sharp imagery for cybersecurity and threat detection.',
+        ],
+      },
+      {
+        heading: '4. Direct Action Prefixes (Verb + Brand Name)',
+        paragraphs: [
+          'If your primary brand name is already registered on .com, using a natural call-to-action prefix is an industry-standard workaround.',
+          '• GetFlow.com (Get + Flow) — Commonly used by software and productivity tools.',
+          '• TryGhost.com (Try + Ghost) — Used by Ghost CMS before acquiring ghost.org.',
+          '• JoinSecret.com (Join + Secret) — Creates a sense of community and exclusivity.',
+          '• GoCardless.com (Go + Cardless) — Active, forward-moving prefix for fintech.',
+          '• MeetFrank.com (Meet + Frank) — Humanizes a recruiting or service brand.',
+        ],
+      },
+      {
+        heading: '5. Categorical Suffixes (Brand + Industry/Hub)',
+        paragraphs: [
+          'Adding a functional descriptor to your core word makes the domain instantly clear to customers and search engines alike.',
+          '• StripeAtlas.com (Stripe + Atlas) — Specific sub-product and service naming.',
+          '• MakerHub.com (Maker + Hub) — Denotes community, workspace, or platform.',
+          '• CareLabs.com (Care + Labs) — Commonly used in healthcare, biotech, and innovation.',
+          '• FintechHQ.com (Fintech + HQ) — Establishes authority and headquarters presence.',
+        ],
+      },
+      {
+        heading: '4 rules for choosing your two-word domain',
+        paragraphs: [
+          '• The "Radio Test": Say the domain out loud. Would someone know how to spell it on the phone? Avoid awkward double letters where words meet (for example, FastTime.com can look like Fastime).',
+          '• Keep It Short (Under 15 Characters): Aim for short words with 1 to 2 syllables each (such as Drop + Box = 7 letters, 2 syllables).',
+          '• Avoid Hyphens: Skip my-business.com. People forget dashes, and users will accidentally type the hyphenless version, sending traffic to your competitor.',
+          '• Check Trademarks First: Before registering, search USPTO or local trademark registries to make sure neither word combination infringes on an existing business in your sector.',
+        ],
+      },
+    ],
+    ctaLabel: 'Try the Two-Word Domain Generator',
+    ctaTarget: 'two-words',
+  },
+  {
     slug: 'how-to-name-a-startup-when-all-com-domains-are-taken',
     title: 'How to Name a Startup When All .COM Domains Are Taken',
     category: 'Strategy',

@@ -14,6 +14,7 @@ Allow: /niche/restaurant
 Allow: /niche/ecommerce
 Allow: /niche/local-business
 Allow: /articles
+Allow: /articles/two-word-domain-names-real-world-examples-strategies
 Allow: /articles/how-to-name-a-startup-when-all-com-domains-are-taken
 Allow: /articles/december-19-domain-market-recap-332k-sales-5308-com
 Allow: /articles/2026-domain-market-records-shop-com-eco-ai-google-news

@@ -565,15 +565,46 @@ export function ArticlesView({
                   {section.heading}
                 </h2>
               </div>
-              <div className="mt-3 space-y-3">
-                {section.paragraphs.map((paragraph) => (
-                  <p
-                    key={paragraph}
-                    className="text-sm leading-relaxed text-neutral-700 sm:text-[15px] dark:text-neutral-300"
-                  >
-                    {paragraph}
-                  </p>
-                ))}
+              <div className="mt-3 space-y-2.5">
+                {section.paragraphs.map((paragraph) => {
+                  if (paragraph.startsWith('• ')) {
+                    const body = paragraph.slice(2);
+                    const sepIdx = body.indexOf(' — ');
+                    const colonIdx = sepIdx === -1 ? body.indexOf(': ') : -1;
+                    const splitIdx = sepIdx !== -1 ? sepIdx : colonIdx;
+                    const sepLen = sepIdx !== -1 ? 3 : 2;
+                    return (
+                      <div
+                        key={paragraph}
+                        className="flex items-start gap-2.5 pl-1 text-sm leading-relaxed text-neutral-700 sm:text-[15px] dark:text-neutral-300"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-black dark:bg-[#E3FF00]"
+                        />
+                        {splitIdx !== -1 ? (
+                          <p>
+                            <strong className="font-semibold text-neutral-950 dark:text-white">
+                              {body.slice(0, splitIdx)}
+                            </strong>
+                            {body.slice(splitIdx, splitIdx + sepLen)}
+                            {body.slice(splitIdx + sepLen)}
+                          </p>
+                        ) : (
+                          <p>{body}</p>
+                        )}
+                      </div>
+                    );
+                  }
+                  return (
+                    <p
+                      key={paragraph}
+                      className="text-sm leading-relaxed text-neutral-700 sm:text-[15px] dark:text-neutral-300"
+                    >
+                      {paragraph}
+                    </p>
+                  );
+                })}
               </div>
             </section>
           ))}

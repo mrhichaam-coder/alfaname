@@ -6,37 +6,32 @@
     <script>
       (function () {
         try {
-          var currentFetch = window.fetch;
-          if (typeof currentFetch === 'function') {
-            var boundFetch = currentFetch.bind(window);
-            var winDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
-            if (
-              !winDesc ||
-              (winDesc.configurable &&
-                (!winDesc.writable || (winDesc.get && !winDesc.set)))
-            ) {
-              Object.defineProperty(window, 'fetch', {
-                value: boundFetch,
-                writable: true,
-                configurable: true,
-                enumerable: true,
-              });
-            }
+          var makeWritable = function (target, desc) {
+            if (!desc || !desc.configurable || !desc.get || desc.set) return;
+            var origGet = desc.get;
+            var hasOverride = false;
+            var overrideVal;
+            Object.defineProperty(target, 'fetch', {
+              configurable: true,
+              enumerable: Boolean(desc.enumerable),
+              get: function () {
+                return hasOverride ? overrideVal : origGet.call(this);
+              },
+              set: function (next) {
+                overrideVal = next;
+                hasOverride = true;
+              },
+            });
+          };
+
+          var winDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (winDesc) {
+            makeWritable(window, winDesc);
+          } else {
             var proto = Object.getPrototypeOf(window);
-            if (proto) {
-              var protoDesc = Object.getOwnPropertyDescriptor(proto, 'fetch');
-              if (
-                protoDesc &&
-                protoDesc.configurable &&
-                (!protoDesc.writable || (protoDesc.get && !protoDesc.set))
-              ) {
-                Object.defineProperty(proto, 'fetch', {
-                  value: currentFetch,
-                  writable: true,
-                  configurable: true,
-                  enumerable: true,
-                });
-              }
+            var protoDesc = proto ? Object.getOwnPropertyDescriptor(proto, 'fetch') : null;
+            if (protoDesc && protoDesc.configurable && protoDesc.get && !protoDesc.set) {
+              makeWritable(window, protoDesc);
             }
           }
         } catch (e) {}
@@ -44,14 +39,20 @@
         window.addEventListener(
           'error',
           function (event) {
-            if (
-              event &&
-              typeof event.filename === 'string' &&
-              /^(chrome|moz|safari)-extension:\/\//i.test(event.filename) &&
-              typeof event.message === 'string' &&
-              event.message.indexOf('fetch') !== -1
-            ) {
+            if (!event) return;
+            var msg =
+              (typeof event.message === 'string' && event.message) ||
+              (event.error && typeof event.error.message === 'string' && event.error.message) ||
+              '';
+            var stack =
+              event.error && typeof event.error.stack === 'string' ? event.error.stack : '';
+            var filename = typeof event.filename === 'string' ? event.filename : '';
+            var isExtension =
+              /^(chrome|moz|safari|safari-web)-extension:\/\//i.test(filename) ||
+              /(chrome|moz|safari|safari-web)-extension:\/\//i.test(stack);
+            if (isExtension && msg.indexOf('fetch') !== -1) {
               event.preventDefault();
+              event.stopImmediatePropagation();
             }
           },
           true
