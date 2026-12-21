@@ -113,6 +113,13 @@ export const WORDLIST_PRESETS: readonly CompoundPresetItem[] = [
     count: uniqueWords(COMPOUND_WORDLISTS['Power Words']).length,
   },
   {
+    id: 'two-word-brands',
+    label: 'Two-Word Brands',
+    apiName: 'Two-Word Brands',
+    words: uniqueWords(COMPOUND_WORDLISTS['Two-Word Brands']),
+    count: uniqueWords(COMPOUND_WORDLISTS['Two-Word Brands']).length,
+  },
+  {
     id: 'corporate-prefixes',
     label: 'Corporate Prefixes',
     apiName: 'Corporate Prefixes',

@@ -60,6 +60,12 @@ export const TWO_WORD_POWER_WORDS: readonly string[] = [
   'Remote', 'Flow', 'Grow', 'Alpha', 'Land', 'Kids', 'Keep', 'Explore', 'Equity', 'Academy',
   'Pay', 'Luxury', 'Chess', 'Pure', 'Static', 'Elegance', 'Source', 'Marketing', 'Library', 'Frame',
   'Content', 'Trading', 'Binary',
+  // Added from Two-Word Domain Names real-world brand examples
+  'Face', 'Drop', 'Box', 'Mail', 'Chimp', 'Sales', 'Force', 'Coin', 'Cloud', 'Flare',
+  'Word', 'Press', 'Pal', 'Door', 'Dash', 'Snap', 'Chat', 'Wealth', 'Front', 'We',
+  'Transfer', 'Share', 'Blue', 'Apron', 'Commerce', 'Red', 'Bull', 'Green', 'Light', 'Sweet',
+  'Dark', 'Trace', 'Get', 'Try', 'Ghost', 'Join', 'Secret', 'Go', 'Cardless', 'Meet',
+  'Frank', 'Stripe', 'Atlas', 'Maker', 'Hub', 'Care', 'Labs', 'Fintech', 'HQ',
 ];
 
 export const DOMAIN_PREFIXES: readonly string[] = [
@@ -69,6 +75,8 @@ export const DOMAIN_PREFIXES: readonly string[] = [
   'Multi', 'Inter', 'Micro', 'Macro', 'Ever', 'Easy', 'Open', 'Next', 'First', 'Top',
   'Best', 'Peak', 'Prime', 'Hey', 'Use', 'Deep', 'Clear', 'Quick', 'Insta', 'Snap',
   'High', 'Solo', 'Velo', 'Swift', 'Flash', 'Bright',
+  // Added from Two-Word Domain Names article
+  'Join', 'Meet', 'We', 'Pay', 'Big', 'Blue', 'Red', 'Green', 'Sweet', 'Dark',
 ];
 
 export const DOMAIN_SUFFIXES: readonly string[] = [
@@ -79,6 +87,9 @@ export const DOMAIN_SUFFIXES: readonly string[] = [
   'ist', 'ity', 'ment', 'ness', 'ful', 'less', 'ward', 'way', 'side', 'land',
   'ville', 'topia', 'verse', 'sphere', 'space', 'desk', 'book', 'list', 'link', 'line',
   'form', 'forge', 'loop', 'wave', 'mind',
+  // Added from Two-Word Domain Names article
+  'force', 'press', 'pal', 'dash', 'chat', 'front', 'share', 'commerce', 'light', 'trace',
+  'atlas', 'care',
 ];
 
 export const COMPOUND_WORD_SOURCES = [
@@ -109,6 +120,7 @@ export const COMPOUND_WORD_SOURCE_LABELS: Record<CompoundWordSource, string> = {
 
 export const COMPOUND_WORDLIST_NAMES = [
   'Power Words',
+  'Two-Word Brands',
   'Prefixes',
   'Suffixes',
   'Corporate Prefixes',
@@ -133,6 +145,14 @@ export const COMPOUND_WORDLISTS: Record<
   readonly string[]
 > = {
   'Power Words': TWO_WORD_POWER_WORDS,
+  'Two-Word Brands': [
+    'Face', 'Book', 'Drop', 'Box', 'Mail', 'Chimp', 'Sales', 'Force', 'Coin', 'Base',
+    'Cloud', 'Flare', 'Word', 'Press', 'Pay', 'Pal', 'Door', 'Dash', 'Snap', 'Chat',
+    'Wealth', 'Front', 'We', 'Transfer', 'Skill', 'Share', 'Blue', 'Apron', 'Big', 'Commerce',
+    'Red', 'Bull', 'Green', 'Light', 'Sweet', 'Dark', 'Trace', 'Get', 'Flow', 'Try',
+    'Ghost', 'Join', 'Secret', 'Go', 'Cardless', 'Meet', 'Frank', 'Stripe', 'Atlas', 'Maker',
+    'Hub', 'Care', 'Labs', 'Fintech', 'HQ',
+  ],
   Prefixes: DOMAIN_PREFIXES,
   Suffixes: DOMAIN_SUFFIXES,
   'Corporate Prefixes': [

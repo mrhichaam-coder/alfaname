@@ -278,6 +278,7 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
             '@type': 'Article',
             headline: article.title,
             description,
+            keywords,
             articleSection: article.category,
             image: {
               '@type': 'ImageObject',
@@ -323,12 +324,22 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       };
 
       const sectionsHtml = article.sections
-        .map(
-          (sec) =>
-            `<section><h2>${escapeHtml(sec.heading)}</h2>${sec.paragraphs
-              .map((p) => `<p>${escapeHtml(p)}</p>`)
-              .join('')}</section>`,
-        )
+        .map((sec) => {
+          const introParas: string[] = [];
+          const listItems: string[] = [];
+          const trailingParas: string[] = [];
+          for (const p of sec.paragraphs) {
+            if (p.startsWith('• ')) {
+              listItems.push(`<li>${escapeHtml(p.slice(2))}</li>`);
+            } else if (listItems.length === 0) {
+              introParas.push(`<p>${escapeHtml(p)}</p>`);
+            } else {
+              trailingParas.push(`<p>${escapeHtml(p)}</p>`);
+            }
+          }
+          const listHtml = listItems.length > 0 ? `<ul>${listItems.join('')}</ul>` : '';
+          return `<section><h2>${escapeHtml(sec.heading)}</h2>${introParas.join('')}${listHtml}${trailingParas.join('')}</section>`;
+        })
         .join('');
       const takeawaysHtml =
         article.keyTakeaways.length > 0
