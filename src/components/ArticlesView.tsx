@@ -152,21 +152,10 @@ export function ArticlesView({
       : null;
 
   if (activeArticle) {
-    const articleUrl =
-      typeof window !== 'undefined'
-        ? `${window.location.origin}${window.location.pathname}#/articles/${activeArticle.slug}`
-        : `https://alfaname.com/#/articles/${activeArticle.slug}`;
-    const articleHost =
-      typeof window !== 'undefined' ? window.location.hostname : 'alfaname.com';
+    const articleUrl = `https://alfaname.com/articles/${activeArticle.slug}`;
+    const articleHost = 'alfaname.com';
 
-    const shareText = activeArticle.xSharePost
-      ? activeArticle.xSharePost
-      : activeArticle.topSpotlights && activeArticle.topSpotlights.length > 0
-        ? `${activeArticle.category} — ${activeArticle.publishedAt}\n\n${activeArticle.topSpotlights
-            .slice(0, 3)
-            .map((item) => `${item.rank}. ${item.domain} — ${item.price}`)
-            .join('\n')}\n\nFull breakdown & insights:\n\n#DomainNames #DomainInvesting`
-        : `${activeArticle.category} | ${activeArticle.title}\n\n${activeArticle.excerpt}\n\n#DomainNames #Branding`;
+    const shareText = activeArticle.xSharePost ?? activeArticle.title;
 
     const xShareUrl = `https://x.com/intent/tweet?${new URLSearchParams({
       text: shareText,

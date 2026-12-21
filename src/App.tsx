@@ -553,19 +553,21 @@ export default function App() {
     const defaultImage = `${window.location.origin}/src/assets/images/namefo_og_banner_1797618220660.jpg`;
     const defaultImageAlt = 'Alfa Name — AI Domain Name Generator & Appraisal Tool';
 
-    const leadArticleImage =
-      activeArticle?.featuredImage ??
-      (activeTab === 'articles' ? DOMAIN_ARTICLES[0]?.featuredImage : undefined);
+    const leadArticle =
+      activeArticle ?? (activeTab === 'articles' ? DOMAIN_ARTICLES[0] : null);
+    const leadArticleImage = leadArticle?.featuredImage;
     const resolvedImage = leadArticleImage
       ? new URL(leadArticleImage, window.location.origin).href
       : defaultImage;
-    const resolvedImageAlt =
-      activeArticle?.featuredImageAlt ??
-      (activeTab === 'articles' ? DOMAIN_ARTICLES[0]?.featuredImageAlt : undefined) ??
-      defaultImageAlt;
-    const resolvedImageType = resolvedImage.toLowerCase().endsWith('.png')
-      ? 'image/png'
-      : 'image/jpeg';
+    const resolvedImageAlt = leadArticle?.featuredImageAlt ?? defaultImageAlt;
+    const lowerImg = resolvedImage.toLowerCase();
+    const resolvedImageType = lowerImg.endsWith('.webp')
+      ? 'image/webp'
+      : lowerImg.endsWith('.png')
+        ? 'image/png'
+        : 'image/jpeg';
+    const resolvedImageWidth = String(leadArticle?.featuredImageWidth ?? 1376);
+    const resolvedImageHeight = String(leadArticle?.featuredImageHeight ?? 768);
 
     setMeta('meta[name="title"]', 'content', seo.title);
     setMeta('meta[name="description"]', 'content', seo.description);
@@ -580,8 +582,8 @@ export default function App() {
     setMeta('meta[property="og:image"]', 'content', resolvedImage);
     setMeta('meta[property="og:image:secure_url"]', 'content', resolvedImage);
     setMeta('meta[property="og:image:type"]', 'content', resolvedImageType);
-    setMeta('meta[property="og:image:width"]', 'content', '1376');
-    setMeta('meta[property="og:image:height"]', 'content', '768');
+    setMeta('meta[property="og:image:width"]', 'content', resolvedImageWidth);
+    setMeta('meta[property="og:image:height"]', 'content', resolvedImageHeight);
     setMeta('meta[property="og:image:alt"]', 'content', resolvedImageAlt);
     setMeta('meta[itemprop="image"]', 'content', resolvedImage);
     setMeta('#nf-og-url', 'content', canonicalUrl);
@@ -629,8 +631,8 @@ export default function App() {
         image: {
           '@type': 'ImageObject',
           url: resolvedImage,
-          width: 1376,
-          height: 768,
+          width: Number(resolvedImageWidth),
+          height: Number(resolvedImageHeight),
           caption: activeArticle.featuredImageCaption ?? resolvedImageAlt,
         },
         datePublished: activeArticle.isoDate ?? '2026-12-20',

@@ -74,6 +74,8 @@ export interface DomainArticle {
   featuredImage?: string;
   featuredImageAlt?: string;
   featuredImageCaption?: string;
+  featuredImageWidth?: number;
+  featuredImageHeight?: number;
   marketMetrics?: MarketMetricItem[];
   salesHighlight?: DomainSaleRow[];
   historyComparisons?: DomainHistoryRow[];
@@ -86,6 +88,81 @@ export interface DomainArticle {
 }
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
+  {
+    slug: 'how-to-name-a-startup-when-all-com-domains-are-taken',
+    title: 'How to Name a Startup When All .COM Domains Are Taken',
+    category: 'Strategy',
+    readTime: '6 min read',
+    publishedAt: 'December 21, 2026',
+    isoDate: '2026-12-21',
+    excerpt:
+      'Every obvious one-word .com is registered—yet standout startups still launch on crisp, memorable domains every day. Learn six proven naming frameworks to lock in an available domain without blowing your seed budget.',
+    metaTitle: 'How to Name a Startup When All .COM Domains Are Taken | Alfa Name',
+    metaDescription:
+      'Discover practical naming frameworks for startups when obvious .com domains are taken: two-word compounds, prefixes/suffixes, coined brandables, .ai/.io timing, and RDAP checks.',
+    metaKeywords:
+      'how to name a startup when all .com domains are taken, startup domain naming guide, available .com domain strategy, two-word compound domains, brandable startup names, .ai vs .com startup, Alfa Name',
+    xSharePost: `How to name a startup when obvious .com domains are taken — 6 practical frameworks.`,
+    featuredImage: '/assets/aistudio/84010872-9b38-4323-95af-eb09417c95b4_92746469.webp',
+    featuredImageAlt:
+      'Startup founder comparing naming strategies—Prefix + Word, Suffix + Word, Compound Words, Invented Names, and .ai/.io/.co—when .com domains are taken',
+    featuredImageCaption:
+      'Smart naming structures let founders claim clear, radio-test-ready .com or category domains without chasing five-figure aftermarket prices.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    keyTakeaways: [
+      'Skip single-word dictionary .com battles early—pairing a core keyword with a clean prefix, verb, or studio suffix unlocks thousands of available .com domains.',
+      'Short coined 5–8 letter names with alternating vowels and consonants pass the radio test and are far easier to trademark globally.',
+      'Alternative extensions like .ai or .io work well for developer and AI startups, provided the matching .com is not an active competitor.',
+      'Run RDAP availability, trademark clearance, and social handle checks before locking in logos or incorporation papers.',
+    ],
+    sections: [
+      {
+        heading: 'Why obvious .com exhaustion rarely stops strong startups',
+        paragraphs: [
+          'Type any single English noun into a registrar search bar today and you will almost always hit a parked landing page or a five-figure broker quote. With over 411 million domains registered worldwide, plain dictionary .com inventory has been tight for two decades.',
+          'Yet great startups rarely start by spending $50,000 on an exact single-word domain. Historically, iconic tech companies launched on clever compounds, modified action verbs, or coined words (think DropBox, Basecamp, or Mailchimp) and only acquired shorter trophy domains once revenue justified the upgrade.',
+        ],
+      },
+      {
+        heading: 'Use action prefixes, suffixes, and two-word compounds',
+        paragraphs: [
+          'The fastest way to stay on .com without looking clunky is combining two clean words or adding a sharp modifier. Strong action openers like try, use, get, join, or meet, alongside crisp finishers such as hq, labs, flow, craft, stack, or pulse, immediately tell visitors what your product does.',
+          'Keep total length under 14 characters and check where the two words meet so you do not create accidental triple consonants or confusing double letters. Using Alfa Name’s Two-Word Combinator lets you test dozens of curated prefix and suffix pairings against live RDAP availability in seconds.',
+        ],
+      },
+      {
+        heading: 'Coin a short 5-to-8-letter pronounceable brandable',
+        paragraphs: [
+          'When literal phrases feel crowded in your category, inventing a short original word opens wide greenfield territory on .com—and makes global trademark registration significantly cleaner. The sweet spot is five to eight letters using smooth alternating consonant-vowel patterns (CVCV or CVCC) that anyone can pronounce on first sight.',
+          'Resist swapping letters for numbers or replacing standard spelling with forced z’s and x’s. A coined word like Vero or Trello feels natural to say aloud, whereas deliberate misspellings force founders to spell out their URL on every podcast interview and sales call.',
+        ],
+      },
+      {
+        heading: 'Know when .ai, .io, or .co beats forcing an awkward .com',
+        paragraphs: [
+          'If your buyers are software engineers, product teams, or enterprise AI buyers, launching on a clean exact-match .ai or .io name often beats stretching onto a three-word .com with weak recall. Category TLDs carry strong native credibility inside technical communities.',
+          'Always factor in ownership cost and brand separation before choosing an alternative extension. Many .ai domains carry much higher annual renewal fees than .com, and if an active business already operates on the identical .com in your sector, launching on another extension invites customer confusion and trademark risk.',
+        ],
+      },
+      {
+        heading: 'Audit parked vs. active .com owners before deciding',
+        paragraphs: [
+          'Not every taken .com carries the same obstacle. A .com owned by a thriving brand in your exact market is a clear stop sign—pick a different name altogether. By contrast, a dormant name held solely for resale or unused since registration may leave room to negotiate fairly later once your startup scales.',
+          'Check live RDAP and DNS status rather than relying on whether a website loads in Chrome, since email-only corporate domains frequently show blank pages while still remaining heavily defended.',
+        ],
+      },
+      {
+        heading: 'Run the four-step naming check before launching',
+        paragraphs: [
+          'Once you narrow your list down to two or three available candidates, run a fast final verification before registering: read the name aloud to test spelling accuracy (the radio test), search national trademark registries such as USPTO and EUIPO, verify matching social handles, and confirm clean archive history.',
+          'Locking in your domain alongside your primary business email and consistent social handles keeps your brand cohesive from day one—without delaying product shipping for months over a single unattainable .com.',
+        ],
+      },
+    ],
+    ctaLabel: 'Explore Available Two-Word Names',
+    ctaTarget: 'two-words',
+  },
   {
     slug: 'december-19-domain-market-recap-332k-sales-5308-com',
     title: 'December 19 Domain Market Recap: $332K Volume, 5308.com ($21,428) & 22,453% Flip Swings',
@@ -100,16 +177,7 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'Explore Alfa Name’s analysis of December 19 domain sales: $288,650 in $100+ deals plus $42,937 under $100, led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com ($3,383).',
     metaKeywords:
       '332k domain sales December 19, 5308.com $21428, FriendAI.com $3383, GoldCenters.com $4949, MenuApp.com $5040, ErgoSeat.com, 93k.cc Park.io, evgrid.com, domain sales with history, Alfa Name',
-    xSharePost: `Dec 19 Domain Market Recap ($332K total across 3,490 sales):
-
-• 5308.com — $21,428 (GoDaddy)
-• MenuApp.com — $5,040 (+134% vs 2011)
-• GoldCenters.com — $4,949 (+6,499% vs 2017)
-• FriendAI.com — $3,383 (+22,453% vs $15)
-
-Full flip analysis & active auctions:
-
-#DomainNames #DomainInvesting #AlfaName`,
+    xSharePost: `Dec 19 Domain Recap: $332K total sales led by 5308.com ($21,428) and FriendAI.com (+22,453%).`,
     featuredImage: '/assets/top-sale-5308-com.jpg',
     featuredImageAlt:
       '5308.com sold for $21,428 — top December 19 domain sale featured by Alfa Name',
@@ -418,16 +486,7 @@ Full flip analysis & active auctions:
       'Recap top 2026 domain industry news from Google News, DNJournal, and Escrow.com—including Shop.com ($99M), AI.com ($70M), Eco.ai ($850K), and SunPay.com ($224,999).',
     metaKeywords:
       'domain name news 2026, Shop.com 99 million, AI.com 70 million, Eco.ai 850000, SunPay.com sale, Google News domain sales, DNJournal December 2026, Escrow.com Dealroom, Alfa Name',
-    xSharePost: `2026 Domain News Roundup:
-
-• Shop.com — $99,000,000 (Shopify SEC filing)
-• AI.com — $70,000,000
-• Eco.ai — $850,000 (December)
-• .COM sales hit $93.3M in Q3 (+47% YoY)
-
-Full news breakdown:
-
-#DomainNames #DomainNews #AI`,
+    xSharePost: `2026 Domain Roundup: Shop.com ($99M), AI.com ($70M), and Eco.ai ($850K).`,
     salesHighlight: [
       {
         domain: 'Shop.com',
@@ -509,16 +568,7 @@ Full news breakdown:
       'Read December 2026 ICANN and domain policy news: 1,600 new gTLD applications, 411.6M registered domains, registrar breach notices, and Team Internet divestment.',
     metaKeywords:
       'ICANN new gTLD 2026, 1600 gTLD applications, global domain registrations 411.6 million, Team Internet 200M domains sale, ICANN breach notice, Google News ICANN, Alfa Name',
-    xSharePost: `ICANN & Domain Policy News — Dec 2026:
-
-• 1,600 new gTLD applications submitted
-• 411.6M total global domains (+8.7% YoY)
-• Team Internet announces $200M domains deal
-• Stricter registrar abuse & dispute rulings
-
-Read the full digest:
-
-#ICANN #DomainNews #gTLD`,
+    xSharePost: `ICANN 2026 New gTLD Round draws 1,600 applications as global domains hit 411.6M.`,
     keyTakeaways: [
       'ICANN closed its 2026 new gTLD application window with roughly 1,600 applications—setting up the next wave of brand and generic extensions.',
       'Global domain registrations reached 411.6 million (+8.7% YoY), led by 32%+ expansion in newer gTLDs like .xyz and .shop alongside steady .com demand.',
@@ -564,16 +614,7 @@ Read the full digest:
       'Learn how to choose the best domain name for your small business. Practical steps on length, .com extensions, keywords, trademarks, and live availability checks.',
     metaKeywords:
       'how to choose a domain name for a small business, small business domain name guide, best domain extension for small business, .com vs .co, local business domain names, brandable domain tips, check domain availability, Alfa Name',
-    xSharePost: `How to Choose a Domain Name for a Small Business:
-
-• Keep it short & radio-test friendly
-• Default to .com for customer trust
-• Skip hyphens, digits & trademarks
-• Check live RDAP, history & handles
-
-Full step-by-step guide:
-
-#SmallBusiness #DomainNames #Branding`,
+    xSharePost: `How to choose a memorable, available domain name for a small business.`,
     featuredImage: '/assets/small_business_domain_guide.jpg',
     featuredImageAlt:
       'Minimalist editorial illustration connecting a clean .com browser address bar to a small business storefront and compass',
@@ -660,15 +701,7 @@ Full step-by-step guide:
       'Explore top reported domain sales including BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050) with detailed value breakdowns.',
     metaKeywords:
       '5308.com sold, 5308.com $21428, domain sales report December 2026, BB.at domain sale, marketx.com sold, OurVoice.com DropCatch, 4-digit numeric .com, Alfa Name',
-    xSharePost: `Domain Sales Report — Dec 20, 2026
-
-1. BB.at — $30,526
-2. 5308.com — $21,428 (166 bids)
-3. marketx.com — $16,050
-
-Full breakdown & valuation insights:
-
-#DomainNames #DomainInvesting`,
+    xSharePost: `Top Domain Closings: BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050).`,
     featuredImage:
       '/assets/aistudio/5308.com_Sold_Banner_in_Asian_Landscape_af01d912.png',
     featuredImageAlt:

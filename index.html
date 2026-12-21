@@ -6,19 +6,56 @@
     <script>
       (function () {
         try {
-          var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
-          if (
-            typeof window.fetch === 'function' &&
-            (!desc || (!desc.writable && desc.configurable))
-          ) {
-            Object.defineProperty(window, 'fetch', {
-              value: window.fetch.bind(window),
-              writable: true,
-              configurable: true,
-              enumerable: true,
-            });
+          var currentFetch = window.fetch;
+          if (typeof currentFetch === 'function') {
+            var boundFetch = currentFetch.bind(window);
+            var winDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+            if (
+              !winDesc ||
+              (winDesc.configurable &&
+                (!winDesc.writable || (winDesc.get && !winDesc.set)))
+            ) {
+              Object.defineProperty(window, 'fetch', {
+                value: boundFetch,
+                writable: true,
+                configurable: true,
+                enumerable: true,
+              });
+            }
+            var proto = Object.getPrototypeOf(window);
+            if (proto) {
+              var protoDesc = Object.getOwnPropertyDescriptor(proto, 'fetch');
+              if (
+                protoDesc &&
+                protoDesc.configurable &&
+                (!protoDesc.writable || (protoDesc.get && !protoDesc.set))
+              ) {
+                Object.defineProperty(proto, 'fetch', {
+                  value: currentFetch,
+                  writable: true,
+                  configurable: true,
+                  enumerable: true,
+                });
+              }
+            }
           }
         } catch (e) {}
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (
+              event &&
+              typeof event.filename === 'string' &&
+              /^(chrome|moz|safari)-extension:\/\//i.test(event.filename) &&
+              typeof event.message === 'string' &&
+              event.message.indexOf('fetch') !== -1
+            ) {
+              event.preventDefault();
+            }
+          },
+          true
+        );
       })();
     </script>
     <!-- Google tag (gtag.js) -->
