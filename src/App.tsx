@@ -47,7 +47,7 @@ import {
   getNichePresetFromHash,
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
-import { DOMAIN_ARTICLES } from './data/domainArticles.ts';
+import { resolveRouteSeo, SITE_ORIGIN } from '../shared/seoMetadata.ts';
 import {
   buildNonJsonErrorMessage,
   readJsonSafely,
@@ -208,9 +208,16 @@ function isInfoPage(tab: WorkspaceTab): tab is InfoPageTab {
   return tab === 'privacy' || tab === 'terms' || tab === 'about' || tab === 'contact';
 }
 
-function tabToHash(tab: WorkspaceTab): string {
-  if (tab === 'home') return '#/';
-  return `#/${tab}`;
+function tabToPath(tab: WorkspaceTab): string {
+  if (tab === 'home') return '/';
+  return `/${tab}`;
+}
+
+function pushCleanPath(nextPath: string): void {
+  if (typeof window === 'undefined') return;
+  if (window.location.pathname !== nextPath || window.location.hash) {
+    window.history.pushState(null, '', nextPath);
+  }
 }
 
 function tabToMode(tab: WorkspaceTab): 'description' | 'two-word' | 'geo' | null {
@@ -352,7 +359,7 @@ export default function App() {
     setSidebarWidth((prev) => (prev >= 440 ? DEFAULT_SIDEBAR_WIDTH : 500));
   }, []);
 
-  const navigateToTab = useCallback((tab: WorkspaceTab, updateHash = true) => {
+  const navigateToTab = useCallback((tab: WorkspaceTab, updateUrl = true) => {
     setActiveTab(tab);
     if (tab === 'articles') {
       setArticleSlug(null);
@@ -363,11 +370,8 @@ export default function App() {
     if (nextMode) {
       setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
     }
-    if (updateHash && typeof window !== 'undefined') {
-      const nextHash = tabToHash(tab);
-      if (window.location.hash !== nextHash) {
-        window.location.hash = nextHash;
-      }
+    if (updateUrl && typeof window !== 'undefined') {
+      pushCleanPath(tabToPath(tab));
     }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -379,15 +383,12 @@ export default function App() {
     setArticleSlug(slug);
     setMobileFiltersOpen(false);
     if (typeof window !== 'undefined') {
-      const nextHash = slug ? `#/articles/${slug}` : '#/articles';
-      if (window.location.hash !== nextHash) {
-        window.location.hash = nextHash;
-      }
+      pushCleanPath(slug ? `/articles/${slug}` : '/articles');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
 
-  const applyPreset = useCallback((preset: NicheSeoPreset | null, updateHash = true) => {
+  const applyPreset = useCallback((preset: NicheSeoPreset | null, updateUrl = true) => {
     setActivePreset(preset);
     const nextForm = preset ? { ...INITIAL_FORM, ...preset.formPatch } : INITIAL_FORM;
     setForm(nextForm);
@@ -416,11 +417,8 @@ export default function App() {
       setActiveTab('home');
     }
 
-    if (updateHash && typeof window !== 'undefined') {
-      const nextHash = preset ? `#/niche/${preset.slug}` : '#/';
-      if (window.location.hash !== nextHash) {
-        window.location.hash = nextHash;
-      }
+    if (updateUrl && typeof window !== 'undefined') {
+      pushCleanPath(preset ? `/niche/${preset.slug}` : '/');
     }
   }, []);
 
@@ -459,78 +457,20 @@ export default function App() {
     };
   }, []);
 
-  // Dynamically update title, description, Open Graph, Twitter Card, and canonical tags
+  // Dynamically update title, description, robots, Open Graph, Twitter Card, canonical, and JSON-LD tags
   useEffect(() => {
-    const pageSeoMap: Partial<Record<WorkspaceTab, { title: string; description: string }>> = {
-      description: {
-        title: 'AI Domain Name Generator by Description | Alfa Name',
-        description:
-          'Describe your business or startup idea to generate available, brandable domain names screened live via RDAP and DNS with brandability scoring.',
-      },
-      'two-words': {
-        title: 'Two-Word Domain Name Generator & Blender | Alfa Name',
-        description:
-          'Combine two niche words or custom keywords to generate short, brandable compound domains with instant RDAP and DNS availability verification.',
-      },
-      geo: {
-        title: 'Geo Domain Name Generator for Local SEO | Alfa Name',
-        description:
-          'Pair high-demand cities with local services and business niches to discover available geo domains built for local SEO and lead generation.',
-      },
-      checker: {
-        title: 'Bulk Domain Availability Checker Tool | Alfa Name',
-        description:
-          'Check up to 50 domains or scan one root name across .com, .ai, .io, and .co extensions simultaneously using live RDAP and DNS lookups.',
-      },
-      appraisal: {
-        title: 'Free Domain Name Appraisal & Value Tool | Alfa Name',
-        description:
-          'Get an instant, consistent domain name appraisal with estimated market value, brandability, commercial SEO, and liquidity scores plus live DNS status.',
-      },
-      articles: {
-        title: 'Domain Name Guides & Strategy Articles | Alfa Name',
-        description:
-          'Read practical articles on choosing brandable .com domains, domain appraisal factors, geo SEO domains, and RDAP availability checks.',
-      },
-      privacy: {
-        title: 'Privacy Policy — Data & Storage | Alfa Name',
-        description:
-          "Read Alfa Name's Privacy Policy covering search query handling, browser localStorage preferences, Google Tag Manager, and registrar links.",
-      },
-      terms: {
-        title: 'Terms of Service & Usage Rules | Alfa Name',
-        description:
-          "Review Alfa Name's Terms of Service covering domain availability checks, automated domain appraisals, trademark clearance, and acceptable use.",
-      },
-      about: {
-        title: 'About Alfa Name — AI Domain Tools | Alfa Name',
-        description:
-          "Learn about Alfa Name's free AI domain name generator, bulk TLD checker, geo domain builder, and instant domain appraisal workspace.",
-      },
-      contact: {
-        title: 'Contact Alfa Name — Support & Domain Inquiries',
-        description:
-          'Contact Alfa Name for product feedback, domain purchase inquiries, RDAP availability questions, or registrar partnership opportunities.',
-      },
-    };
-
     const isPresetActive =
       Boolean(activePreset) &&
       (activeTab === 'description' || activeTab === 'two-words' || activeTab === 'geo');
 
-    const activeArticle =
+    const pathname =
       activeTab === 'articles' && articleSlug
-        ? DOMAIN_ARTICLES.find((a) => a.slug === articleSlug) ?? null
-        : null;
+        ? `/articles/${articleSlug}`
+        : isPresetActive
+          ? `/niche/${activePreset!.slug}`
+          : tabToPath(activeTab);
 
-    const seo = activeArticle
-      ? {
-          title: activeArticle.metaTitle ?? `${activeArticle.title} | Alfa Name`,
-          description: activeArticle.metaDescription ?? activeArticle.excerpt,
-        }
-      : isPresetActive
-        ? activePreset!
-        : pageSeoMap[activeTab] ?? DEFAULT_SEO;
+    const seo = resolveRouteSeo(pathname, SITE_ORIGIN);
     document.title = seo.title;
 
     const setMeta = (selector: string, attribute: 'content' | 'href', value: string) => {
@@ -538,69 +478,36 @@ export default function App() {
       if (el) el.setAttribute(attribute, value);
     };
 
-    const canonicalUrl =
-      window.location.origin +
-      (activeArticle
-        ? `/articles/${activeArticle.slug}`
-        : isPresetActive
-          ? `/niche/${activePreset!.slug}`
-          : activeTab !== 'home'
-            ? `/${activeTab}`
-            : '/');
-
-    const defaultKeywords =
-      'AI domain name generator, domain name appraisal, domain availability checker, bulk domain checker, brandable domain names, geo domain generator, two-word domain generator, Alfa Name';
-    const defaultImage = `${window.location.origin}/src/assets/images/namefo_og_banner_1797618220660.jpg`;
-    const defaultImageAlt = 'Alfa Name — AI Domain Name Generator & Appraisal Tool';
-
-    const leadArticle =
-      activeArticle ?? (activeTab === 'articles' ? DOMAIN_ARTICLES[0] : null);
-    const leadArticleImage = leadArticle?.featuredImage;
-    const resolvedImage = leadArticleImage
-      ? new URL(leadArticleImage, window.location.origin).href
-      : defaultImage;
-    const resolvedImageAlt = leadArticle?.featuredImageAlt ?? defaultImageAlt;
-    const lowerImg = resolvedImage.toLowerCase();
-    const resolvedImageType = lowerImg.endsWith('.webp')
-      ? 'image/webp'
-      : lowerImg.endsWith('.png')
-        ? 'image/png'
-        : 'image/jpeg';
-    const resolvedImageWidth = String(leadArticle?.featuredImageWidth ?? 1376);
-    const resolvedImageHeight = String(leadArticle?.featuredImageHeight ?? 768);
-
     setMeta('meta[name="title"]', 'content', seo.title);
     setMeta('meta[name="description"]', 'content', seo.description);
-    setMeta(
-      'meta[name="keywords"]',
-      'content',
-      activeArticle?.metaKeywords ?? defaultKeywords,
-    );
-    setMeta('meta[property="og:type"]', 'content', activeArticle ? 'article' : 'website');
+    setMeta('meta[name="keywords"]', 'content', seo.keywords);
+    setMeta('meta[name="robots"]', 'content', seo.robots);
+    setMeta('meta[name="googlebot"]', 'content', seo.robots);
+    setMeta('meta[property="og:type"]', 'content', seo.ogType);
     setMeta('meta[property="og:title"]', 'content', seo.title);
     setMeta('meta[property="og:description"]', 'content', seo.description);
-    setMeta('meta[property="og:image"]', 'content', resolvedImage);
-    setMeta('meta[property="og:image:secure_url"]', 'content', resolvedImage);
-    setMeta('meta[property="og:image:type"]', 'content', resolvedImageType);
-    setMeta('meta[property="og:image:width"]', 'content', resolvedImageWidth);
-    setMeta('meta[property="og:image:height"]', 'content', resolvedImageHeight);
-    setMeta('meta[property="og:image:alt"]', 'content', resolvedImageAlt);
-    setMeta('meta[itemprop="image"]', 'content', resolvedImage);
-    setMeta('#nf-og-url', 'content', canonicalUrl);
+    setMeta('meta[property="og:image"]', 'content', seo.imageUrl);
+    setMeta('meta[property="og:image:secure_url"]', 'content', seo.imageUrl);
+    setMeta('meta[property="og:image:type"]', 'content', seo.imageType);
+    setMeta('meta[property="og:image:width"]', 'content', String(seo.imageWidth));
+    setMeta('meta[property="og:image:height"]', 'content', String(seo.imageHeight));
+    setMeta('meta[property="og:image:alt"]', 'content', seo.imageAlt);
+    setMeta('meta[itemprop="image"]', 'content', seo.imageUrl);
+    setMeta('#nf-og-url', 'content', seo.canonicalUrl);
     setMeta('meta[name="twitter:title"]', 'content', seo.title);
     setMeta('meta[name="twitter:description"]', 'content', seo.description);
-    setMeta('meta[name="twitter:image"]', 'content', resolvedImage);
-    setMeta('meta[name="twitter:image:alt"]', 'content', resolvedImageAlt);
-    setMeta('#nf-canonical-link', 'href', canonicalUrl);
+    setMeta('meta[name="twitter:image"]', 'content', seo.imageUrl);
+    setMeta('meta[name="twitter:image:alt"]', 'content', seo.imageAlt);
+    setMeta('#nf-canonical-link', 'href', seo.canonicalUrl);
 
     const existingPubMeta = document.querySelector('meta[property="article:published_time"]');
-    if (activeArticle?.isoDate) {
+    if (seo.article?.isoDate) {
       if (existingPubMeta) {
-        existingPubMeta.setAttribute('content', activeArticle.isoDate);
+        existingPubMeta.setAttribute('content', seo.article.isoDate);
       } else {
         const meta = document.createElement('meta');
         meta.setAttribute('property', 'article:published_time');
-        meta.setAttribute('content', activeArticle.isoDate);
+        meta.setAttribute('content', seo.article.isoDate);
         document.head.appendChild(meta);
       }
     } else if (existingPubMeta) {
@@ -608,13 +515,13 @@ export default function App() {
     }
 
     const existingSectionMeta = document.querySelector('meta[property="article:section"]');
-    if (activeArticle) {
+    if (seo.article) {
       if (existingSectionMeta) {
-        existingSectionMeta.setAttribute('content', activeArticle.category);
+        existingSectionMeta.setAttribute('content', seo.article.category);
       } else {
         const meta = document.createElement('meta');
         meta.setAttribute('property', 'article:section');
-        meta.setAttribute('content', activeArticle.category);
+        meta.setAttribute('content', seo.article.category);
         document.head.appendChild(meta);
       }
     } else if (existingSectionMeta) {
@@ -622,49 +529,15 @@ export default function App() {
     }
 
     const existingLd = document.getElementById('nf-article-ldjson');
-    if (activeArticle) {
-      const ldData = {
-        '@context': 'https://schema.org',
-        '@type': 'Article',
-        headline: activeArticle.title,
-        description: seo.description,
-        image: {
-          '@type': 'ImageObject',
-          url: resolvedImage,
-          width: Number(resolvedImageWidth),
-          height: Number(resolvedImageHeight),
-          caption: activeArticle.featuredImageCaption ?? resolvedImageAlt,
-        },
-        datePublished: activeArticle.isoDate ?? '2026-12-20',
-        dateModified: activeArticle.isoDate ?? '2026-12-20',
-        author: {
-          '@type': 'Organization',
-          name: 'Alfa Name',
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'Alfa Name',
-          logo: {
-            '@type': 'ImageObject',
-            url: `${window.location.origin}/assets/alfaname-icon-black.png`,
-          },
-        },
-        mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': canonicalUrl,
-        },
-      };
-      if (existingLd) {
-        existingLd.textContent = JSON.stringify(ldData);
-      } else {
-        const script = document.createElement('script');
-        script.id = 'nf-article-ldjson';
-        script.type = 'application/ld+json';
-        script.textContent = JSON.stringify(ldData);
-        document.head.appendChild(script);
-      }
-    } else if (existingLd) {
-      existingLd.remove();
+    const serializedLd = JSON.stringify(seo.jsonLd);
+    if (existingLd) {
+      existingLd.textContent = serializedLd;
+    } else {
+      const script = document.createElement('script');
+      script.id = 'nf-article-ldjson';
+      script.type = 'application/ld+json';
+      script.textContent = serializedLd;
+      document.head.appendChild(script);
     }
   }, [activePreset, activeTab, articleSlug]);
 
@@ -770,9 +643,7 @@ export default function App() {
             ? 'two-words'
             : 'description';
       setActiveTab(targetTab);
-      if (typeof window !== 'undefined' && window.location.hash !== tabToHash(targetTab)) {
-        window.location.hash = tabToHash(targetTab);
-      }
+      pushCleanPath(tabToPath(targetTab));
       setIsGenerating(true);
 
       generateAbortRef.current?.abort();
@@ -1199,6 +1070,7 @@ export default function App() {
     setSelectedIdea(null);
     setBulkSeedDomains(domains);
     setActiveTab('checker');
+    pushCleanPath('/checker');
   }, []);
 
   const activeSeo = activePreset ?? DEFAULT_SEO;

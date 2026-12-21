@@ -41,7 +41,7 @@ export const DEFAULT_SEO = {
 export const NICHE_PRESETS: NicheSeoPreset[] = [
   {
     slug: 'saas',
-    path: '/#/niche/saas',
+    path: '/niche/saas',
     navLabel: 'SaaS & Startups',
     title: 'SaaS & Startup AI Domain Name Generator | Alfa Name',
     description:
@@ -82,7 +82,7 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
   },
   {
     slug: 'restaurant',
-    path: '/#/niche/restaurant',
+    path: '/niche/restaurant',
     navLabel: 'Restaurants & Cafes',
     title: 'Restaurant & Cafe Domain Name Generator | Alfa Name',
     description:
@@ -123,7 +123,7 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
   },
   {
     slug: 'ecommerce',
-    path: '/#/niche/ecommerce',
+    path: '/niche/ecommerce',
     navLabel: 'E-Commerce Stores',
     title: 'E-Commerce & Store Domain Name Generator | Alfa Name',
     description:
@@ -164,7 +164,7 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
   },
   {
     slug: 'local-business',
-    path: '/#/niche/local-business',
+    path: '/niche/local-business',
     navLabel: 'Local & Geo Domains',
     title: 'Local Business & Geo Domain Generator | Alfa Name',
     description:

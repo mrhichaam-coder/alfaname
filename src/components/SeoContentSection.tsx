@@ -21,11 +21,11 @@ const FOOTER_INFO_PAGES: Array<{
   label: string;
   href: string;
 }> = [
-  { id: 'articles', label: 'Articles', href: '/#/articles' },
-  { id: 'about', label: 'About Us', href: '/#/about' },
-  { id: 'contact', label: 'Contact Us', href: '/#/contact' },
-  { id: 'privacy', label: 'Privacy Policy', href: '/#/privacy' },
-  { id: 'terms', label: 'Terms of Service', href: '/#/terms' },
+  { id: 'articles', label: 'Articles', href: '/articles' },
+  { id: 'about', label: 'About Us', href: '/about' },
+  { id: 'contact', label: 'Contact Us', href: '/contact' },
+  { id: 'privacy', label: 'Privacy Policy', href: '/privacy' },
+  { id: 'terms', label: 'Terms of Service', href: '/terms' },
 ];
 
 export function SeoContentSection({
@@ -40,6 +40,7 @@ export function SeoContentSection({
     e: React.MouseEvent<HTMLAnchorElement>,
     preset: NicheSeoPreset | null
   ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     onSelectPreset(preset);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -137,7 +138,7 @@ export function SeoContentSection({
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 sm:gap-6">
           <div className="flex flex-col items-center">
             <a
-              href="/#/"
+              href="/"
               onClick={(e) => handlePresetClick(e, null)}
               aria-label="AlfaName home"
               className="inline-flex items-center justify-center transition-transform hover:scale-[1.03]"
@@ -165,7 +166,7 @@ export function SeoContentSection({
             <ul className="mt-2.5 flex flex-wrap justify-center gap-x-4 gap-y-2.5 px-2 text-xs sm:gap-x-5">
               <li>
                 <a
-                  href="/#/"
+                  href="/"
                   onClick={(e) => handlePresetClick(e, null)}
                   className={`inline-flex min-h-[32px] items-center transition-colors hover:text-black hover:underline sm:min-h-0 dark:hover:text-[#E3FF00] ${
                     activeSlug === null && (!activePage || activePage === 'home')
@@ -206,6 +207,9 @@ export function SeoContentSection({
                     <a
                       href={item.href}
                       onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
                         e.preventDefault();
                         onSelectPage?.(item.id);
                       }}

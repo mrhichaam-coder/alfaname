@@ -38,6 +38,12 @@ import {
   warmDefaultTldCache,
 } from './server/namebio.ts';
 import { fetchGoogleDomainNews } from './server/googleNews.ts';
+import {
+  generateRobotsTxt,
+  generateSitemapXml,
+  injectRouteSeoHtml,
+  SITE_ORIGIN,
+} from './shared/seoMetadata.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1737,9 +1743,38 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
+app.get('/robots.txt', (_req, res) => {
+  res.type('text/plain; charset=utf-8').send(generateRobotsTxt(SITE_ORIGIN));
+});
+
+app.get('/sitemap.xml', (_req, res) => {
+  res.type('application/xml; charset=utf-8').send(generateSitemapXml(SITE_ORIGIN));
+});
+
 app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
 });
+
+function shouldInjectSeoHtml(req: express.Request): boolean {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+  const p = req.path;
+  if (
+    p.startsWith('/api/') ||
+    p.startsWith('/assets/') ||
+    p.startsWith('/src/') ||
+    p.startsWith('/@') ||
+    p.startsWith('/node_modules/') ||
+    p === '/robots.txt' ||
+    p === '/sitemap.xml' ||
+    p === '/favicon.ico' ||
+    p.endsWith('.html')
+  ) {
+    return false;
+  }
+  if (/\.[a-z0-9]{2,8}$/i.test(p)) return false;
+  const accept = req.headers.accept ?? '';
+  return accept.includes('text/html') || accept.includes('*/*') || accept === '';
+}
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
@@ -1750,13 +1785,36 @@ async function startServer() {
       server: { middlewareMode: true },
       appType: 'spa',
     });
+    const indexPath = path.resolve(__dirname, 'index.html');
+
+    app.use(async (req, res, next) => {
+      if (!shouldInjectSeoHtml(req)) return next();
+      try {
+        const rawTemplate = await fs.promises.readFile(indexPath, 'utf-8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
+        const { html, statusCode } = injectRouteSeoHtml(transformed, req.path, SITE_ORIGIN);
+        res.status(statusCode).type('text/html; charset=utf-8').send(html);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
+    const distIndexPath = path.join(distPath, 'index.html');
     if (fs.existsSync(distPath)) {
-      app.use(express.static(distPath));
-      app.get('*', (_req, res) => {
-        res.sendFile(path.join(distPath, 'index.html'));
+      app.use(express.static(distPath, { index: false }));
+      app.get('*', async (req, res, next) => {
+        if (req.path.startsWith('/api/')) return next();
+        try {
+          const template = await fs.promises.readFile(distIndexPath, 'utf-8');
+          const { html, statusCode } = injectRouteSeoHtml(template, req.path, SITE_ORIGIN);
+          res.status(statusCode).type('text/html; charset=utf-8').send(html);
+        } catch (err) {
+          next(err);
+        }
       });
     }
   }

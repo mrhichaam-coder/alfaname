@@ -179,14 +179,32 @@ export function ArticlesView({
     return (
       <article className="mx-auto max-w-3xl space-y-6">
         <div className="border-b border-neutral-200 pb-6 dark:border-white/10">
-          <button
-            type="button"
-            onClick={() => onSelectArticle(null)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-neutral-600 transition-colors hover:text-black dark:text-neutral-400 dark:hover:text-[#E3FF00]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back to all articles</span>
-          </button>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+            <a
+              href="/"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onNavigate('home');
+              }}
+              className="hover:text-black dark:hover:text-[#E3FF00]"
+            >
+              Home
+            </a>
+            <span aria-hidden="true">/</span>
+            <a
+              href="/articles"
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                e.preventDefault();
+                onSelectArticle(null);
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-neutral-700 transition-colors hover:text-black dark:text-neutral-300 dark:hover:text-[#E3FF00]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Articles</span>
+            </a>
+          </nav>
 
           <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
             <span className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
@@ -673,9 +691,13 @@ export function ArticlesView({
             className="grid grid-cols-1 gap-3 border-t border-neutral-200 pt-6 sm:grid-cols-2 dark:border-white/10"
           >
             {previousArticle ? (
-              <button
-                type="button"
-                onClick={() => onSelectArticle(previousArticle.slug)}
+              <a
+                href={`/articles/${previousArticle.slug}`}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onSelectArticle(previousArticle.slug);
+                }}
                 className="flex flex-col items-start rounded-xl border border-neutral-200 bg-white p-4 text-left transition-colors hover:border-black dark:border-[#262626] dark:bg-[#0D0D0D] dark:hover:border-[#E3FF00]"
               >
                 <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
@@ -684,15 +706,19 @@ export function ArticlesView({
                 <span className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold text-black dark:text-white">
                   {previousArticle.title}
                 </span>
-              </button>
+              </a>
             ) : (
               <div className="hidden sm:block" />
             )}
 
             {nextArticle && (
-              <button
-                type="button"
-                onClick={() => onSelectArticle(nextArticle.slug)}
+              <a
+                href={`/articles/${nextArticle.slug}`}
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  onSelectArticle(nextArticle.slug);
+                }}
                 className="flex flex-col items-end rounded-xl border border-neutral-200 bg-white p-4 text-right transition-colors hover:border-black dark:border-[#262626] dark:bg-[#0D0D0D] dark:hover:border-[#E3FF00]"
               >
                 <span className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
@@ -701,7 +727,7 @@ export function ArticlesView({
                 <span className="mt-1 font-[family-name:var(--font-display)] text-sm font-semibold text-black dark:text-white">
                   {nextArticle.title}
                 </span>
-              </button>
+              </a>
             )}
           </nav>
         )}
@@ -814,9 +840,13 @@ export function ArticlesView({
                 }`}
               >
                 {article.featuredImage && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectArticle(article.slug)}
+                  <a
+                    href={`/articles/${article.slug}`}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      onSelectArticle(article.slug);
+                    }}
                     className="block w-full overflow-hidden border-b border-neutral-200 text-left dark:border-[#1F1F1F]"
                     aria-label={`Read ${article.title}`}
                   >
@@ -828,7 +858,7 @@ export function ArticlesView({
                       loading="lazy"
                       decoding="async"
                     />
-                  </button>
+                  </a>
                 )}
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
@@ -843,13 +873,19 @@ export function ArticlesView({
                     </p>
 
                     <h2 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold tracking-tight text-black dark:text-white">
-                      <button
-                        type="button"
-                        onClick={() => onSelectArticle(article.slug)}
+                      <a
+                        href={`/articles/${article.slug}`}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                            return;
+                          }
+                          e.preventDefault();
+                          onSelectArticle(article.slug);
+                        }}
                         className="text-left hover:underline hover:decoration-[#E3FF00] hover:decoration-2 hover:underline-offset-4 dark:hover:text-[#E3FF00] dark:hover:no-underline"
                       >
                         {article.title}
-                      </button>
+                      </a>
                     </h2>
 
                     <p className="mt-2 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400">
@@ -873,14 +909,20 @@ export function ArticlesView({
                   </div>
 
                   <div className="mt-5 flex items-center justify-between border-t border-neutral-100 pt-3.5 dark:border-[#1F1F1F]">
-                    <button
-                      type="button"
-                      onClick={() => onSelectArticle(article.slug)}
+                    <a
+                      href={`/articles/${article.slug}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onSelectArticle(article.slug);
+                      }}
                       className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 hover:bg-[#E3FF00] sm:min-h-0 dark:text-[#E3FF00] dark:no-underline dark:hover:bg-transparent dark:hover:underline"
                     >
                       <span>Read article</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </article>

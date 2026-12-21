@@ -183,6 +183,8 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       '5308.com sold for $21,428 — top December 19 domain sale featured by Alfa Name',
     featuredImageCaption:
       'Top reported closing of the session: 5308.com sold for $21,428 at GoDaddy, leading $331,587 in daily aftermarket volume.',
+    featuredImageWidth: 1376,
+    featuredImageHeight: 768,
     marketMetrics: [
       {
         label: 'Combined Daily Sales',
@@ -620,6 +622,8 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'Minimalist editorial illustration connecting a clean .com browser address bar to a small business storefront and compass',
     featuredImageCaption:
       'A clear, easy-to-spell domain name turns word-of-mouth referrals and local searches into lasting brand trust.',
+    featuredImageWidth: 1376,
+    featuredImageHeight: 768,
     keyTakeaways: [
       'Aim for a clean 5–15 character name that passes the radio test on the first listen—no hyphens, digits, or forced misspellings.',
       'Default to .com for consumer trust and email reliability; consider country-code TLDs or .co/.ai/.io only when your audience expects them.',
@@ -708,6 +712,8 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       '5308.com sold for $21,428 — featured domain sale banner by Alfaname',
     featuredImageCaption:
       'Featured sale: 5308.com closed at $21,428 on GoDaddy Expired Auctions after 166 bids.',
+    featuredImageWidth: 1663,
+    featuredImageHeight: 946,
     salesHighlight: [
       {
         domain: 'BB.at',
