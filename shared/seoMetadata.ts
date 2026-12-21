@@ -2,7 +2,7 @@ import { DOMAIN_ARTICLES, type DomainArticle } from '../src/data/domainArticles.
 import { DEFAULT_SEO, NICHE_PRESETS, type NicheSeoPreset } from '../src/data/seoPresets.ts';
 
 export const SITE_ORIGIN = 'https://alfaname.com';
-export const DEFAULT_OG_IMAGE_PATH = '/assets/alfaname-og-banner.jpg';
+export const DEFAULT_OG_IMAGE_PATH = '/assets/alfaname-share-banner.jpg';
 export const DEFAULT_OG_IMAGE_ALT = 'Alfa Name — AI Domain Name Generator & Appraisal Tool';
 export const DEFAULT_OG_IMAGE_WIDTH = 1376;
 export const DEFAULT_OG_IMAGE_HEIGHT = 768;
@@ -709,6 +709,11 @@ export function injectRouteSeoHtml(
     /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
     `<meta name="twitter:image:alt" content="${escapeHtml(seo.imageAlt)}" />`,
   );
+
+  // Strip any previously injected article tags, JSON-LD, or <noscript> fallback so injection is idempotent
+  html = html.replace(/\s*<meta\s+property="article:(?:published_time|section)"\s+content="[^"]*"\s*\/?>/gi, '');
+  html = html.replace(/\s*<script\s+id="nf-article-ldjson"[^>]*>[\s\S]*?<\/script>/gi, '');
+  html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/gi, '');
 
   // Inject optional article tags & route JSON-LD before </head>
   const extraHeadParts: string[] = [];
