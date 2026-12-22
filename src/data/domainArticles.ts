@@ -59,6 +59,12 @@ export interface TopSaleSpotlight {
   highlights: string[];
 }
 
+export interface ArticleComparisonTable {
+  title: string;
+  headers: string[];
+  rows: string[][];
+}
+
 export interface DomainArticle {
   slug: string;
   title: string;
@@ -81,6 +87,7 @@ export interface DomainArticle {
   historyComparisons?: DomainHistoryRow[];
   auctionWatchlist?: ActiveAuctionRow[];
   topSpotlights?: TopSaleSpotlight[];
+  comparisonTable?: ArticleComparisonTable;
   keyTakeaways: string[];
   sections: DomainArticleSection[];
   ctaLabel: string;
@@ -88,6 +95,123 @@ export interface DomainArticle {
 }
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
+  {
+    slug: 'should-i-use-com-or-ai-for-my-startup',
+    title: 'Should I Use .com or .ai for My Startup?',
+    category: 'Extensions',
+    readTime: '6 min read',
+    publishedAt: 'December 22, 2026',
+    isoDate: '2026-12-22',
+    excerpt:
+      'For years, .com was the uncontested gold standard—now .ai has become the signature extension for modern tech startups. Compare perception, availability, pricing, and audience fit to pick the right domain for your launch.',
+    metaTitle: 'Should I Use .com or .ai for My Startup? | Alfa Name',
+    metaDescription:
+      'Compare .com vs .ai for startups across trust, availability, cost, SEO, and audience fit. Learn when to choose .com, when .ai wins, and how the dual-domain strategy protects your brand.',
+    metaKeywords:
+      'should I use .com or .ai, .com vs .ai startup, ai domain vs com domain, choosing domain extension startup, .ai domain cost, dual domain strategy, Alfa Name',
+    xSharePost: '.com vs .ai for startups — trust, cost, availability, and the dual-domain strategy.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_e5c23766ac586462_218be7e9.jpeg',
+    featuredImageAlt:
+      '.COM vs .AI domain extension comparison showing universal credibility and gold-standard trust of .com versus startup-native, tech-focused innovation and availability of .ai',
+    featuredImageCaption:
+      'Choosing between .com and .ai comes down to your core product, target audience, runway budget, and long-term scale ambition.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    comparisonTable: {
+      title: 'At a Glance: .com vs. .ai',
+      headers: ['Feature', '.com (Commercial)', '.ai (Anguilla / Artificial Intelligence)'],
+      rows: [
+        [
+          'Primary Perception',
+          'Universal, institutional, trustworthy, established',
+          'Cutting-edge, AI-native, modern tech, innovative',
+        ],
+        [
+          'Availability',
+          'Very Low (99%+ of common words taken)',
+          'Moderate–High (many premium names still open)',
+        ],
+        [
+          'Average Cost',
+          '~$10–$15/yr (if open); thousands if secondary',
+          '~$60–$140/yr base registration',
+        ],
+        [
+          'Target Audience',
+          'Mainstream consumer, enterprise, general public',
+          'VCs, developers, tech buyers, AI industry',
+        ],
+        [
+          'Typing Habit',
+          'Universal default (auto-suggested on keyboards)',
+          'Requires intentional typing / tech familiarity',
+        ],
+      ],
+    },
+    keyTakeaways: [
+      'Choose .com for mainstream consumers, regulated industries, or products where AI is only a supporting feature.',
+      'Choose .ai when AI is your core product, you sell to technical buyers or VCs, and the matching .com is unavailable or overpriced.',
+      'Factor in base cost and pivot risk: .ai typically runs $60–$140/year and can feel limiting if you pivot away from AI later.',
+      'Best compromise: run yourbrand.ai as your primary domain and redirect a clean modified .com (like getyourbrand.com) to capture type-in traffic.',
+    ],
+    sections: [
+      {
+        heading: 'Why choosing .com vs. .ai matters at launch',
+        paragraphs: [
+          'When launching a new startup, choosing a domain name is one of your first major brand decisions. For years, .com was the uncontested gold standard. But with the explosion of artificial intelligence, .ai has emerged as the definitive domain extension for cutting-edge tech companies.',
+          'If you are debating between yourstartup.com and yourstartup.ai, the choice is not just about availability—it directly signals your company’s identity, credibility, and long-term ambition.',
+        ],
+      },
+      {
+        heading: 'The Case for .com: The Universal Gold Standard',
+        paragraphs: [
+          '.com has been the default extension of the internet since 1985. Even today, it commands instant credibility.',
+          'Pros of .com:',
+          '• The Trust Factor: Everyday consumers, corporate procurement officers, and traditional investors implicitly trust .com. It does not require explanation.',
+          '• Zero "Type-in" Friction: People instinctively type .com when searching for a brand. If you own getstartup.com but someone else owns startup.com, you will lose direct navigation traffic.',
+          '• Industry Agnostic: If your company pivots from software into services, hardware, or another sector, .com adapts to any business model.',
+          '• SEO Authority: While Google treats most top-level domains (TLDs) equally, .com historically generates higher click-through rates because users are accustomed to clicking it.',
+          'Cons of .com:',
+          '• The Availability Crisis: Finding an unclaimed, single- or even two-word .com is incredibly difficult.',
+          '• Prohibitive Cost: If the name is parked by a broker, you might face thousands or tens of thousands of dollars in secondary market acquisition costs.',
+        ],
+      },
+      {
+        heading: 'The Case for .ai: The Frontier Tech Signal',
+        paragraphs: [
+          'Technically a country-code TLD assigned to the British territory of Anguilla, .ai has effectively become the global category domain for artificial intelligence, machine learning, and automation startups.',
+          'Pros of .ai:',
+          '• Instant Category Branding: Using .ai immediately tells investors, engineers, and customers: "We are an artificial intelligence company."',
+          '• Superior Availability: You can secure concise, powerful, single-word or dual-word names that would be completely unobtainable on .com (for example, synth.ai, nexus.ai, or databridge.ai).',
+          '• Investor & Tech Credibility: Venture capitalists and Silicon Valley tech buyers do not blink at .ai domains—it is the native dialect of modern tech hubs.',
+          '• Marketing Synergy: It integrates naturally into your name (such as Jasper.ai, Copy.ai, and Harvey.ai).',
+          'Cons of .ai:',
+          '• The "Pivoting" Trap: If your startup moves away from AI models into traditional SaaS, marketplace, or e-commerce, the .ai tag may suddenly feel restrictive or misleading.',
+          '• Higher Base Cost: Registration typically runs $60 to $140 per year, compared to $10 to $15 for a .com.',
+          '• Perception Outside of Tech: Non-technical consumers or traditional enterprise buyers may occasionally wonder what .ai means or mistake it for a typo.',
+        ],
+      },
+      {
+        heading: 'How to Decide: Ask Yourself These 4 Questions',
+        paragraphs: [
+          '• 1. Is AI the core of your product, or just a feature? — Use .ai if your core value proposition, proprietary technology, or business model is built on AI (generative models, LLM tools, autonomous robotics, ML infrastructure). Use .com if you are an e-commerce brand, consumer service, or standard SaaS platform that simply uses an AI chatbot or API on the side.',
+          '• 2. Who is your primary audience? — Choose .ai if you sell B2B to CTOs, developers, AI researchers, or tech-forward companies. Choose .com if you sell to non-tech consumers, older demographics, or regulated industries (healthcare, real estate, legal, finance) where conservative trust signals matter most.',
+          '• 3. What is your budget? — If your dream name on .com costs $15,000 from a domain broker, ask whether that capital is better spent on product development and early hires. Securing the .ai version for around $100/year preserves valuable runway.',
+          '• 4. What is your exit and scale ambition? — If you plan to scale into a mass-market household brand, you will likely eventually need the .com. Many startups launch on .ai to gain traction and acquire the .com later after Series A or B funding.',
+        ],
+      },
+      {
+        heading: 'The Ideal Compromise: The Dual-Domain Strategy',
+        paragraphs: [
+          'If your budget allows, the smartest strategy is often owning both extensions:',
+          '• Primary Brand Domain: Register yourbrand.ai as your primary operating domain to signal your tech identity to investors, builders, and early adopters.',
+          '• Defensive .com Redirect: Buy a clean modified .com (such as getyourbrand.com or yourbrandtech.com) to protect your brand, capture mistaken type-ins, and redirect it straight to your .ai site.',
+        ],
+      },
+    ],
+    ctaLabel: 'Check .com & .ai Availability',
+    ctaTarget: 'checker',
+  },
   {
     slug: 'two-word-domain-names-real-world-examples-strategies',
     title: 'Two-Word Domain Names: Real-World Examples & Strategies for Business',

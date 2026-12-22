@@ -351,7 +351,15 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
         ? `<img src="${escapeHtml(article.featuredImage)}" alt="${escapeHtml(img.imageAlt)}" width="${img.imageWidth}" height="${img.imageHeight}" />`
         : '';
 
-      const noscriptHtml = `<main><article><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav><h1>${escapeHtml(article.title)}</h1><p>${escapeHtml(article.category)} · ${escapeHtml(article.readTime)} · ${escapeHtml(article.publishedAt)}</p><p>${escapeHtml(article.excerpt)}</p>${imgTag}${takeawaysHtml}${sectionsHtml}</article>${buildFooterLinksHtml()}</main>`;
+      const tableHtml = article.comparisonTable
+        ? `<section><h2>${escapeHtml(article.comparisonTable.title)}</h2><table><thead><tr>${article.comparisonTable.headers
+            .map((h) => `<th>${escapeHtml(h)}</th>`)
+            .join('')}</tr></thead><tbody>${article.comparisonTable.rows
+            .map((row) => `<tr>${row.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`)
+            .join('')}</tbody></table></section>`
+        : '';
+
+      const noscriptHtml = `<main><article><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav><h1>${escapeHtml(article.title)}</h1><p>${escapeHtml(article.category)} · ${escapeHtml(article.readTime)} · ${escapeHtml(article.publishedAt)}</p><p>${escapeHtml(article.excerpt)}</p>${imgTag}${tableHtml}${takeawaysHtml}${sectionsHtml}</article>${buildFooterLinksHtml()}</main>`;
 
       return {
         statusCode: 200,

@@ -529,6 +529,55 @@ export function ArticlesView({
           </section>
         )}
 
+        {/* Comparison Table */}
+        {activeArticle.comparisonTable && (
+          <section
+            aria-label={activeArticle.comparisonTable.title}
+            className="overflow-hidden rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]"
+          >
+            <div className="border-b border-neutral-200 bg-neutral-50 px-5 py-3.5 dark:border-[#262626] dark:bg-[#101010]">
+              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-black dark:text-white">
+                {activeArticle.comparisonTable.title}
+              </h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-neutral-50/60 dark:border-[#262626] dark:bg-[#141414]">
+                    {activeArticle.comparisonTable.headers.map((header) => (
+                      <th
+                        key={header}
+                        scope="col"
+                        className="px-4 py-3 font-semibold text-neutral-950 dark:text-white"
+                      >
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200 dark:divide-[#262626]">
+                  {activeArticle.comparisonTable.rows.map((row) => (
+                    <tr key={row[0]} className="align-top">
+                      {row.map((cell, cellIdx) => (
+                        <td
+                          key={`${row[0]}-${cellIdx}`}
+                          className={
+                            cellIdx === 0
+                              ? 'px-4 py-3 font-semibold whitespace-nowrap text-neutral-950 dark:text-white'
+                              : 'px-4 py-3 text-neutral-700 dark:text-neutral-300'
+                          }
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         {/* Key Takeaways */}
         <section
           aria-label="Key takeaways"
@@ -594,6 +643,16 @@ export function ArticlesView({
                           <p>{body}</p>
                         )}
                       </div>
+                    );
+                  }
+                  if (paragraph.length <= 40 && paragraph.endsWith(':') && !paragraph.includes('. ')) {
+                    return (
+                      <h3
+                        key={paragraph}
+                        className="pt-2 text-sm font-bold text-neutral-950 sm:text-[15px] dark:text-white"
+                      >
+                        {paragraph.slice(0, -1)}
+                      </h3>
                     );
                   }
                   return (
