@@ -96,6 +96,92 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'geo-targeted-domain-names-for-local-business-seo',
+    title: 'Geo-Targeted Domain Names for Local Business SEO: A Strategic Guide',
+    category: 'Local SEO',
+    readTime: '6 min read',
+    publishedAt: 'December 22, 2026',
+    isoDate: '2026-12-22',
+    excerpt:
+      'When homeowners search for a service "near me" or in their city, hyper-local relevance wins the click. Learn how geo-targeted domain names affect local SEO, four proven naming formulas, and how to avoid the spam trap.',
+    metaTitle: 'Geo-Targeted Domain Names for Local Business SEO | Alfa Name',
+    metaDescription:
+      'Learn how geo-targeted domains improve local SEO CTR, trust, and relevance. Explore 4 formulas—City + Service, Brand + City, Neighborhood, and Regional—plus best practices to avoid spam filters.',
+    metaKeywords:
+      'geo-targeted domain names, local business SEO domains, city service domain formula, exact match domain local SEO, neighborhood domain names, brand plus city domain, Google Business Profile SEO, Alfa Name',
+    xSharePost:
+      'Geo-targeted domain names for local SEO — 4 naming formulas & best practices to avoid spam filters.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_6196e6864f848065__1__65a2b4c3.jpeg',
+    featuredImageAlt:
+      'Geo-Targeted Domain Names for Local SEO blueprint showing City + Service, Neighborhood Targeting, Regional/State Coverage, Brand + Location, Local Pack Boost, and Google Maps/GBP Integration',
+    featuredImageCaption:
+      'The four proven geo-targeting domain formulas—paired with GBP consistency and natural branding—help local businesses capture higher CTR and stronger regional trust.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    keyTakeaways: [
+      'Geo-targeted domains still boost local SEO indirectly through higher click-through rates, instant customer trust, natural anchor text, and clear regional context.',
+      'Four winning formulas cover most local businesses: City + Service, Brand + City hybrid, Hyper-Local Neighborhood, and Regional/State coverage.',
+      'Avoid dashed keyword-stuffed URLs like best-cheap-plumber-austin-texas.com; keep names short, readable, and aligned with your Google Business Profile.',
+      'If multi-city expansion is on your 3-year roadmap, choose a scalable brand domain with city landing pages (/austin/, /dallas/) instead of locking into one city.',
+    ],
+    sections: [
+      {
+        heading: 'What is a geo-targeted domain name?',
+        paragraphs: [
+          'When a homeowner’s pipe bursts at 2:00 AM, they do not search for a national brand—they search for a "plumber in Austin" or "emergency plumbing near me." For local businesses, ranking at the top of geographic searches is the lifeblood of customer acquisition.',
+          'A geo-targeted domain is a web address that combines a geographic location with a business type or brand:',
+          '• AustinDentist.com (City + Service)',
+          '• BrooklynBakery.com (Neighborhood + Service)',
+          '• TexasLawnCare.com (State + Service)',
+          '• ApexPlumbingDenver.com (Brand + Service + City)',
+        ],
+      },
+      {
+        heading: 'Do geo-targeted domains help local SEO?',
+        paragraphs: [
+          'The short answer: Yes, but not in the way they used to. Years ago, search engines used "Exact Match Domains" (EMDs) as a heavy ranking factor—owning ChicagoRoofing.com could put you at #1 simply for holding the URL. Today’s algorithms are far smarter, yet geo-targeted domains still deliver clear, measurable local advantages:',
+          '• Higher Click-Through Rates (CTR): When searchers see PhoenixACRepair.com in search results, they instantly recognize it as hyper-local and relevant, driving stronger CTR signals over time.',
+          '• Instant Cognitive Trust: Local customers immediately know you serve their exact area without clicking around to find a service area map.',
+          '• Anchor Text & Natural Backlinks: Local directories, neighborhood blogs, and news outlets naturally link using your business name—which also contains your location-based keyword.',
+          '• Strong Relevance Signal: While not a magic bullet, pairing your target city and service in the URL gives search crawlers explicit contextual signals about where you operate.',
+        ],
+      },
+      {
+        heading: '4 geo-targeting domain formulas for local businesses',
+        paragraphs: [
+          '1. The City + Service Formula:',
+          '• How it works: [City] + [Service/Niche].com — the classic local EMD.',
+          '• Examples: AustinDentist.com, ChicagoRoofing.com, DenverLandscaping.com.',
+          '• Best for: Single-location service providers, contractors, medical clinics, and boutique local businesses aiming for early local dominance.',
+          '2. The Brand + City Formula:',
+          '• How it works: [Brand Name] + [City].com or [Brand Name] + [Service] + [City].com.',
+          '• Examples: ApexPlumbingDenver.com, MetroHVACPhoenix.com, SummitDentalAustin.com.',
+          '• Best for: Businesses building a memorable, trademarkable brand while still capturing immediate local search context.',
+          '3. Hyper-Local Neighborhood Targeting:',
+          '• How it works: [Neighborhood/District] + [Niche].com.',
+          '• Examples: BrooklynBakery.com, SohoFloral.com, MissionDistrictGym.com.',
+          '• Best for: Foot-traffic-dependent businesses (cafes, boutique fitness, florists, hair salons) in dense metros where customers search by neighborhood.',
+          '4. Regional or State Coverage:',
+          '• How it works: [State/Region] + [Service].com.',
+          '• Examples: TexasLawnCare.com, FloridaHVAC.com, BayAreaPlumbing.com.',
+          '• Best for: Businesses serving entire counties, multi-city service areas, or statewide mobile services.',
+        ],
+      },
+      {
+        heading: 'Best practices to avoid the "spam" trap',
+        paragraphs: [
+          'While geo-targeted domains can jumpstart local visibility, poor execution can trigger Google’s quality filters. Follow these rules to protect your brand:',
+          '• Avoid Over-Stuffing: Never register strings of keywords with dashes (for example, best-cheap-plumber-austin-texas.com). Keep it clean and natural, like AustinPlumbingPro.com or AustinPlumbing.com.',
+          '• Prioritize User Experience (UX): A geo-targeted domain wins the click; your content keeps the visitor. Publish genuinely helpful local content, embed your Google Business Profile map, and showcase real local reviews.',
+          '• Match Your Google Business Profile (GBP): Ensure your domain aligns with your real business registration and GBP listing. Consistent Name, Address, and Phone (NAP) details across the web are critical for Local Pack (3-Pack) rankings.',
+          '• Plan for Future Expansion: Expanding to Dallas or Houston on AustinDentist.com feels awkward. If multi-city growth is in your 3-year plan, choose a scalable brand like BrandPlumbing.com with dedicated location pages (/austin/, /dallas/).',
+        ],
+      },
+    ],
+    ctaLabel: 'Launch Geo Domain Generator',
+    ctaTarget: 'geo',
+  },
+  {
     slug: 'should-i-use-com-or-ai-for-my-startup',
     title: 'Should I Use .com or .ai for My Startup?',
     category: 'Extensions',
