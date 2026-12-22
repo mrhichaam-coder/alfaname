@@ -48,6 +48,13 @@ import {
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
 import { resolveRouteSeo, SITE_ORIGIN } from '../shared/seoMetadata.ts';
+import { HumanVerifyModal } from './components/HumanVerifyModal.tsx';
+import {
+  checkHumanVerificationStatus,
+  humanFetch,
+  isSearchOrSocialCrawler,
+  subscribeCaptchaRequired,
+} from './utils/humanVerify.ts';
 import {
   buildNonJsonErrorMessage,
   readJsonSafely,
@@ -275,6 +282,7 @@ export default function App() {
 
   // Deep analysis modal + cache
   const [selectedIdea, setSelectedIdea] = useState<DomainIdea | null>(null);
+  const [captchaOpen, setCaptchaOpen] = useState(false);
   const [analysisCache, setAnalysisCache] = useState<Record<string, DeepAnalysis>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -287,6 +295,26 @@ export default function App() {
     return subscribeNameBioCache(() => {
       setTldStatsByExt(getAllCachedTldStats());
     });
+  }, []);
+
+  // SEO-safe human verification gate: crawlers stay unblocked for indexing/previews,
+  // while human visitors verify once per session and protected APIs enforce the server token.
+  useEffect(() => {
+    let cancelled = false;
+    const unsubscribe = subscribeCaptchaRequired(() => {
+      setCaptchaOpen(true);
+    });
+    if (!isSearchOrSocialCrawler()) {
+      void checkHumanVerificationStatus().then((verified) => {
+        if (!cancelled && !verified) {
+          setCaptchaOpen(true);
+        }
+      });
+    }
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
   }, []);
 
   // Abort controllers for async requests
@@ -651,7 +679,7 @@ export default function App() {
       generateAbortRef.current = controller;
 
       try {
-        const res = await fetch('/api/domains/generate', {
+        const res = await humanFetch('/api/domains/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -811,7 +839,7 @@ export default function App() {
       variationsAbortRef.current = controller;
 
       try {
-        const res = await fetch('/api/domains/variations', {
+        const res = await humanFetch('/api/domains/variations', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -893,7 +921,7 @@ export default function App() {
 
       setIsAnalyzing(true);
       try {
-        const res = await fetch('/api/domains/analyze', {
+        const res = await humanFetch('/api/domains/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,
@@ -1664,6 +1692,12 @@ export default function App() {
         }}
         onGenerateVariations={(item) => void handleGenerateVariations(item)}
         onBulkCheckTlds={handleBulkCheckFromModal}
+      />
+
+      {/* Server-Verified Human CAPTCHA Gate */}
+      <HumanVerifyModal
+        open={captchaOpen}
+        onVerified={() => setCaptchaOpen(false)}
       />
 
       {/* Mobile Fixed Thumb-Zone Navigation Bar */}

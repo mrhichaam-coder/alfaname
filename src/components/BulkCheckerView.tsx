@@ -23,6 +23,7 @@ import {
   checkDnsAvailabilityClient,
   readJsonSafely,
 } from '../utils/safeJson.ts';
+import { humanFetch } from '../utils/humanVerify.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
 
 interface BulkCheckerViewProps {
@@ -112,7 +113,7 @@ export function BulkCheckerView({
       let serverPayload: BulkCheckPayload | null = null;
 
       try {
-        const res = await fetch('/api/domains/check-bulk', {
+        const res = await humanFetch('/api/domains/check-bulk', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,

@@ -31,6 +31,7 @@ import {
   computeDeterministicAppraisal,
   normalizeAppraisalDomain,
 } from '../../shared/domainAppraisal.ts';
+import { humanFetch } from '../utils/humanVerify.ts';
 import {
   checkDnsAvailabilityClient,
   readJsonSafely,
@@ -266,7 +267,7 @@ export function AppraisalView({
       let record: AppraisalRecord | null = null;
 
       try {
-        const res = await fetch('/api/domains/appraise', {
+        const res = await humanFetch('/api/domains/appraise', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           signal: controller.signal,

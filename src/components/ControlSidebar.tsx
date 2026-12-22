@@ -14,6 +14,7 @@ import {
   buildNonJsonErrorMessage,
   readJsonSafely,
 } from '../utils/safeJson.ts';
+import { humanFetch } from '../utils/humanVerify.ts';
 import {
   COMBINATION_LANGUAGES,
   COMPOUND_CONCEPTS,
@@ -274,7 +275,7 @@ export function ControlSidebar({
     const currentWords = getRelatedWords(slot);
 
     try {
-      const res = await fetch('/api/domains/related-words', {
+      const res = await humanFetch('/api/domains/related-words', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         signal: controller.signal,

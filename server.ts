@@ -38,6 +38,15 @@ import {
   warmDefaultTldCache,
 } from './server/namebio.ts';
 import { fetchGoogleDomainNews } from './server/googleNews.ts';
+import { z } from 'zod';
+import {
+  checkCaptchaRateLimit,
+  createCaptchaChallenge,
+  isRequestHumanVerified,
+  requireHumanVerification,
+  setHumanSessionCookie,
+  verifyCaptchaAnswer,
+} from './server/captcha.ts';
 import {
   generateRobotsTxt,
   generateSitemapXml,
@@ -794,10 +803,62 @@ async function annotateAndFilterAvailability(
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' }));
 
-app.post('/api/domains/generate', async (req, res) => {
+const CaptchaVerifySchema = z.object({
+  challengeToken: z.string().min(10).max(1024),
+  nonce: z.string().min(1).max(16),
+  interacted: z.boolean(),
+  website: z.string().max(200).optional(),
+});
+
+app.get('/api/captcha/status', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ verified: isRequestHumanVerified(req) });
+});
+
+app.get('/api/captcha/challenge', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!checkCaptchaRateLimit('challenge', req, 30, 60_000)) {
+    res.status(429).json({
+      error: 'Too many verification requests. Please wait a minute and try again.',
+    });
+    return;
+  }
+  const challenge = createCaptchaChallenge();
+  res.json(challenge);
+});
+
+app.post('/api/captcha/verify', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!checkCaptchaRateLimit('verify', req, 15, 60_000)) {
+    res.status(429).json({
+      error: 'Too many verification attempts. Please wait a minute and try again.',
+    });
+    return;
+  }
+  const parsed = CaptchaVerifySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Please click the checkbox to verify.' });
+    return;
+  }
+  const result = verifyCaptchaAnswer({
+    challengeToken: parsed.data.challengeToken,
+    nonce: parsed.data.nonce,
+    interacted: parsed.data.interacted,
+    honeypot: parsed.data.website,
+  });
+  if (!result.ok) {
+    res.status(400).json({ verified: false, error: result.reason });
+    return;
+  }
+  setHumanSessionCookie(req, res, result.sessionToken);
+  res.json({ verified: true, token: result.sessionToken });
+});
+
+app.post('/api/domains/generate', requireHumanVerification, async (req, res) => {
   const parsedBody = GenerateRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1346,7 +1407,7 @@ app.post('/api/domains/generate', async (req, res) => {
   }
 });
 
-app.post('/api/domains/variations', async (req, res) => {
+app.post('/api/domains/variations', requireHumanVerification, async (req, res) => {
   const parsedBody = VariationsRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1421,7 +1482,7 @@ app.post('/api/domains/variations', async (req, res) => {
   }
 });
 
-app.post('/api/domains/analyze', async (req, res) => {
+app.post('/api/domains/analyze', requireHumanVerification, async (req, res) => {
   const parsedBody = AnalyzeRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1487,7 +1548,7 @@ app.post('/api/domains/analyze', async (req, res) => {
   }
 });
 
-app.post('/api/domains/related-words', async (req, res) => {
+app.post('/api/domains/related-words', requireHumanVerification, async (req, res) => {
   const parsedBody = RelatedWordsRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1554,7 +1615,7 @@ app.post('/api/domains/related-words', async (req, res) => {
   }
 });
 
-app.post('/api/domains/check-bulk', async (req, res) => {
+app.post('/api/domains/check-bulk', requireHumanVerification, async (req, res) => {
   const parsedBody = BulkCheckRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1642,7 +1703,7 @@ app.post('/api/domains/check-bulk', async (req, res) => {
   }
 });
 
-app.post('/api/domains/appraise', async (req, res) => {
+app.post('/api/domains/appraise', requireHumanVerification, async (req, res) => {
   const parsedBody = AppraiseRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
