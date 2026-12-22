@@ -53,6 +53,14 @@ import {
   injectRouteSeoHtml,
   SITE_ORIGIN,
 } from './shared/seoMetadata.ts';
+import {
+  buildCloudflareDomainPrompts,
+  callCloudflareWorkersAi,
+  CloudflareGenerateRequestSchema,
+  generateDomainsWithCloudflareFallback,
+  isCloudflareAiConfigured,
+  type CloudflareCountryFilter,
+} from './server/cloudflareAi.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -858,6 +866,43 @@ app.post('/api/captcha/verify', (req, res) => {
   res.json({ verified: true, token: result.sessionToken });
 });
 
+app.post('/api/generate', requireHumanVerification, async (req, res) => {
+  const parsedBody = CloudflareGenerateRequestSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      error: parsedBody.error.issues[0]?.message || 'Invalid generation parameters.',
+    });
+    return;
+  }
+
+  const input = parsedBody.data;
+  try {
+    const result = await generateDomainsWithCloudflareFallback(
+      input,
+      async (prompts) => {
+        return callGeminiJson({
+          systemInstruction: prompts.systemPrompt,
+          prompt: prompts.userPrompt,
+          schema: {
+            type: 'array',
+            items: { type: 'string' },
+          },
+          thinkingLevel: 'minimal',
+        });
+      },
+    );
+
+    res.json({
+      domains: result.domains,
+      provider: result.provider,
+    });
+  } catch (error) {
+    console.error(`[Alfa Name /api/generate error] ${formatErrorForLog(error)}`);
+    const { status, message } = mapApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
 app.post('/api/domains/generate', requireHumanVerification, async (req, res) => {
   const parsedBody = GenerateRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
@@ -1264,11 +1309,50 @@ app.post('/api/domains/generate', requireHumanVerification, async (req, res) => 
       }
     };
 
+    let usedProvider: 'cloudflare' | 'gemini' = 'gemini';
+
     const runBatch = async (
       batchTarget: number,
       isTopUp: boolean,
       angleHint?: string,
     ): Promise<DomainIdea[]> => {
+      if (
+        !isTopUp &&
+        isCloudflareAiConfigured() &&
+        batchTarget <= 15 &&
+        effectiveLanguages.length === 1 &&
+        effectiveLanguages[0] === 'English' &&
+        !cleanPrefix &&
+        !cleanSuffix
+      ) {
+        try {
+          const cfPrompts = buildCloudflareDomainPrompts({
+            mode,
+            query: keyword.trim() || undefined,
+            part1: isTwoWordMode ? (wordOne?.trim() || effectiveNicheOne) : undefined,
+            part2: isTwoWordMode ? (wordTwo?.trim() || effectiveNicheTwo) : undefined,
+            country: 'All' as CloudflareCountryFilter,
+            cities: isGeoMode ? resolvedCities : undefined,
+            jobOrService: isGeoMode ? resolvedJobs.join(', ') || undefined : undefined,
+            niche: isGeoMode ? resolvedGeoNiches.join(', ') || undefined : effectiveIndustry,
+            extension: tlds[0] ?? '.com',
+            maxLength,
+          });
+          const cfResult = await callCloudflareWorkersAi(cfPrompts, {
+            mode,
+            excludeDomains: Array.from(seenDomains),
+          });
+          if (cfResult.ideas.length > 0) {
+            usedProvider = 'cloudflare';
+            return cfResult.ideas;
+          }
+        } catch (cfError) {
+          const reason =
+            cfError instanceof Error ? cfError.message.slice(0, 180) : 'Cloudflare AI error';
+          console.warn(`[Alfa Name /api/domains/generate] Cloudflare fallback to Gemini: ${reason}`);
+        }
+      }
+
       const sys = [
         buildSystemInstruction(batchTarget, isTopUp),
         angleHint ? `- BATCH DIVERSITY ANGLE: ${angleHint}` : '',
@@ -1385,6 +1469,7 @@ app.post('/api/domains/generate', requireHumanVerification, async (req, res) => 
     const finalDomains = availableDomains.slice(0, count);
     res.json({
       mode: resolvedMode,
+      provider: usedProvider,
       relatedWords: collectedRelatedWords,
       suggestions: finalDomains.map((d) => ({
         domain: d.domain,

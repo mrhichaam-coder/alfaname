@@ -14,8 +14,10 @@ import {
 } from 'lucide-react';
 import {
   escapeCsvCell,
+  estimateSyllables,
   parseCustomWordlistText,
   TLDS,
+  type BulkCheckResultItem,
   type DeepAnalysis,
   type DomainIdea,
   type SortOption,
@@ -140,6 +142,7 @@ const INITIAL_FORM: GeneratorFormState = {
   wordOrder: 'Either Order',
   geoCities: ['Austin', 'London'],
   geoCustomCity: '',
+  geoCountry: 'US',
   geoJobs: ['Plumber', 'Dentist'],
   geoCustomJob: '',
   geoNiches: [],
@@ -679,79 +682,239 @@ export default function App() {
       generateAbortRef.current = controller;
 
       try {
-        const res = await humanFetch('/api/domains/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            mode: activeForm.mode,
-            keyword: trimmedKeyword,
-            industry: activeForm.industry,
-            customIndustry: activeForm.customIndustry || undefined,
-            wordOne: activeForm.wordOne.trim() || undefined,
-            wordOneSource: activeForm.wordOneSource,
-            wordOneWordlist: activeForm.wordOneWordlist,
-            wordOneNiche: activeForm.wordOneNiche,
-            wordOneCustomNiche: activeForm.wordOneCustomNiche.trim() || undefined,
-            wordOneConcept: activeForm.wordOneConcept.trim() || undefined,
-            wordOneCustomWords: activeForm.wordOneCustomWords.trim() || undefined,
-            wordOneDictHint: activeForm.wordOneDictHint.trim() || undefined,
-            wordTwo: activeForm.wordTwo.trim() || undefined,
-            wordTwoSource: activeForm.wordTwoSource,
-            wordTwoWordlist: activeForm.wordTwoWordlist,
-            wordTwoNiche: activeForm.wordTwoNiche,
-            wordTwoCustomNiche: activeForm.wordTwoCustomNiche.trim() || undefined,
-            wordTwoConcept: activeForm.wordTwoConcept.trim() || undefined,
-            wordTwoCustomWords: activeForm.wordTwoCustomWords.trim() || undefined,
-            wordTwoDictHint: activeForm.wordTwoDictHint.trim() || undefined,
-            wordOrder: activeForm.wordOrder,
-            geoCities: activeForm.geoCities,
-            geoCustomCity: activeForm.geoCustomCity.trim() || undefined,
-            geoJobs: activeForm.geoJobs,
-            geoCustomJob: activeForm.geoCustomJob.trim() || undefined,
-            geoNiches: activeForm.geoNiches,
-            geoCustomNiche: activeForm.geoCustomNiche.trim() || undefined,
-            geoOrder: activeForm.geoOrder,
-            styles: activeForm.styles,
-            tlds: activeForm.tlds,
-            maxLength: activeForm.maxLength,
-            count: activeForm.count,
-            availableOnly: true,
-            prefixWord: activeForm.prefixWord?.trim() || undefined,
-            suffixWord: activeForm.suffixWord?.trim() || undefined,
-            allowHyphens: Boolean(activeForm.allowHyphens),
-            allowNumbers: Boolean(activeForm.allowNumbers),
-            languages:
-              activeForm.languages && activeForm.languages.length > 0
-                ? activeForm.languages
-                : ['English'],
-          }),
-        });
+        const effectiveLanguages =
+          activeForm.languages && activeForm.languages.length > 0
+            ? activeForm.languages
+            : ['English'];
+        const isEnglishOnly =
+          effectiveLanguages.length === 1 && effectiveLanguages[0] === 'English';
+        const useCloudflareRoute =
+          activeForm.count === 10 &&
+          isEnglishOnly &&
+          !activeForm.prefixWord?.trim() &&
+          !activeForm.suffixWord?.trim() &&
+          !activeForm.allowHyphens &&
+          !activeForm.allowNumbers;
 
-        const parsed = await readJsonSafely<{
-          mode?: 'description' | 'two-word' | 'geo';
-          relatedWords?: string[];
-          domains?: DomainIdea[];
-          checkedCount?: number;
-          takenCount?: number;
-          error?: string;
-        }>(res);
-        if (!parsed.ok || !parsed.data) {
-          throw new Error(buildNonJsonErrorMessage(res, 'Could not generate domain names.'));
-        }
-        const payload = parsed.data;
-        if (!res.ok) {
-          throw new Error(payload.error || 'Could not generate domain names.');
+        let domains: DomainIdea[] = [];
+        let nextRelated: string[] = [];
+        let checkedCount = 0;
+        let takenCount = 0;
+
+        if (useCloudflareRoute) {
+          const partOneText =
+            activeForm.wordOneSource === 'custom-wordlist'
+              ? parseCustomWordlistText(activeForm.wordOneCustomWords).slice(0, 10).join(', ')
+              : activeForm.wordOne.trim() ||
+                (activeForm.wordOneSource === 'topic'
+                  ? activeForm.wordOneNiche === 'Custom'
+                    ? activeForm.wordOneCustomNiche.trim()
+                    : activeForm.wordOneNiche
+                  : activeForm.wordOneSource === 'concept'
+                    ? activeForm.wordOneConcept.trim()
+                    : activeForm.wordOneSource === 'wordlist'
+                      ? activeForm.wordOneWordlist
+                      : activeForm.wordOneDictHint.trim() || undefined);
+
+          const partTwoText =
+            activeForm.wordTwoSource === 'custom-wordlist'
+              ? parseCustomWordlistText(activeForm.wordTwoCustomWords).slice(0, 10).join(', ')
+              : activeForm.wordTwo.trim() ||
+                (activeForm.wordTwoSource === 'topic'
+                  ? activeForm.wordTwoNiche === 'Custom'
+                    ? activeForm.wordTwoCustomNiche.trim()
+                    : activeForm.wordTwoNiche
+                  : activeForm.wordTwoSource === 'concept'
+                    ? activeForm.wordTwoConcept.trim()
+                    : activeForm.wordTwoSource === 'wordlist'
+                      ? activeForm.wordTwoWordlist
+                      : activeForm.wordTwoDictHint.trim() || undefined);
+
+          const effectiveIndustry =
+            activeForm.industry === 'Custom' && activeForm.customIndustry.trim()
+              ? activeForm.customIndustry.trim()
+              : activeForm.industry;
+
+          const geoJobsList = [
+            ...activeForm.geoJobs,
+            ...(activeForm.geoCustomJob.trim() ? [activeForm.geoCustomJob.trim()] : []),
+          ];
+          const geoNichesList = [
+            ...activeForm.geoNiches,
+            ...(activeForm.geoCustomNiche.trim() ? [activeForm.geoCustomNiche.trim()] : []),
+          ];
+          const geoCitiesList = [
+            ...activeForm.geoCities,
+            ...(activeForm.geoCustomCity.trim() ? [activeForm.geoCustomCity.trim()] : []),
+          ];
+
+          const res = await humanFetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              mode: activeForm.mode,
+              query: trimmedKeyword || undefined,
+              keyword: trimmedKeyword || undefined,
+              description: activeForm.mode === 'description' ? trimmedKeyword || undefined : undefined,
+              part1: activeForm.mode === 'two-word' ? partOneText || undefined : undefined,
+              part2: activeForm.mode === 'two-word' ? partTwoText || undefined : undefined,
+              country: activeForm.mode === 'geo' ? activeForm.geoCountry ?? 'All' : 'All',
+              cities: activeForm.mode === 'geo' ? geoCitiesList : undefined,
+              jobOrService:
+                activeForm.mode === 'geo' ? geoJobsList.join(', ') || undefined : undefined,
+              niche:
+                activeForm.mode === 'geo'
+                  ? geoNichesList.join(', ') || undefined
+                  : effectiveIndustry,
+              extension: activeForm.tlds[0] ?? '.com',
+              maxLength: activeForm.maxLength,
+            }),
+          });
+
+          const parsed = await readJsonSafely<{
+            domains?: string[];
+            provider?: 'cloudflare' | 'gemini';
+            error?: string;
+          }>(res);
+          if (!parsed.ok || !parsed.data) {
+            throw new Error(buildNonJsonErrorMessage(res, 'Could not generate domain names.'));
+          }
+          if (!res.ok) {
+            throw new Error(parsed.data.error || 'Could not generate domain names.');
+          }
+
+          const rawDomains = Array.isArray(parsed.data.domains) ? parsed.data.domains : [];
+          const strategy =
+            activeForm.mode === 'geo'
+              ? 'Exact-Geo'
+              : activeForm.mode === 'two-word'
+                ? 'Compound'
+                : 'Short-Brandable';
+
+          const statusMap = new Map<string, BulkCheckResultItem>();
+          if (rawDomains.length > 0) {
+            try {
+              const checkRes = await humanFetch('/api/domains/check-bulk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({ domains: rawDomains }),
+              });
+              const checkParsed = await readJsonSafely<{ results?: BulkCheckResultItem[] }>(checkRes);
+              if (checkRes.ok && checkParsed.ok && Array.isArray(checkParsed.data?.results)) {
+                for (const item of checkParsed.data.results) {
+                  statusMap.set(item.domain.toLowerCase(), item);
+                }
+              }
+            } catch {
+              // Availability check is best-effort; keep generated names visible.
+            }
+          }
+
+          domains = rawDomains.map((fullDomain) => {
+            const normalized = fullDomain.toLowerCase().trim();
+            const dotIdx = normalized.indexOf('.');
+            const sld = dotIdx > 0 ? normalized.slice(0, dotIdx) : normalized;
+            const tld = dotIdx > 0 ? normalized.slice(dotIdx) : activeForm.tlds[0] ?? '.com';
+            const displayName = sld.charAt(0).toUpperCase() + sld.slice(1);
+            const checked = statusMap.get(normalized);
+            const availabilityStatus = checked?.availabilityStatus ?? 'Check Availability';
+            if (availabilityStatus === 'Taken') takenCount++;
+            return {
+              domain: normalized,
+              name: displayName,
+              tld,
+              style: strategy,
+              strategy,
+              syllables: estimateSyllables(sld),
+              tagline: `${displayName} — concise ${strategy.toLowerCase()} domain`,
+              rationale:
+                activeForm.mode === 'geo'
+                  ? `Geo-targeted local SEO name on ${tld}.`
+                  : activeForm.mode === 'two-word'
+                    ? `Two-word compound brand on ${tld}.`
+                    : `Short, brandable domain matching your description on ${tld}.`,
+              brandabilityScore: Math.max(58, Math.min(94, 94 - Math.max(0, sld.length - 8) * 3)),
+              seoScore:
+                activeForm.mode === 'geo' ? 88 : activeForm.mode === 'two-word' ? 78 : 68,
+              availabilityStatus,
+            };
+          });
+          checkedCount = statusMap.size > 0 ? statusMap.size : domains.length;
+        } else {
+          const res = await humanFetch('/api/domains/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              mode: activeForm.mode,
+              keyword: trimmedKeyword,
+              industry: activeForm.industry,
+              customIndustry: activeForm.customIndustry || undefined,
+              wordOne: activeForm.wordOne.trim() || undefined,
+              wordOneSource: activeForm.wordOneSource,
+              wordOneWordlist: activeForm.wordOneWordlist,
+              wordOneNiche: activeForm.wordOneNiche,
+              wordOneCustomNiche: activeForm.wordOneCustomNiche.trim() || undefined,
+              wordOneConcept: activeForm.wordOneConcept.trim() || undefined,
+              wordOneCustomWords: activeForm.wordOneCustomWords.trim() || undefined,
+              wordOneDictHint: activeForm.wordOneDictHint.trim() || undefined,
+              wordTwo: activeForm.wordTwo.trim() || undefined,
+              wordTwoSource: activeForm.wordTwoSource,
+              wordTwoWordlist: activeForm.wordTwoWordlist,
+              wordTwoNiche: activeForm.wordTwoNiche,
+              wordTwoCustomNiche: activeForm.wordTwoCustomNiche.trim() || undefined,
+              wordTwoConcept: activeForm.wordTwoConcept.trim() || undefined,
+              wordTwoCustomWords: activeForm.wordTwoCustomWords.trim() || undefined,
+              wordTwoDictHint: activeForm.wordTwoDictHint.trim() || undefined,
+              wordOrder: activeForm.wordOrder,
+              geoCities: activeForm.geoCities,
+              geoCustomCity: activeForm.geoCustomCity.trim() || undefined,
+              geoJobs: activeForm.geoJobs,
+              geoCustomJob: activeForm.geoCustomJob.trim() || undefined,
+              geoNiches: activeForm.geoNiches,
+              geoCustomNiche: activeForm.geoCustomNiche.trim() || undefined,
+              geoOrder: activeForm.geoOrder,
+              styles: activeForm.styles,
+              tlds: activeForm.tlds,
+              maxLength: activeForm.maxLength,
+              count: activeForm.count,
+              availableOnly: true,
+              prefixWord: activeForm.prefixWord?.trim() || undefined,
+              suffixWord: activeForm.suffixWord?.trim() || undefined,
+              allowHyphens: Boolean(activeForm.allowHyphens),
+              allowNumbers: Boolean(activeForm.allowNumbers),
+              languages: effectiveLanguages,
+            }),
+          });
+
+          const parsed = await readJsonSafely<{
+            mode?: 'description' | 'two-word' | 'geo';
+            relatedWords?: string[];
+            domains?: DomainIdea[];
+            checkedCount?: number;
+            takenCount?: number;
+            error?: string;
+          }>(res);
+          if (!parsed.ok || !parsed.data) {
+            throw new Error(buildNonJsonErrorMessage(res, 'Could not generate domain names.'));
+          }
+          const payload = parsed.data;
+          if (!res.ok) {
+            throw new Error(payload.error || 'Could not generate domain names.');
+          }
+
+          domains = Array.isArray(payload?.domains) ? payload.domains : [];
+          nextRelated = Array.isArray(payload?.relatedWords)
+            ? payload.relatedWords.filter((w): w is string => typeof w === 'string' && w.trim().length >= 2)
+            : [];
+          checkedCount =
+            typeof payload?.checkedCount === 'number' ? payload.checkedCount : domains.length;
+          takenCount =
+            typeof payload?.takenCount === 'number' ? payload.takenCount : 0;
         }
 
-        const domains: DomainIdea[] = Array.isArray(payload?.domains) ? payload.domains : [];
-        const nextRelated: string[] = Array.isArray(payload?.relatedWords)
-          ? payload.relatedWords.filter((w): w is string => typeof w === 'string' && w.trim().length >= 2)
-          : [];
-        const checkedCount =
-          typeof payload?.checkedCount === 'number' ? payload.checkedCount : domains.length;
-        const takenCount =
-          typeof payload?.takenCount === 'number' ? payload.takenCount : 0;
         setResults(domains);
         setRelatedWords(nextRelated);
         setAvailabilityStats({ checkedCount, takenCount, hasGenerated: true });

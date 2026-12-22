@@ -14,6 +14,8 @@ Allow: /niche/restaurant
 Allow: /niche/ecommerce
 Allow: /niche/local-business
 Allow: /articles
+Allow: /articles/geo-targeted-domain-names-for-local-business-seo
+Allow: /articles/should-i-use-com-or-ai-for-my-startup
 Allow: /articles/two-word-domain-names-real-world-examples-strategies
 Allow: /articles/how-to-name-a-startup-when-all-com-domains-are-taken
 Allow: /articles/december-19-domain-market-recap-332k-sales-5308-com

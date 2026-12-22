@@ -69,6 +69,7 @@ export interface GeneratorFormState {
   wordOrder: (typeof TWO_WORD_ORDERS)[number];
   geoCities: string[];
   geoCustomCity: string;
+  geoCountry?: 'All' | GeoCountry;
   geoJobs: string[];
   geoCustomJob: string;
   geoNiches: string[];
@@ -157,7 +158,12 @@ export function ControlSidebar({
     'wordOne' | 'wordTwo' | null
   >(null);
   const [wordsError, setWordsError] = useState<string | null>(null);
-  const [activeCountry, setActiveCountry] = useState<'All' | GeoCountry>('US');
+  const [localCountry, setLocalCountry] = useState<'All' | GeoCountry>('US');
+  const activeCountry = form.geoCountry ?? localCountry;
+  const setActiveCountry = (country: 'All' | GeoCountry) => {
+    setLocalCountry(country);
+    onChange({ ...form, geoCountry: country });
+  };
   const [activeJobCategory, setActiveJobCategory] = useState<'All' | GeoJobCategory>(
     'Home Services & Trades',
   );
