@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, ShieldCheck } from 'lucide-react';
 import { setHumanToken } from '../utils/humanVerify.ts';
 
@@ -74,10 +74,17 @@ export function HumanVerifyModal({ open, onVerified }: HumanVerifyModalProps) {
     }
   }, []);
 
+  const requestedForOpenRef = useRef(false);
+
   useEffect(() => {
     if (open) {
-      setStatus('idle');
-      void loadChallenge(true);
+      if (!requestedForOpenRef.current) {
+        requestedForOpenRef.current = true;
+        setStatus('idle');
+        void loadChallenge(true);
+      }
+    } else {
+      requestedForOpenRef.current = false;
     }
   }, [open, loadChallenge]);
 
@@ -247,7 +254,7 @@ export function HumanVerifyModal({ open, onVerified }: HumanVerifyModalProps) {
         )}
 
         <p className="mt-4 text-center text-[11px] text-neutral-500 dark:text-neutral-400">
-          One-time session check. Search indexing remains unaffected.
+          One-time verification remembered for 30 days. Search indexing remains unaffected.
         </p>
       </div>
     </div>

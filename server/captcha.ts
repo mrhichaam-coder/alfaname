@@ -1,14 +1,38 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import type { NextFunction, Request, Response } from 'express';
 
-const FALLBACK_SECRET = crypto.randomBytes(32);
+const SECRET_FILE_PATH = path.join(os.tmpdir(), '.alfaname-captcha-secret');
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days so humans verify once
 const MIN_SOLVE_TIME_MS = 450;
 const POW_PREFIX = '000'; // Lightweight browser PoW (~4k SHA-256 ops avg, <200ms)
 const MAX_SPENT_CHALLENGES = 10000;
 const MAX_RATE_BUCKETS = 10000;
 const HUMAN_COOKIE_NAME = 'nf_human';
+
+function loadOrCreateFallbackSecret(): Buffer {
+  try {
+    if (fs.existsSync(SECRET_FILE_PATH)) {
+      const existing = fs.readFileSync(SECRET_FILE_PATH, 'utf8').trim();
+      if (/^[a-f0-9]{64}$/i.test(existing)) {
+        return Buffer.from(existing, 'hex');
+      }
+    }
+    const generated = crypto.randomBytes(32);
+    fs.writeFileSync(SECRET_FILE_PATH, generated.toString('hex'), {
+      encoding: 'utf8',
+      mode: 0o600,
+    });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32);
+  }
+}
+
+const FALLBACK_SECRET = loadOrCreateFallbackSecret();
 
 interface ChallengePayload {
   id: string;
@@ -247,8 +271,16 @@ export function setHumanSessionCookie(req: Request, res: Response, token: string
     `Max-Age=${maxAgeSec}`,
     'HttpOnly',
   ];
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  const fetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+  const isCrossSiteContext = fetchSite === 'cross-site' || fetchDest === 'iframe';
+
   if (isRequestHttps(req)) {
-    parts.push('Secure', 'SameSite=None', 'Partitioned');
+    if (isCrossSiteContext) {
+      parts.push('Secure', 'SameSite=None', 'Partitioned');
+    } else {
+      parts.push('Secure', 'SameSite=Lax');
+    }
   } else {
     parts.push('SameSite=Lax');
   }
