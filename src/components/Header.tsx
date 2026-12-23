@@ -1,6 +1,6 @@
 import {
   BadgeDollarSign,
-  Globe,
+  BookOpen,
   Home,
   Layers,
   MapPin,
@@ -49,7 +49,7 @@ export function Header({
     { id: 'description', label: 'Description', icon: Sparkles },
     { id: 'two-words', label: 'Two Words', icon: Layers },
     { id: 'geo', label: 'Geo', icon: MapPin },
-    { id: 'checker', label: 'Bulk Check', icon: Globe },
+    { id: 'articles', label: 'Articles', icon: BookOpen },
     { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
   ];
 

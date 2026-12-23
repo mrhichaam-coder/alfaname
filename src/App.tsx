@@ -3,8 +3,8 @@ import {
   AlertCircle,
   ArrowRight,
   BadgeDollarSign,
+  BookOpen,
   GitBranch,
-  Globe,
   Home,
   Layers,
   MapPin,
@@ -1315,7 +1315,7 @@ export default function App() {
             { id: 'description', label: 'Description', icon: Sparkles },
             { id: 'two-words', label: 'Two Words', icon: Layers },
             { id: 'geo', label: 'Geo Domains', icon: MapPin },
-            { id: 'checker', label: 'Bulk Check', icon: Globe },
+            { id: 'articles', label: 'Articles', icon: BookOpen },
             { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
           ] as const
         ).map((tab) => {
@@ -1875,7 +1875,7 @@ export default function App() {
               { id: 'description', label: 'Create', icon: Sparkles },
               { id: 'two-words', label: '2-Word', icon: Layers },
               { id: 'geo', label: 'Geo', icon: MapPin },
-              { id: 'checker', label: 'Bulk', icon: Globe },
+              { id: 'articles', label: 'Articles', icon: BookOpen },
               { id: 'appraisal', label: 'Value', icon: BadgeDollarSign },
             ] as const
           ).map((tab) => {
