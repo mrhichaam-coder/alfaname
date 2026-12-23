@@ -96,6 +96,140 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'short-brandable-domain-name-ideas-with-examples',
+    title: 'Short Brandable Domain Name Ideas with Examples',
+    category: 'Branding',
+    readTime: '6 min read',
+    publishedAt: 'December 23, 2026',
+    isoDate: '2026-12-23',
+    excerpt:
+      'Discover how to craft memorable 4- to 8-letter brandable domain names that pass the radio test. Explore 6 proven naming formulas, real-world inspirations, industry-by-industry examples, and a pre-registration checklist.',
+    metaTitle: 'Short Brandable Domain Name Ideas with Examples | Alfa Name',
+    metaDescription:
+      'Explore short brandable domain name ideas with real-world and illustrative examples across AI, SaaS, fintech, e-commerce, and creative studios—plus 6 naming formulas and a launch checklist.',
+    metaKeywords:
+      'short brandable domain name ideas, brandable domain examples, short domain names, coined startup names, CVCV domain ideas, portmanteau domain names, memorable domain formulas, Alfa Name',
+    xSharePost:
+      'Short brandable domain name ideas with examples — 6 naming formulas across AI, SaaS, fintech & e-commerce.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_6b4da99c8351ac51_e30351e1.jpeg',
+    featuredImageAlt:
+      'Short brandable domain name examples illustration showing Velo.com, Zeta.com, Kiro.com, luxo.com, Nova.ai, Apex.ai, and Orb.ai labeled 4 Letters, Short & Punchy, and Brandable',
+    featuredImageCaption:
+      'Short, punchy 3- to 4-letter .com and .ai names like Velo.com, Luxo.com, and Nova.ai are easy to recall, visually balanced, and built to scale.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    comparisonTable: {
+      title: '6 Short Brandable Domain Formulas at a Glance',
+      headers: ['Formula', 'Typical Length', 'Example Pattern', 'Best For'],
+      rows: [
+        [
+          'CVCV / Coined Words',
+          '4–6 letters',
+          'Velo, Kova, Luma, Zori',
+          'Global tech, AI, consumer apps',
+        ],
+        [
+          'Root Word + Suffix',
+          '5–8 letters',
+          'Snaply, Clarix, Flowa, Minty',
+          'SaaS tools, automation, B2B',
+        ],
+        [
+          'Real-Word Metaphor',
+          '4–7 letters',
+          'Notion, Linear, Stripe, Anchor',
+          'Flagship platforms & category leaders',
+        ],
+        [
+          'Clipped / Truncated Word',
+          '4–7 letters',
+          'Figma, Canva, Insta, Pixlr',
+          'Creative tools, mobile apps, social',
+        ],
+        [
+          'Portmanteau Blend',
+          '6–9 letters',
+          'Pinterest, Brex, Velor, Finly',
+          'Fintech, marketplaces, media',
+        ],
+        [
+          'Prefix + Short Core',
+          '6–9 letters',
+          'GoPulse, TryVelo, GetMint, UpGrid',
+          'Fast launches when exact .com is taken',
+        ],
+      ],
+    },
+    keyTakeaways: [
+      'Short brandable domains (4–8 letters) are easier to remember, type on mobile, fit cleanly in logos, and command higher trust than hyphenated keyword strings.',
+      'You do not need an expensive single dictionary word—coined CVCV patterns, clipped roots, metaphors, and clean blends produce strong trademarkable brands.',
+      'Always test candidates out loud with the radio test, check lowercase visual readability, and run a basic trademark screen before purchasing.',
+      'Pair a short brand name with .com when available, or launch cleanly on .ai, .io, or .co while keeping your name under two syllables whenever possible.',
+    ],
+    sections: [
+      {
+        heading: 'Why short brandable domains win in 2026',
+        paragraphs: [
+          'The best startup names rarely describe every single feature a company builds. Instead, they stay short, distinctive, and effortless to remember—leaving room for the product to grow without forcing a painful rebrand later.',
+          'Compared to long exact-match domains like best-online-invoice-software-pro.com, a tight 4- to 8-letter brandable name delivers clear advantages across every channel:',
+          '• Instant recall and zero typing friction: Fewer characters mean fewer typos on mobile keyboards and stronger word-of-mouth referrals.',
+          '• Cleaner branding and logo balance: Short names look crisp in app icons, browser tabs, favicons, email addresses, and social handles.',
+          '• Stronger trademark potential: Distinctive coined or metaphorical names are far easier to defend legally than generic descriptive phrases.',
+          '• Flexibility to pivot: A short brandable name works whether you launch as a SaaS tool today or expand into hardware, services, or global marketplaces tomorrow.',
+        ],
+      },
+      {
+        heading: '6 proven formulas for short brandable domain names',
+        paragraphs: [
+          'When common English words are already registered, founders rely on repeatable linguistic patterns to create fresh names that sound natural and look established.',
+          '1. Coined 4- to 6-letter CVCV words:',
+          '• Alternating consonants and vowels (CVCV or CVCVC) roll off the tongue effortlessly in multiple languages.',
+          '• Familiar examples: Hulu, Roku, Miro, Velo, Zuma, Kivo.',
+          '2. Real-word metaphors:',
+          '• Borrow a concrete, vivid word from nature, architecture, craft, or physics that hints at speed, clarity, or structure.',
+          '• Familiar examples: Stripe, Linear, Notion, Compass, Harbor, Drift.',
+          '3. Clipped or stylized root words:',
+          '• Trim a familiar word or tweak a single vowel/ending to give it a sharp, product-ready silhouette.',
+          '• Familiar examples: Canva (canvas), Flickr (flicker), Tumblr (tumble), Pixlr (pixel).',
+          '4. Smart root + brandable suffix:',
+          '• Pair a crisp core concept with a modern ending such as -ly, -fy, -ix, -io, -ra, or -eo.',
+          '• Illustrative patterns: Clarix, Flowa, Tasko, Brandix, Veltro, Payra.',
+          '5. Portmanteau blends:',
+          '• Fuse the best syllables of two complementary words into a single compact identity.',
+          '• Familiar examples: Pinterest (pin + interest), Brex (business + express), Groupon (group + coupon).',
+          '6. Action prefix + short core:',
+          '• When the exact root .com is taken or overpriced, add a crisp 2–3 letter modifier that feels intentional rather than clumsy.',
+          '• Illustrative patterns: GoPulse, TryVelo, UseGrid, UpMint, RunBeam.',
+        ],
+      },
+      {
+        heading: 'Short brandable domain name ideas by industry',
+        paragraphs: [
+          'The following illustrative example ideas demonstrate how length, rhythm, and sound shift depending on your audience. Always check live availability and trademarks before registering:',
+          '• AI & Developer Tools: Kova.ai, Synqo.ai, Vexel.io, Orbiq.ai, Prompta.dev, Tensa.ai, Lumix.io, Nexor.ai.',
+          '• SaaS & Productivity: Planro.com, Workly.io, Cleara.com, Briefo.co, Tracka.io, Flowen.com, Deskra.io, Synca.co.',
+          '• Fintech & Payments: Mintra.com, Payvo.io, Ledgr.co, Vaulty.com, Cardix.io, Finlo.com, Pennyx.co, Summa.io.',
+          '• E-Commerce & Consumer Brands: Solis.co, Bramble.com, Nori.shop, Verve.co, Kindred.com, Looma.com, Talia.co, Marlo.com.',
+          '• Health, Fitness & Wellness: Viora.com, Pulseo.io, Calma.co, Stride.fit, Breatha.io, Kineto.com, Restly.co, Zenva.com.',
+          '• Creative Studios & Media: Framo.co, Sounda.io, Studiox.co, Croma.com, Edito.io, Reelify.com, Musea.co, Forma.studio.',
+        ],
+      },
+      {
+        heading: 'How to test a short brandable domain before registering',
+        paragraphs: [
+          'A clever name on paper can fall flat once people actually hear it, type it, or search for it. Run every finalist through this quick five-step check:',
+          '• Pass the radio test: Say the domain aloud once to a friend. If they have to ask how to spell it, whether there is a double letter, or whether to include a hyphen, simplify it.',
+          '• Check lowercase readability: Write the full domain in lowercase without spaces to ensure unintended words do not appear between joined syllables.',
+          '• Confirm clean pronunciation: Aim for 1 to 2 syllables with unambiguous vowel sounds so international customers pronounce it consistently.',
+          '• Screen for trademark conflicts: Search trademark databases and Google results in your exact industry before investing in branding, packaging, or ads.',
+          '• Check live domain and handle availability: Verify the domain via RDAP/DNS and check matching social handles early so your brand looks cohesive from day one.',
+        ],
+      },
+    ],
+    ctaLabel: 'Generate Short Brandable Names',
+    ctaTarget: 'description',
+  },
+  {
     slug: 'geo-targeted-domain-names-for-local-business-seo',
     title: 'Geo-Targeted Domain Names for Local Business SEO: A Strategic Guide',
     category: 'Local SEO',
