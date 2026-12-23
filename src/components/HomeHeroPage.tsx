@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeDollarSign,
+  ChevronRight,
   Globe,
   Layers,
   MapPin,
@@ -10,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { WorkspaceTab } from './Header.tsx';
+import { FOR_SALE_DOMAINS } from './ForSaleBanner.tsx';
 
 interface HomeHeroPageProps {
   onNavigate: (tab: WorkspaceTab) => void;
@@ -19,6 +22,66 @@ interface HomeHeroPageProps {
 }
 
 type StudioShowcaseId = 'two-words' | 'geo' | 'checker' | 'appraisal';
+
+const FOR_SALE_FORMULA_MAP: Record<string, [string, string]> = {
+  'aicompatible.com': ['ai', 'compatible'],
+  'roboticblend.com': ['robotic', 'blend'],
+  'coldrealty.com': ['cold', 'realty'],
+  'roboteffect.com': ['robot', 'effect'],
+  'liteearn.com': ['lite', 'earn'],
+  'scantoon.com': ['scan', 'toon'],
+  'acceptgame.com': ['accept', 'game'],
+  'savereview.com': ['save', 'review'],
+  'mousehost.com': ['mouse', 'host'],
+  'bestsymbol.com': ['best', 'symbol'],
+  'catchmachine.com': ['catch', 'machine'],
+  'geniusmirror.com': ['genius', 'mirror'],
+  'instantdebt.com': ['instant', 'debt'],
+  'bankingenergy.com': ['banking', 'energy'],
+  'airesolving.com': ['ai', 'resolving'],
+  'trendwomen.com': ['trend', 'women'],
+  'catchdiet.com': ['catch', 'diet'],
+  'trendcopy.com': ['trend', 'copy'],
+  'vitalvehicle.com': ['vital', 'vehicle'],
+  'datingmoment.com': ['dating', 'moment'],
+  'validhosting.com': ['valid', 'hosting'],
+  'healthanalytica.com': ['health', 'analytica'],
+  'innovatemagazine.com': ['innovate', 'magazine'],
+  'objectknowledge.com': ['object', 'knowledge'],
+  'performregistry.com': ['perform', 'registry'],
+  'toptecnology.com': ['top', 'tecnology'],
+  'robotics.tax': ['robotics', 'tax'],
+  'rvsz.com': ['4-letter', 'brand'],
+  'tloq.com': ['4-letter', 'brand'],
+  'hsx.net': ['3-letter', 'brand'],
+  'izvd.com': ['4-letter', 'brand'],
+  'iwxb.com': ['4-letter', 'brand'],
+  'zqgu.com': ['4-letter', 'brand'],
+  'mofle.com': ['5-letter', 'brand'],
+  'hetof.com': ['5-letter', 'brand'],
+  'tohod.com': ['5-letter', 'brand'],
+  'supato.com': ['6-letter', 'brand'],
+};
+
+const FOR_SALE_SPECIMENS = FOR_SALE_DOMAINS.map((domain) => {
+  const lower = domain.toLowerCase();
+  const dotIdx = lower.lastIndexOf('.');
+  const name = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
+  const tld = dotIdx > 0 ? domain.slice(dotIdx).toLowerCase() : '.com';
+  const [formulaLeft, formulaRight] = FOR_SALE_FORMULA_MAP[lower] ?? [
+    `${name.length}-letter`,
+    'brand',
+  ];
+  return {
+    domain,
+    href: `https://${lower}`,
+    name: name.toLowerCase(),
+    tld,
+    formulaLeft,
+    formulaRight,
+    isCompound: formulaRight !== 'brand',
+  };
+}).sort((a, b) => Number(b.isCompound) - Number(a.isCompound));
 
 const ALFA_STUDIO_SHOWCASES: Array<{
   id: StudioShowcaseId;
@@ -38,10 +101,10 @@ const ALFA_STUDIO_SHOWCASES: Array<{
     title: 'Two-Word Brand Combinator',
     description:
       'Pair prefixes, suffixes, topics, and custom wordlists across Part 1 and Part 2 to generate 100+ compound names.',
-    formulaLeft: 'alfa',
-    formulaRight: 'pulse',
-    previewDomain: 'alfapulse',
-    previewTld: '.com',
+    formulaLeft: FOR_SALE_SPECIMENS[0]?.formulaLeft ?? 'ai',
+    formulaRight: FOR_SALE_SPECIMENS[0]?.formulaRight ?? 'compatible',
+    previewDomain: FOR_SALE_SPECIMENS[0]?.name ?? 'aicompatible',
+    previewTld: FOR_SALE_SPECIMENS[0]?.tld ?? '.com',
   },
   {
     id: 'geo',
@@ -90,9 +153,23 @@ export function HomeHeroPage({
   const [heroMode, setHeroMode] = useState<'generate' | 'check'>('generate');
   const [query, setQuery] = useState('');
   const [activeStudio, setActiveStudio] = useState<StudioShowcaseId>('two-words');
+  const [forSaleIndex, setForSaleIndex] = useState(0);
+  const [isSpecimenPaused, setIsSpecimenPaused] = useState(false);
+
+  useEffect(() => {
+    if (activeStudio !== 'two-words' || isSpecimenPaused || FOR_SALE_SPECIMENS.length <= 1) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setForSaleIndex((prev) => (prev + 1) % FOR_SALE_SPECIMENS.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [activeStudio, isSpecimenPaused]);
 
   const currentStudio =
     ALFA_STUDIO_SHOWCASES.find((studio) => studio.id === activeStudio) ?? ALFA_STUDIO_SHOWCASES[0];
+  const activeForSale = FOR_SALE_SPECIMENS[forSaleIndex] ?? FOR_SALE_SPECIMENS[0];
+  const showingForSale = activeStudio === 'two-words' && Boolean(activeForSale);
 
   const handleOpenStudio = (studioId: StudioShowcaseId) => {
     if (studioId === 'checker') {
@@ -123,7 +200,7 @@ export function HomeHeroPage({
 
   return (
     <section
-      className="relative flex min-h-[calc(100svh-144px)] w-full flex-col items-center justify-center overflow-hidden bg-white px-4 py-10 text-neutral-950 transition-colors sm:min-h-[calc(100vh-100px)] sm:px-6 sm:py-16 lg:px-8 dark:bg-black dark:text-white"
+      className="relative flex min-h-[calc(100svh-108px)] w-full flex-col items-center justify-center overflow-hidden bg-white px-4 py-10 text-neutral-950 transition-colors sm:min-h-[calc(100vh-60px)] sm:px-6 sm:py-16 lg:px-8 dark:bg-black dark:text-white"
       aria-label="Alfa Name Home"
     >
       {/* Atmospheric black-to-lime radial aura (dark mode only) */}
@@ -344,18 +421,74 @@ export function HomeHeroPage({
               </div>
             </div>
 
-            <div className="relative z-10 border-t border-neutral-200/80 pt-3 dark:border-white/10">
-              <div className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[11px] text-neutral-500 tabular-nums dark:text-neutral-400">
-                <span>{currentStudio.formulaLeft}</span>
-                <span aria-hidden="true">+</span>
-                <span>{currentStudio.formulaRight}</span>
+            <div
+              className="relative z-10 border-t border-neutral-200/80 pt-3 dark:border-white/10"
+              onMouseEnter={() => setIsSpecimenPaused(true)}
+              onMouseLeave={() => setIsSpecimenPaused(false)}
+              onFocus={() => setIsSpecimenPaused(true)}
+              onBlur={() => setIsSpecimenPaused(false)}
+            >
+              <div className="flex items-center justify-between gap-2 font-[family-name:var(--font-mono)] text-[11px] text-neutral-500 tabular-nums dark:text-neutral-400">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate">
+                    {showingForSale ? activeForSale.formulaLeft : currentStudio.formulaLeft}
+                  </span>
+                  <span aria-hidden="true">+</span>
+                  <span className="truncate">
+                    {showingForSale ? activeForSale.formulaRight : currentStudio.formulaRight}
+                  </span>
+                </div>
+                {showingForSale && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForSaleIndex((prev) => (prev + 1) % FOR_SALE_SPECIMENS.length)
+                    }
+                    aria-label="Show next domain for sale"
+                    title="Next domain for sale"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-neutral-200 bg-white/80 text-neutral-600 transition-colors hover:border-black hover:bg-[#E3FF00] hover:text-black dark:border-white/15 dark:bg-white/5 dark:text-neutral-300 dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black"
+                  >
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
+                )}
               </div>
-              <div className="mt-1 flex items-baseline font-[family-name:var(--font-mono)] text-base font-semibold tracking-tight text-neutral-950 tabular-nums dark:text-white">
-                <span>{currentStudio.previewDomain}</span>
-                <span className="text-neutral-950 underline decoration-[#D8F200] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
-                  {currentStudio.previewTld}
-                </span>
-              </div>
+
+              {showingForSale ? (
+                <>
+                  <a
+                    href={activeForSale.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={`Buy ${activeForSale.domain}`}
+                    className={`group mt-1 inline-flex max-w-full items-baseline gap-1 font-[family-name:var(--font-mono)] font-semibold tracking-tight text-neutral-950 tabular-nums transition-colors hover:text-black dark:text-white dark:hover:text-[#E3FF00] ${
+                      activeForSale.domain.length > 16 ? 'text-[13px]' : 'text-[15px]'
+                    }`}
+                  >
+                    <span className="truncate">
+                      {activeForSale.name}
+                      <span className="text-neutral-950 underline decoration-[#D8F200] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
+                        {activeForSale.tld}
+                      </span>
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 self-center text-neutral-400 transition-colors group-hover:text-black dark:text-white/40 dark:group-hover:text-[#E3FF00]" />
+                  </a>
+                  <div className="mt-1 flex items-center justify-between text-[10px] font-medium text-neutral-500 dark:text-neutral-400">
+                    <span className="uppercase tracking-wider text-neutral-700 dark:text-[#E3FF00]/90">
+                      For Sale
+                    </span>
+                    <span className="tabular-nums">
+                      {forSaleIndex + 1} / {FOR_SALE_SPECIMENS.length}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="mt-1 flex items-baseline font-[family-name:var(--font-mono)] text-base font-semibold tracking-tight text-neutral-950 tabular-nums dark:text-white">
+                  <span>{currentStudio.previewDomain}</span>
+                  <span className="text-neutral-950 underline decoration-[#D8F200] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
+                    {currentStudio.previewTld}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 

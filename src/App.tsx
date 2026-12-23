@@ -23,7 +23,6 @@ import {
   type SortOption,
 } from '../shared/domainTypes.ts';
 import { Header, type WorkspaceTab } from './components/Header.tsx';
-import { ForSaleBanner } from './components/ForSaleBanner.tsx';
 import { HomeHeroPage } from './components/HomeHeroPage.tsx';
 import {
   ControlSidebar,
@@ -1301,8 +1300,6 @@ export default function App() {
         onTabChange={navigateToTab}
         onOpenMobileFilters={() => setMobileFiltersOpen(true)}
       />
-
-      <ForSaleBanner />
 
       {/* Tablet Responsive Tabs (md to xl) */}
       <nav
