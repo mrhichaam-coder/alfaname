@@ -866,7 +866,13 @@ app.post('/api/captcha/verify', (req, res) => {
   res.json({ verified: true, token: result.sessionToken });
 });
 
-app.post('/api/generate', requireHumanVerification, async (req, res) => {
+app.post('/api/generate', async (req, res) => {
+  if (!checkCaptchaRateLimit('generate', req, 40, 60_000)) {
+    res.status(429).json({
+      error: 'Too many generation requests. Please wait a minute and try again.',
+    });
+    return;
+  }
   const parsedBody = CloudflareGenerateRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -903,7 +909,13 @@ app.post('/api/generate', requireHumanVerification, async (req, res) => {
   }
 });
 
-app.post('/api/domains/generate', requireHumanVerification, async (req, res) => {
+app.post('/api/domains/generate', async (req, res) => {
+  if (!checkCaptchaRateLimit('domains-generate', req, 40, 60_000)) {
+    res.status(429).json({
+      error: 'Too many generation requests. Please wait a minute and try again.',
+    });
+    return;
+  }
   const parsedBody = GenerateRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1492,7 +1504,13 @@ app.post('/api/domains/generate', requireHumanVerification, async (req, res) => 
   }
 });
 
-app.post('/api/domains/variations', requireHumanVerification, async (req, res) => {
+app.post('/api/domains/variations', async (req, res) => {
+  if (!checkCaptchaRateLimit('variations', req, 40, 60_000)) {
+    res.status(429).json({
+      error: 'Too many variation requests. Please wait a minute and try again.',
+    });
+    return;
+  }
   const parsedBody = VariationsRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1633,7 +1651,13 @@ app.post('/api/domains/analyze', requireHumanVerification, async (req, res) => {
   }
 });
 
-app.post('/api/domains/related-words', requireHumanVerification, async (req, res) => {
+app.post('/api/domains/related-words', async (req, res) => {
+  if (!checkCaptchaRateLimit('related-words', req, 60, 60_000)) {
+    res.status(429).json({
+      error: 'Too many requests. Please wait a minute and try again.',
+    });
+    return;
+  }
   const parsedBody = RelatedWordsRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
@@ -1700,7 +1724,13 @@ app.post('/api/domains/related-words', requireHumanVerification, async (req, res
   }
 });
 
-app.post('/api/domains/check-bulk', requireHumanVerification, async (req, res) => {
+app.post('/api/domains/check-bulk', async (req, res) => {
+  if (!checkCaptchaRateLimit('check-bulk', req, 60, 60_000)) {
+    res.status(429).json({
+      error: 'Too many availability checks. Please wait a minute and try again.',
+    });
+    return;
+  }
   const parsedBody = BulkCheckRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
