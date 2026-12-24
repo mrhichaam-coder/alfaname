@@ -15,6 +15,7 @@ import {
   readJsonSafely,
 } from '../utils/safeJson.ts';
 import { humanFetch } from '../utils/humanVerify.ts';
+import { TurnstileWidget } from './TurnstileWidget.tsx';
 import {
   COMBINATION_LANGUAGES,
   COMPOUND_CONCEPTS,
@@ -99,6 +100,14 @@ interface ControlSidebarProps {
   lockedMode?: 'description' | 'two-word' | 'geo';
   isWidePanel?: boolean;
   onToggleWidePanel?: () => void;
+  requiresTurnstile?: boolean;
+  turnstileToken?: string | null;
+  turnstileError?: string | null;
+  turnstileResetKey?: number;
+  renderTurnstile?: boolean;
+  onTurnstileSuccess?: (token: string) => void;
+  onTurnstileExpire?: () => void;
+  onTurnstileError?: (message: string) => void;
 }
 
 const NAMESTATION_PRESETS: Array<{
@@ -149,6 +158,14 @@ export function ControlSidebar({
   lockedMode,
   isWidePanel = false,
   onToggleWidePanel,
+  requiresTurnstile = false,
+  turnstileToken = null,
+  turnstileError = null,
+  turnstileResetKey = 0,
+  renderTurnstile = false,
+  onTurnstileSuccess,
+  onTurnstileExpire,
+  onTurnstileError,
 }: ControlSidebarProps) {
   const [extraWordsBySlot, setExtraWordsBySlot] = useState<{
     wordOne: Record<string, string[]>;
@@ -1883,10 +1900,20 @@ export function ControlSidebar({
           </div>
         )}
 
+        {requiresTurnstile && renderTurnstile && onTurnstileSuccess && onTurnstileExpire && onTurnstileError && (
+          <TurnstileWidget
+            onSuccess={onTurnstileSuccess}
+            onExpire={onTurnstileExpire}
+            onError={onTurnstileError}
+            resetKey={turnstileResetKey}
+            error={turnstileError}
+          />
+        )}
+
         <button
           type="submit"
-          disabled={isGenerating}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E3FF00] px-4 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:opacity-60 sm:h-10 sm:text-xs"
+          disabled={isGenerating || (requiresTurnstile && !turnstileToken)}
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#E3FF00] px-4 text-sm font-bold text-black transition-colors hover:bg-[#d2ec00] disabled:cursor-not-allowed disabled:opacity-60 sm:h-10 sm:text-xs"
         >
           {isGenerating ? (
             <>

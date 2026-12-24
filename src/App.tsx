@@ -285,6 +285,52 @@ export default function App() {
   // Deep analysis modal + cache
   const [selectedIdea, setSelectedIdea] = useState<DomainIdea | null>(null);
   const [captchaOpen, setCaptchaOpen] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
+    setIsDesktopViewport(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const handleTurnstileSuccess = useCallback((token: string) => {
+    setTurnstileToken(token);
+    setTurnstileError(null);
+  }, []);
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileToken(null);
+    setTurnstileError('Verification expired. Please complete the check again.');
+  }, []);
+
+  const handleTurnstileError = useCallback((message: string) => {
+    setTurnstileToken(null);
+    setTurnstileError(message);
+  }, []);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken(null);
+    setTurnstileResetKey((prev) => prev + 1);
+  }, []);
+
+  const activeLanguages =
+    form.languages && form.languages.length > 0 ? form.languages : ['English'];
+  const formRequiresTurnstile =
+    form.count === 10 &&
+    activeLanguages.length === 1 &&
+    activeLanguages[0] === 'English' &&
+    !form.prefixWord?.trim() &&
+    !form.suffixWord?.trim() &&
+    !form.allowHyphens &&
+    !form.allowNumbers;
   const [analysisCache, setAnalysisCache] = useState<Record<string, DeepAnalysis>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -680,6 +726,7 @@ export default function App() {
       const controller = new AbortController();
       generateAbortRef.current = controller;
 
+      let didCallGenerateRoute = false;
       try {
         const effectiveLanguages =
           activeForm.languages && activeForm.languages.length > 0
@@ -694,6 +741,12 @@ export default function App() {
           !activeForm.suffixWord?.trim() &&
           !activeForm.allowHyphens &&
           !activeForm.allowNumbers;
+
+        if (useCloudflareRoute && !turnstileToken) {
+          setIsGenerating(false);
+          setTurnstileError('Please complete the verification check before generating domains.');
+          return;
+        }
 
         let domains: DomainIdea[] = [];
         let nextRelated: string[] = [];
@@ -747,6 +800,7 @@ export default function App() {
             ...(activeForm.geoCustomCity.trim() ? [activeForm.geoCustomCity.trim()] : []),
           ];
 
+          didCallGenerateRoute = true;
           const res = await humanFetch('/api/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -768,6 +822,7 @@ export default function App() {
                   : effectiveIndustry,
               extension: activeForm.tlds[0] ?? '.com',
               maxLength: activeForm.maxLength,
+              turnstileToken,
             }),
           });
 
@@ -932,12 +987,15 @@ export default function App() {
           err instanceof Error ? err.message : 'Something went wrong. Please try again.'
         );
       } finally {
+        if (didCallGenerateRoute) {
+          resetTurnstile();
+        }
         if (generateAbortRef.current === controller) {
           setIsGenerating(false);
         }
       }
     },
-    [form]
+    [form, resetTurnstile, turnstileToken]
   );
 
   const handleStarterPrompt = (starter: StarterPrompt) => {
@@ -1384,6 +1442,14 @@ export default function App() {
                 lockedMode={leftSidebarMode ?? undefined}
                 isWidePanel={sidebarWidth >= 440}
                 onToggleWidePanel={handleToggleWideSidebar}
+                requiresTurnstile={formRequiresTurnstile}
+                turnstileToken={turnstileToken}
+                turnstileError={turnstileError}
+                turnstileResetKey={turnstileResetKey}
+                renderTurnstile={isDesktopViewport}
+                onTurnstileSuccess={handleTurnstileSuccess}
+                onTurnstileExpire={handleTurnstileExpire}
+                onTurnstileError={handleTurnstileError}
               />
 
               {/* Drag Handle to resize input sidebar wider or narrower */}
@@ -1445,6 +1511,14 @@ export default function App() {
                   onCloseMobile={() => setMobileFiltersOpen(false)}
                   isMobileOverlay
                   lockedMode={leftSidebarMode ?? undefined}
+                  requiresTurnstile={formRequiresTurnstile}
+                  turnstileToken={turnstileToken}
+                  turnstileError={turnstileError}
+                  turnstileResetKey={turnstileResetKey}
+                  renderTurnstile={!isDesktopViewport}
+                  onTurnstileSuccess={handleTurnstileSuccess}
+                  onTurnstileExpire={handleTurnstileExpire}
+                  onTurnstileError={handleTurnstileError}
                 />
               </div>
             </div>

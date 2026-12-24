@@ -14,6 +14,9 @@ Allow: /niche/restaurant
 Allow: /niche/ecommerce
 Allow: /niche/local-business
 Allow: /articles
+Allow: /articles/good-domain-name-length-for-seo
+Allow: /articles/how-to-check-if-a-domain-name-is-trademarked
+Allow: /articles/short-brandable-domain-name-ideas-with-examples
 Allow: /articles/geo-targeted-domain-names-for-local-business-seo
 Allow: /articles/should-i-use-com-or-ai-for-my-startup
 Allow: /articles/two-word-domain-names-real-world-examples-strategies

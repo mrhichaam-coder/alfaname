@@ -61,6 +61,7 @@ import {
   isCloudflareAiConfigured,
   type CloudflareCountryFilter,
 } from './server/cloudflareAi.ts';
+import { extractRemoteIp, verifyTurnstileToken } from './server/turnstile.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -873,6 +874,19 @@ app.post('/api/generate', async (req, res) => {
     });
     return;
   }
+
+  // Verify Cloudflare Turnstile BEFORE invoking any AI or domain-availability APIs.
+  const turnstileCheck = await verifyTurnstileToken({
+    token: req.body?.turnstileToken,
+    remoteIp: extractRemoteIp(req),
+  });
+  if (!turnstileCheck.ok) {
+    res.status(turnstileCheck.status).json({
+      error: turnstileCheck.error,
+    });
+    return;
+  }
+
   const parsedBody = CloudflareGenerateRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
     res.status(400).json({
