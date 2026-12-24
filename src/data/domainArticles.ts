@@ -96,6 +96,125 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'good-domain-name-length-for-seo',
+    title: 'Good domain name length for SEO, domain length ruler and search growth chart',
+    category: 'Strategy',
+    readTime: '6 min read',
+    publishedAt: 'December 24, 2026',
+    isoDate: '2026-12-24',
+    excerpt:
+      'Does Google prefer short domains over long ones? Learn the ideal 6- to 14-character sweet spot, how length affects CTR and trust in search results, and five rules for picking an SEO-friendly domain name.',
+    metaTitle: 'Good Domain Name Length for SEO, Ruler & Growth Chart | Alfa Name',
+    metaDescription:
+      'Find the best domain name length for SEO. Discover why 6 to 14 characters is the sweet spot, how Google treats domain length, and practical tips to boost CTR, recall, and backlinks.',
+    metaKeywords:
+      'good domain name length for SEO, domain length ruler, search growth chart, ideal domain length, best domain length SEO, short vs long domain names, domain character limit, SEO friendly domain name, Alfa Name',
+    xSharePost:
+      'Good domain name length for SEO, domain length ruler and search growth chart — why 6–14 characters wins for CTR, trust & recall.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_87a8116d7487346d_d22e65e5.jpeg',
+    featuredImageAlt:
+      'Good domain name length for SEO infographic showing a glowing 0–30 character domain length ruler highlighting Short & Brandable (Optimal 6–14 chars), a domain.com search bar, and an upward search growth chart',
+    featuredImageCaption:
+      'The optimal 6–14 character range balances brand recall, clean search snippet display, and strong click-through rates without feeling bloated.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    comparisonTable: {
+      title: 'Domain Name Length Brackets at a Glance',
+      headers: ['Length (no TLD)', 'Availability', 'Recall & Trust', 'Best For'],
+      rows: [
+        [
+          '3–5 characters',
+          'Very low (often aftermarket)',
+          'Highest recall & prestige',
+          'Funded startups, global brands, shorteners',
+        ],
+        [
+          '6–10 characters',
+          'Moderate (good on blends & .ai/.io)',
+          'Strong recall & clean SERP display',
+          'Most SaaS, tech brands & flagship sites',
+        ],
+        [
+          '11–14 characters',
+          'Good across .com & niche TLDs',
+          'Clear meaning with solid scannability',
+          'Two-word compounds & growing businesses',
+        ],
+        [
+          '15–20 characters',
+          'High',
+          'Acceptable if natural & readable',
+          'Geo-targeted local SEO (e.g. City + Service)',
+        ],
+        [
+          '21+ characters',
+          'Very high',
+          'Higher typo, truncation & spam risk',
+          'Usually avoid—shorten to a cleaner brand',
+        ],
+      ],
+    },
+    keyTakeaways: [
+      'Domain length is not a direct Google ranking boost, but shorter readable domains drive stronger indirect SEO gains through higher CTR, better recall, and natural anchor text.',
+      'Aim for 6 to 14 characters (excluding the extension) and 1 to 3 simple words for the best balance of memorability, availability, and search display clarity.',
+      'Local geo-targeted domains can comfortably run up to ~18–20 characters when they stay clean and hyphen-free (like AustinDentalCare.com).',
+      'Always prefer a clear, pronounceable 12-character domain over a confusing 5-character abbreviation that fails the radio test.',
+    ],
+    sections: [
+      {
+        heading: 'Is domain name length a direct Google ranking factor?',
+        paragraphs: [
+          'Technically, a single domain label can be up to 63 characters long before the extension. Google does not impose an automatic ranking penalty just because a domain has 16 characters instead of 8, nor does owning a 4-letter .com magically push thin content to #1.',
+          'However, domain length strongly influences real-world user signals that compound into measurable SEO performance over time:',
+          '• Higher click-through rates (CTR): Clean, scannable domains look trustworthy in search results and attract more clicks than bloated, hyphenated URLs.',
+          '• Stronger word-of-mouth and direct traffic: Visitors who remember your address type it directly, search your brand name, and return more often.',
+          '• Cleaner backlink anchor text: Journalists, bloggers, and directories are far more likely to reference a crisp brand name naturally.',
+          '• Lower spam perception: Overly long keyword-stuffed URLs trigger skepticism from both users and quality raters.',
+        ],
+      },
+      {
+        heading: 'The ideal domain name length sweet spot (6 to 14 characters)',
+        paragraphs: [
+          'Excluding the TLD (such as .com, .ai, or .io), most high-performing modern brand domains fall between 6 and 14 characters:',
+          '• 6–10 characters: Short enough to fit comfortably in mobile search snippets, social bios, app headers, and email signatures while still offering solid availability for coined words and two-word blends.',
+          '• 11–14 characters: Often the most practical target for clean .com registrations, letting you pair two natural words (like ColdRealty.com or ScanToon.com) with zero awkward abbreviations.',
+          '• Up to ~18–20 characters for local SEO: If you are targeting a city plus a core service (for example, AustinPlumbingPro.com), slightly longer is fine as long as the words read naturally without hyphens or filler terms.',
+        ],
+      },
+      {
+        heading: 'Short vs. long domains: Real trade-offs',
+        paragraphs: [
+          'Shorter is usually better—until chasing brevity hurts clarity, budget, or legal safety:',
+          '• Very short (3–5 characters): Unmatched prestige and typing speed, yet nearly every meaningful .com is already registered or priced in the tens of thousands of dollars on the aftermarket.',
+          '• Medium (6–14 characters): Easiest to read at a glance, affordable to acquire or invent, visually balanced in logos, and strong for both brand recall and click-through rate.',
+          '• Long (20+ characters): Prone to mobile typing errors, truncation in email/ad displays, clumsy spoken recall, and a dated keyword-stuffing impression that hurts user trust.',
+        ],
+      },
+      {
+        heading: '5 practical rules for choosing an SEO-friendly length',
+        paragraphs: [
+          'Before locking in your next domain name, evaluate length alongside readability using these five checks:',
+          '• Count characters without the extension: Focus on the core brand string—keep it tight (ideally under 15 characters) and avoid unnecessary words like "the", "best", "online", or "official".',
+          '• Keep it to 1–3 words or 1–3 syllables: Syllable rhythm matters as much as raw letter count. A crisp 11-letter two-word name is easier to remember than a clunky 8-letter random acronym.',
+          '• Skip hyphens and random numbers: Dashes and digits lengthen the spoken explanation ("dash" or "the number 4") and cause traffic leakage to the clean version.',
+          '• Test it on mobile and in search snippets: Preview how the full domain looks on a small phone screen—clean, single-line display encourages immediate clicks.',
+          '• Favor clarity over awkward vowel dropping: Dropping a single letter can feel sleek (like Flickr), but stripping multiple vowels just to shave length usually hurts spelling accuracy and brand searches.',
+        ],
+      },
+      {
+        heading: 'Examples of effective domain lengths across niches',
+        paragraphs: [
+          'Different business models naturally land in different parts of the length spectrum while staying easy to read and remember:',
+          '• Short coined brands (4–6 chars): Miro, Loom, Velo, Nova — ideal for tech, AI, and global consumer apps.',
+          '• Actionable two-word .coms (8–13 chars): DropBox, HubSpot, MailChimp, ColdRealty, LiteEarn — clear meaning with strong CTR and recall.',
+          '• Local geo-service domains (12–18 chars): AustinDentist, SohoFloral, DenverRoofing — explicit geographic relevance without spammy extra keywords.',
+        ],
+      },
+    ],
+    ctaLabel: 'Generate Short SEO-Ready Names',
+    ctaTarget: 'description',
+  },
+  {
     slug: 'how-to-check-if-a-domain-name-is-trademarked',
     title: 'How to Check if a Domain Name Is Trademarked (Step-by-Step Guide)',
     category: 'Strategy',
