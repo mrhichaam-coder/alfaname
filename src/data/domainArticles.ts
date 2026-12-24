@@ -96,6 +96,134 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'how-to-check-if-a-domain-name-is-trademarked',
+    title: 'How to Check if a Domain Name Is Trademarked (Step-by-Step Guide)',
+    category: 'Strategy',
+    readTime: '7 min read',
+    publishedAt: 'December 24, 2026',
+    isoDate: '2026-12-24',
+    excerpt:
+      'Just because a domain name is available to register does not mean it is legally safe to use. Follow this step-by-step guide to search USPTO, EUIPO, WIPO, UKIPO, and common-law sources before buying your next domain.',
+    metaTitle: 'How to Check if a Domain Name Is Trademarked | Alfa Name',
+    metaDescription:
+      'Learn how to check if a domain name is trademarked using free official databases like USPTO, EUIPO, WIPO, and UKIPO, plus how trademark classes, phonetic matches, and UDRP disputes work.',
+    metaKeywords:
+      'how to check if a domain name is trademarked, domain trademark search, USPTO domain check, WIPO global brand database, EUIPO trademark search, UKIPO trademark check, UDRP domain dispute, likelihood of confusion, Alfa Name',
+    xSharePost:
+      'Before buying your next domain, verify it is not trademarked — step-by-step guide covering USPTO, EUIPO, WIPO, UKIPO & red flags.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_a5de739d7c5ddf68_9c388bcf.jpeg',
+    featuredImageAlt:
+      'How to Check if a Domain Name Is Trademarked banner showing a glowing verification shield, magnifying glass over a secure browser URL bar, TM seal, legal scales, and certificate icon',
+    featuredImageCaption:
+      'Verify trademarks across regional and global registries—including USPTO, EUIPO, WIPO, and UKIPO—before registering your brand domain.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    comparisonTable: {
+      title: 'Free Official Trademark Databases at a Glance',
+      headers: ['Database', 'Coverage', 'What It Checks', 'Cost'],
+      rows: [
+        [
+          'USPTO (Trademark Search)',
+          'United States',
+          'Live & dead federal marks, serial status, goods/services classes',
+          'Free',
+        ],
+        [
+          'EUIPO (eSearch Plus)',
+          'European Union',
+          'EU-wide trademarks (EUTM) covering all 27 member states',
+          'Free',
+        ],
+        [
+          'WIPO Global Brand Database',
+          'Worldwide (60+ offices)',
+          'International Madrid filings and multi-country trademark records',
+          'Free',
+        ],
+        [
+          'UKIPO',
+          'United Kingdom',
+          'Registered and pending UK word and figurative marks',
+          'Free',
+        ],
+        [
+          'Google, App Stores & Social',
+          'Global (Common Law)',
+          'Unregistered active brands, handles, and industry usage',
+          'Free',
+        ],
+      ],
+    },
+    keyTakeaways: [
+      'Domain availability only tells you a URL is unregistered—not that it is free of trademark conflicts or safe from UDRP disputes.',
+      'Always search official databases for your target markets (USPTO, EUIPO, WIPO, UKIPO) plus phonetic and spelling variations, not just exact matches.',
+      'Check overlapping trademark classes and unregistered common-law usage on Google, app stores, and social platforms to avoid likelihood-of-confusion issues.',
+      'If a shortlisted name carries conflict risk, pivot early to a fresh coined or two-word brand before investing in logos, SEO, or marketing.',
+    ],
+    sections: [
+      {
+        heading: 'Why you should check trademarks before buying a domain',
+        paragraphs: [
+          'A green "Available" status at a registrar only means no one currently owns that exact web address. It does not grant legal permission to operate a business under that name.',
+          'Registering and building on a domain that infringes an existing trademark exposes a startup to serious operational and financial risks:',
+          '• Forced domain transfer (UDRP): Trademark owners can file a Uniform Domain-Name Dispute-Resolution Policy complaint to seize a confusingly similar domain registered in bad faith.',
+          '• Cease-and-desist notices: Even a friendly expansion can trigger a demand to stop using the name, wiping out brand awareness and paid marketing momentum.',
+          '• Expensive rebranding: Changing your domain later means losing backlinks, retraining customers, printing new materials, and migrating email and SEO authority.',
+          '• Lost trust and ad restrictions: Many ad platforms restrict trademarked terms in display URLs or brand impersonation contexts.',
+        ],
+      },
+      {
+        heading: 'Step-by-step: How to check if a domain name is trademarked',
+        paragraphs: [
+          'You can run a thorough preliminary screening in under 15 minutes using free public databases before spending a dollar on registration:',
+          '1. Strip the extension and search the core name:',
+          '• Test the exact core word (for example, search "luxo" rather than "luxo.com") as well as spaced versions of compound names (search both "coldrealty" and "cold realty").',
+          '2. Search USPTO for U.S. federal marks:',
+          '• Visit the official USPTO Trademark Search portal and review both "Live" (active or pending) and recently abandoned records. Focus carefully on Live registered marks and active pending applications.',
+          '3. Check international registries (EUIPO, UKIPO, WIPO):',
+          '• If you plan to sell globally or launch in Europe or the UK, run the same search inside EUIPO eSearch Plus, the UKIPO database, and WIPO’s Global Brand Database (covering Madrid Protocol filings across 60+ offices).',
+          '4. Test phonetic, plural, and spelling variations:',
+          '• Trademark conflicts cover "confusingly similar" names—not just identical strings. Check plurals, hyphenated forms, swapped letters (like "k" vs "c" or "i" vs "y"), and sound-alikes.',
+          '5. Run a common-law search on Google and marketplaces:',
+          '• Not every protected brand files a registration immediately. Search Google, LinkedIn, X, Instagram, the Apple App Store, Google Play, and Amazon to spot active companies using the same name in your niche.',
+          '6. Confirm trademark status with a qualified attorney for high-stakes launches:',
+          '• Free DIY screening filters out obvious conflicts quickly, while a licensed trademark attorney should run a clearance opinion before major funding, product launches, or national campaigns.',
+        ],
+      },
+      {
+        heading: 'Understanding trademark classes and likelihood of confusion',
+        paragraphs: [
+          'Finding an existing trademark does not automatically disqualify a domain name in every case. Trademarks are grouped into 45 international Nice Classification categories (Classes 1–34 for physical goods and Classes 35–45 for services).',
+          'Regulators and courts evaluate "likelihood of confusion"—whether an ordinary customer would assume both products come from the same company:',
+          '• Same name, unrelated industries: A local bakery and a cloud analytics tool rarely confuse buyers, so identical marks can sometimes coexist in separate classes (unless one is a famous global mark).',
+          '• Same name, overlapping industries: Two software startups, or a SaaS tool and an AI mobile app in Classes 9 and 42, almost always overlap and pose high conflict risk.',
+          '• Famous and well-known marks: Globally recognized brands enjoy much broader protection even outside their original product categories—never build a domain incorporating a famous brand name.',
+        ],
+      },
+      {
+        heading: 'Common trademark red flags to avoid',
+        paragraphs: [
+          'Even if a modified domain is technically open at registrars, steer clear of these high-risk patterns:',
+          '• Adding descriptive modifiers to a trademark: Names like BrandApp.com, BuyBrand.com, or BrandOfficial.com do not avoid infringement—they often strengthen a bad-faith claim.',
+          '• Typosquatting or extra characters: Registering slight misspellings or swapped vowels of an established brand violates anti-cybersquatting rules and UDRP policy.',
+          '• Ignoring "Pending" applications: A live pending application filed months before your launch can mature into an enforceable registration with earlier priority rights.',
+          '• Skipping the country you sell to: Checking only your home country misses established trademarks in the markets where your actual customers live.',
+        ],
+      },
+      {
+        heading: 'What to do if your domain name idea is already trademarked',
+        paragraphs: [
+          'Discovering a conflict before registering is a win—it saves months of future stress. Use these quick moves to keep momentum without legal risk:',
+          '• Pivot to a distinctive alternative: Coined 4- to 6-letter names or fresh two-word metaphors are typically easier to clear, easier to defend, and more memorable.',
+          '• Keep a shortlist of 3–5 finalists: Run your trademark screen across all finalists at once so a single conflict never stalls your launch.',
+          '• Note on legal advice: This guide provides general educational information for domain screening and is not legal advice. For formal trademark clearance or filing, consult a qualified trademark attorney in your jurisdiction.',
+        ],
+      },
+    ],
+    ctaLabel: 'Generate Fresh Brandable Names',
+    ctaTarget: 'description',
+  },
+  {
     slug: 'short-brandable-domain-name-ideas-with-examples',
     title: 'Short Brandable Domain Name Ideas with Examples',
     category: 'Branding',
