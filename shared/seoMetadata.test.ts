@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DOMAIN_ARTICLES } from '../src/data/domainArticles.ts';
+import { NICHE_PRESETS } from '../src/data/seoPresets.ts';
 import {
+  CORE_PAGE_SEO,
   generateRobotsTxt,
   generateRssXml,
   generateSitemapXml,
@@ -81,7 +83,56 @@ describe('Article keyword & off-page SEO completeness', () => {
     }
   });
 
-  it('generates RSS 2.0 feed, sitemap.xml, and robots.txt for syndication', () => {
+  it('covers all core and niche pages with head/long-tail keywords, FAQs, share text, and Schema.org graph', () => {
+    expect(CORE_PAGE_SEO.length).toBe(12);
+    expect(NICHE_PRESETS.length).toBe(4);
+
+    const toolPaths = new Set([
+      '/',
+      '/description',
+      '/two-words',
+      '/geo',
+      '/checker',
+      '/find-buyer',
+      '/appraisal',
+      ...NICHE_PRESETS.map((preset) => preset.path),
+    ]);
+
+    const allNonArticleRoutes = [
+      ...CORE_PAGE_SEO.map((page) => page.path),
+      ...NICHE_PRESETS.map((preset) => preset.path),
+    ];
+
+    for (const routePath of allNonArticleRoutes) {
+      const seo = resolveRouteSeo(routePath, SITE_ORIGIN);
+      expect(seo.statusCode).toBe(200);
+      expect(seo.primaryKeyword.trim().length).toBeGreaterThan(3);
+      expect(seo.longTailKeywords.length).toBeGreaterThanOrEqual(5);
+      expect(seo.socialShareText.trim().length).toBeGreaterThan(20);
+      expect(seo.faq.length).toBeGreaterThanOrEqual(1);
+      expect(seo.title.length).toBeGreaterThan(15);
+      expect(seo.description.length).toBeGreaterThanOrEqual(110);
+
+      const graph = (seo.jsonLd['@graph'] ?? []) as Array<Record<string, unknown>>;
+      const faqNode = graph.find((node) => node['@type'] === 'FAQPage');
+      expect(faqNode).toBeDefined();
+
+      if (toolPaths.has(routePath)) {
+        const appNode = graph.find(
+          (node) => node['@type'] === 'WebApplication' || node['@type'] === 'SoftwareApplication',
+        );
+        expect(appNode).toBeDefined();
+      }
+
+      const { html, statusCode } = injectRouteSeoHtml(MIN_TEMPLATE, routePath, SITE_ORIGIN);
+      expect(statusCode).toBe(200);
+      expect(html).toContain('name="twitter:label1" content="Access"');
+      expect(html).toContain(`name="twitter:data2" content="${seo.primaryKeyword}"`);
+      expect(html).toContain('<h2>Frequently Asked Questions</h2>');
+    }
+  });
+
+  it('generates RSS 2.0 feed, sitemap.xml with image tags, and robots.txt for syndication', () => {
     const rss = generateRssXml(SITE_ORIGIN);
     expect(rss).toContain('<rss version="2.0"');
     expect(rss).toContain('href="https://alfaname.com/rss.xml" rel="self"');
@@ -94,6 +145,15 @@ describe('Article keyword & off-page SEO completeness', () => {
     for (const article of DOMAIN_ARTICLES) {
       expect(sitemap).toContain(`https://alfaname.com/articles/${article.slug}`);
     }
+    for (const page of CORE_PAGE_SEO) {
+      const expectedLoc = page.path === '/' ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${page.path}`;
+      expect(sitemap).toContain(`<loc>${expectedLoc}</loc>`);
+    }
+    for (const preset of NICHE_PRESETS) {
+      expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${preset.path}</loc>`);
+    }
+    const imageTagCount = (sitemap.match(/<image:image>/g) ?? []).length;
+    expect(imageTagCount).toBe(CORE_PAGE_SEO.length + NICHE_PRESETS.length + DOMAIN_ARTICLES.length);
 
     const robots = generateRobotsTxt(SITE_ORIGIN);
     expect(robots).toContain('Allow: /rss.xml');
@@ -101,3 +161,4 @@ describe('Article keyword & off-page SEO completeness', () => {
     expect(robots).not.toMatch(/^\/niche\/$/m);
   });
 });
+

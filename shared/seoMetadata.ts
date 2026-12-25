@@ -1,5 +1,11 @@
 import { DOMAIN_ARTICLES, type DomainArticle } from '../src/data/domainArticles.ts';
-import { DEFAULT_SEO, NICHE_PRESETS, type NicheSeoPreset } from '../src/data/seoPresets.ts';
+import {
+  DEFAULT_SEO,
+  NICHE_PRESETS,
+  SEO_FAQ_ITEMS,
+  type FaqItem,
+  type NicheSeoPreset,
+} from '../src/data/seoPresets.ts';
 
 export const SITE_ORIGIN = 'https://alfaname.com';
 export const DEFAULT_OG_IMAGE_PATH = '/assets/alfaname-share-banner.jpg';
@@ -14,6 +20,10 @@ export interface CorePageSeo {
   title: string;
   description: string;
   keywords: string;
+  primaryKeyword: string;
+  longTailKeywords: string[];
+  socialShareText: string;
+  faq: FaqItem[];
   h1: string;
   lead: string;
   changefreq: 'daily' | 'weekly' | 'monthly';
@@ -26,72 +36,193 @@ export const CORE_PAGE_SEO: CorePageSeo[] = [
     path: '/',
     title: DEFAULT_SEO.title,
     description: DEFAULT_SEO.description,
-    keywords: DEFAULT_KEYWORDS,
+    primaryKeyword: 'AI domain name generator',
+    longTailKeywords: [
+      'free AI domain name generator with live RDAP availability check',
+      'brandable domain name ideas with radio test and SEO score',
+      'find available .com .ai and .io startup domains instantly',
+      'domain name generator appraisal and bulk TLD checker workspace',
+      'business domain name finder with outbound buyer research',
+    ],
+    socialShareText:
+      'Brainstorming a startup or domain portfolio? Alfa Name combines free AI domain generation, live RDAP/DNS checks, bulk TLD scans, and buyer research in one workspace:',
+    keywords: `${DEFAULT_KEYWORDS}, free AI domain name generator with live RDAP availability check, business domain name finder`,
+    faq: SEO_FAQ_ITEMS,
     h1: DEFAULT_SEO.h1,
     lead: DEFAULT_SEO.lead,
     changefreq: 'weekly',
     priority: '1.0',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/description',
     title: 'AI Domain Name Generator by Description | Alfa Name',
     description:
       'Describe your business or startup idea to generate available, brandable domain names screened live via RDAP and DNS with brandability scoring.',
+    primaryKeyword: 'AI business domain generator',
+    longTailKeywords: [
+      'generate available .com domains from business description free',
+      'AI startup domain name ideas filtered by live DNS status',
+      'short pronounceable brandable domain generator without hyphens',
+      'coined CVCV and portmanteau domain name generator with scoring',
+      'find trademark-friendly startup domains by industry and tone',
+    ],
+    socialShareText:
+      'Describe your startup in one sentence and get short, available .com and .ai domain names screened live via RDAP & DNS on Alfa Name:',
     keywords:
-      'AI domain generator by description, business name generator, startup domain ideas, available .com finder, Alfa Name',
+      'AI business domain generator, AI domain generator by description, generate available .com domains from business description free, startup domain name ideas, coined CVCV domain generator, Alfa Name',
+    faq: [
+      {
+        question: 'How does the AI Description Domain Generator work?',
+        answer:
+          'Enter a plain-language summary of your business, pick preferred styles and extensions, and Alfa Name generates brandable candidates while screening live RDAP and DNS availability.',
+      },
+      {
+        question: 'Are taken domains filtered out automatically?',
+        answer:
+          'Yes. Candidates are checked against authoritative RDAP and DNS records so you focus immediately on unregistered, available domain options.',
+      },
+    ],
     h1: 'AI Domain Name Generator by Description',
     lead: 'Describe your product or audience and receive short, brandable domains verified live via RDAP and DNS.',
     changefreq: 'weekly',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/two-words',
     title: 'Two-Word Domain Name Generator & Blender | Alfa Name',
     description:
       'Combine two niche words or custom keywords to generate short, brandable compound domains with instant RDAP and DNS availability verification.',
+    primaryKeyword: 'two-word domain name generator',
+    longTailKeywords: [
+      'combine two words into an available .com domain name',
+      'prefix and suffix compound domain blender with live DNS check',
+      'noun plus noun and verb plus noun domain generator for SaaS',
+      'custom wordlist domain mixer for brandable business names',
+      'find open two-word .com domains under 14 characters free',
+    ],
+    socialShareText:
+      'Combine prefixes, power words, niche roots, or custom wordlists side-by-side to uncover 100+ available two-word .com domains:',
     keywords:
-      'two-word domain generator, compound word domain blender, prefix suffix domain generator, brandable two-word .com, Alfa Name',
+      'two-word domain name generator, combine two words into an available .com domain name, compound word domain blender, prefix suffix domain generator, custom wordlist domain mixer, Alfa Name',
+    faq: [
+      {
+        question: 'Why use a two-word domain blender instead of chasing one-word .coms?',
+        answer:
+          'Almost every single dictionary .com is taken, whereas pairing two short, evocative words (like Dropbox or PayPal) unlocks high availability and clean trademark distinctiveness.',
+      },
+      {
+        question: 'Can I upload or paste my own custom wordlists?',
+        answer:
+          'Yes. You can select curated topics, prefixes, suffixes, or paste custom keywords into Part 1 and Part 2 to blend and scan hundreds of combinations cleanly.',
+      },
+    ],
     h1: 'Compound Two-Word Domain Generator',
     lead: 'Pair prefixes, suffixes, topics, keywords, and custom wordlists across Part 1 and Part 2 to discover 100+ compound domains.',
     changefreq: 'weekly',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/geo',
     title: 'Geo Domain Name Generator for Local SEO | Alfa Name',
     description:
       'Pair high-demand cities with local services and business niches to discover available geo domains built for local SEO and lead generation.',
+    primaryKeyword: 'geo domain name generator',
+    longTailKeywords: [
+      'city plus service geo domain generator for local businesses',
+      'find available local SEO exact match domains by city and niche',
+      'geo domain builder for plumbers dentists roofers and clinics',
+      'US UK Canada Australia UAE local service domain name finder',
+      'high-intent local lead generation .com domain generator free',
+    ],
+    socialShareText:
+      'Looking for local SEO or contractor domains? Pair high-demand cities with trades and niches to uncover available geo domains:',
     keywords:
-      'geo domain generator, city service domain names, local SEO domains, geo domain ideas, Alfa Name',
+      'geo domain name generator, city plus service geo domain generator, local SEO domain names, find available local SEO domains by city, geo domain ideas, Alfa Name',
+    faq: [
+      {
+        question: 'How do City + Service geo domains help local businesses?',
+        answer:
+          'Geo domains match how homeowners search locally (like AustinPlumber.com), boosting click-through rates in search ads, yard signage recall, and regional trust.',
+      },
+      {
+        question: 'Which order works best in the Geo Generator?',
+        answer:
+          'City + Service usually reads most naturally in English search results, though switching to Service + City helps uncover crisp open .com alternatives.',
+      },
+    ],
     h1: 'Geo Domain Name Generator',
     lead: 'Combine cities, regions, and neighborhoods with niche trades and local services to surface available geo domains.',
     changefreq: 'weekly',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/checker',
     title: 'Bulk Domain Availability Checker Tool | Alfa Name',
     description:
       'Check up to 50 domains or scan one root name across .com, .ai, .io, and .co extensions simultaneously using live RDAP and DNS lookups.',
+    primaryKeyword: 'bulk domain availability checker',
+    longTailKeywords: [
+      'check up to 50 domain names availability at once via RDAP',
+      'bulk TLD availability scanner across .com .ai .io and .co',
+      'free multi-domain WHOIS RDAP and DNS lookup tool online',
+      'check single brand root across top domain extensions instantly',
+      'fast batch domain availability checker with CSV export',
+    ],
+    socialShareText:
+      'Check up to 50 domains at once—or compare one brand root across .com, .ai, .io, and .co simultaneously—using live RDAP & DNS lookups:',
     keywords:
-      'bulk domain checker, RDAP domain availability checker, check multiple domains, TLD availability scan, Alfa Name',
+      'bulk domain availability checker, check up to 50 domain names availability at once, RDAP domain availability checker, bulk TLD availability scan, batch domain lookup tool, Alfa Name',
+    faq: [
+      {
+        question: 'How many domains can I check at once in Bulk Check?',
+        answer:
+          'You can paste and scan up to 50 domains in one batch, or switch to Single Root Scan to compare one brand keyword across major TLDs simultaneously.',
+      },
+      {
+        question: 'Why does Bulk Check combine RDAP and DNS lookups?',
+        answer:
+          'RDAP queries authoritative registry records directly while DNS NS/A/SOA resolution catches active configurations for extensions without public RDAP servers.',
+      },
+    ],
     h1: 'Bulk Domain Availability Checker',
     lead: 'Scan batches of domains or compare a single brand root across top commercial extensions using live RDAP and DNS checks.',
     changefreq: 'weekly',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/find-buyer',
-    title: 'Find a Buyer — Outbound Domain Prospect Research | Alfa Name',
+    title: 'Find a Domain Buyer — Outbound Lead Research | Alfa Name',
     description:
-      'Discover and rank real companies that would be better off owning your domain. Research who uses the name, who could afford it, and who runs it with live web grounding.',
+      'Discover and rank real companies that would be better off owning your domain. Research who uses the name, who could afford it, and live websites via Google Search.',
+    primaryKeyword: 'find a domain buyer',
+    longTailKeywords: [
+      'how to find end user buyers for my domain name free',
+      'outbound domain sales prospect finder with Google Search',
+      'discover companies using exact brand name on inferior domains',
+      'verify buyer live websites and leadership contacts for domain outbound',
+      'domain investor outbound lead research tool with CSV export',
+    ],
+    socialShareText:
+      'Selling a domain outbound? Research real companies that already match your domain name—ranked by brand fit, affordability, and live website checks:',
     keywords:
-      'find a domain buyer, domain outbound research, end user domain buyers, sell domain name leads, domain buyer finder, who uses domain name, Alfa Name',
+      'find a domain buyer, how to find end user buyers for my domain name, outbound domain sales prospect finder, sell domain name leads, domain buyer research Google Search, Alfa Name',
+    faq: [
+      {
+        question: 'How does Alfa Name’s Find a Buyer tool identify real prospects?',
+        answer:
+          'It runs live Google Search research to find established companies using matching or longer domain variations, verifies whether their website is live, and ranks upgrade fit.',
+      },
+      {
+        question: 'What makes a high-probability outbound domain buyer?',
+        answer:
+          'Look for funded businesses operating on hyphenated, geo-locked, or multi-word .com variants (or alternative TLDs) that gain immediate authority by upgrading to the exact-match .com.',
+      },
+    ],
     h1: 'Find a Buyer — Outbound Domain Prospect Research',
     lead: 'Research real companies that would benefit from upgrading to your domain, ranked across name usage, affordability, and public leadership.',
     changefreq: 'weekly',
@@ -103,74 +234,195 @@ export const CORE_PAGE_SEO: CorePageSeo[] = [
     title: 'Free Domain Name Appraisal & Value Tool | Alfa Name',
     description:
       'Get an instant, consistent domain name appraisal with estimated market value, brandability, commercial SEO, and liquidity scores plus live DNS status.',
+    primaryKeyword: 'free domain name appraisal',
+    longTailKeywords: [
+      'instant domain name value calculator and market appraisal free',
+      'check domain brandability commercial SEO and liquidity score',
+      'accurate domain appraisal tool for .com .ai and .io domains',
+      'how much is my domain name worth aftermarket estimator',
+      'domain valuation tool with comparable sales and DNS status',
+    ],
+    socialShareText:
+      'Benchmark any domain across estimated market value, brandability, commercial SEO fit, and liquidity—plus live DNS checks and comparable sales:',
     keywords:
-      'free domain appraisal, domain value estimator, domain price calculator, brandability score, Alfa Name',
+      'free domain name appraisal, domain value calculator, how much is my domain worth, brandability score, commercial SEO domain valuation, Alfa Name',
+    faq: [
+      {
+        question: 'How is Alfa Name’s domain appraisal value calculated?',
+        answer:
+          'Our deterministic valuation model evaluates extension scarcity, character length, syllable rhythm, real commercial word pairs, SEO intent, and historical market liquidity.',
+      },
+      {
+        question: 'Should automated domain appraisals be used with comparable sales?',
+        answer:
+          'Yes. Treat automated appraisal ranges as consistent benchmarks alongside comparable NameBio closings and end-user buyer depth.',
+      },
+    ],
     h1: 'Free Domain Name Appraisal Tool',
     lead: 'Evaluate any domain across length, extension scarcity, commercial SEO fit, brandability, and liquidity.',
     changefreq: 'weekly',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/articles',
-    title: 'Domain Name Guides & Strategy Articles | Alfa Name',
+    title: 'Domain Name Guides, SEO & Market Reports | Alfa Name',
     description:
       'Read practical articles on choosing brandable .com domains, startup naming strategies, daily domain sales reports, geo SEO, and RDAP checks.',
+    primaryKeyword: 'domain name guides and strategy',
+    longTailKeywords: [
+      'domain naming strategy guides and daily sales recaps',
+      'startup domain name SEO trademark and length best practices',
+      'Google News domain industry and ICANN gTLD policy digests',
+      'how to pick brandable two-word and local SEO domain names',
+      'RSS feed of domain aftermarket reports and naming playbooks',
+    ],
+    socialShareText:
+      'Explore 18 practical guides covering domain SEO length, free trademark checks, two-word formulas, ICANN 2026 news, and daily sales reports:',
     keywords:
-      'domain name articles, domain investing news, startup naming guides, daily domain sales report, Alfa Name',
+      'domain name guides and strategy, domain naming articles, domain investing news, daily domain sales report, startup naming guides, Alfa Name',
+    faq: [
+      {
+        question: 'What topics do Alfa Name articles cover?',
+        answer:
+          'Guides cover domain SEO length, free USPTO/EUIPO trademark screening, short brandable & two-word naming formulas, local geo SEO, .com vs .ai decisions, and daily market sales reports.',
+      },
+      {
+        question: 'Can I subscribe to Alfa Name guides via RSS?',
+        answer:
+          'Yes. Use the official RSS 2.0 syndication feed at /rss.xml to follow all new articles, sales recaps, and policy digests in any feed reader.',
+      },
+    ],
     h1: 'Domain Name Guides & Strategy Articles',
     lead: 'In-depth guides, naming strategies, ICANN news digests, and daily aftermarket domain sales recaps from Alfa Name.',
     changefreq: 'daily',
     priority: '0.9',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/about',
-    title: 'About Alfa Name — AI Domain Tools | Alfa Name',
+    title: 'About Alfa Name — Free AI Domain Tools | Alfa Name',
     description:
-      "Learn about Alfa Name's free AI domain name generator, bulk TLD checker, geo domain builder, and instant domain appraisal workspace.",
-    keywords: 'about Alfa Name, domain name generator tools, free domain research workspace',
+      "Learn about Alfa Name's free AI domain name generator, bulk TLD checker, geo domain builder, outbound buyer finder, and domain appraisal workspace.",
+    primaryKeyword: 'Alfa Name domain research tools',
+    longTailKeywords: [
+      'free all-in-one domain naming and valuation suite no login',
+      'how Alfa Name filters available domains with RDAP and DNS',
+      'domain generator two-word blender and outbound buyer research',
+      'about Alfa Name platform for founders and domain investors',
+      'privacy-first browser localStorage domain research workspace',
+    ],
+    socialShareText:
+      'From plain-English ideation to live RDAP filtering, appraisals, and Google-grounded buyer research—explore how Alfa Name works with zero account required:',
+    keywords:
+      'Alfa Name domain research tools, about Alfa Name, free domain naming suite, domain appraisal and bulk checker workspace',
+    faq: [
+      {
+        question: 'Do I need an account or subscription to use Alfa Name?',
+        answer:
+          'No. Every core generator, bulk RDAP/DNS checker, domain appraisal benchmark, buyer research tool, and article guide is free to use without creating an account.',
+      },
+      {
+        question: 'Who is Alfa Name built for?',
+        answer:
+          'Alfa Name is designed for startup founders, small business owners, marketing agencies, and domain investors who want verified available names fast.',
+      },
+    ],
     h1: 'About Alfa Name',
-    lead: 'Free domain naming, compound blending, geo SEO discovery, RDAP availability checking, and domain appraisal tools.',
+    lead: 'Free domain naming, compound blending, geo SEO discovery, RDAP availability checking, buyer research, and domain appraisal tools.',
     changefreq: 'monthly',
     priority: '0.6',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/contact',
     title: 'Contact Alfa Name — Support & Domain Inquiries',
     description:
-      'Contact Alfa Name for product feedback, domain purchase inquiries, RDAP availability questions, or registrar partnership opportunities.',
-    keywords: 'contact Alfa Name, domain inquiry, support',
+      'Contact Alfa Name for product feedback, domain purchase inquiries, RDAP availability questions, press requests, or registrar partnership opportunities.',
+    primaryKeyword: 'contact Alfa Name domain support',
+    longTailKeywords: [
+      'Alfa Name support email and domain inquiry form',
+      'contact Alfa Name about partnerships and registrar links',
+      'report RDAP DNS check or domain appraisal feedback',
+      'domain brokerage and acquisition question support',
+      'press and media inquiries for Alfa Name domain workspace',
+    ],
+    socialShareText:
+      'Questions on domain appraisals, RDAP checks, press, or partnerships? Reach the Alfa Name team directly:',
+    keywords:
+      'contact Alfa Name domain support, domain inquiry, RDAP lookup feedback, partnership inquiry, Alfa Name',
+    faq: [
+      {
+        question: 'How fast does Alfa Name reply to support and partnership messages?',
+        answer:
+          'Support, feedback, and partnership inquiries sent via the contact form or support@alfaname.com typically receive a response within 1 to 2 business days.',
+      },
+    ],
     h1: 'Contact Alfa Name',
     lead: 'Reach out with product feedback, partnership questions, or domain inquiries.',
     changefreq: 'monthly',
     priority: '0.6',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/privacy',
     title: 'Privacy Policy — Data & Storage | Alfa Name',
     description:
-      "Read Alfa Name's Privacy Policy covering search query handling, browser localStorage preferences, Google Tag Manager, and registrar links.",
-    keywords: 'Alfa Name privacy policy, data handling, localStorage privacy',
+      "Read Alfa Name's Privacy Policy covering search query handling, browser localStorage preferences, Google Tag Manager, and third-party registrar links.",
+    primaryKeyword: 'Alfa Name privacy policy',
+    longTailKeywords: [
+      'how Alfa Name handles domain search prompts and DNS lookups',
+      'browser localStorage history and theme settings privacy',
+      'no account required domain generator data retention policy',
+      'third party registrar outbound link privacy notice',
+      'Google Tag Manager analytics disclosure Alfa Name',
+    ],
+    socialShareText:
+      'Privacy-first by design: no user accounts, local browser history storage, and minimal search query retention at Alfa Name:',
+    keywords:
+      'Alfa Name privacy policy, domain search query handling, localStorage privacy, no signup domain tool',
+    faq: [
+      {
+        question: 'Does Alfa Name store my personal search history on external servers?',
+        answer:
+          'No user account is required. Appraisal history, theme choices, and workspace preferences stay locally in your own browser storage and can be cleared anytime.',
+      },
+    ],
     h1: 'Privacy Policy',
     lead: 'How Alfa Name handles search queries, local browser preferences, analytics, and third-party registrar links.',
     changefreq: 'monthly',
     priority: '0.4',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
   {
     path: '/terms',
     title: 'Terms of Service & Usage Rules | Alfa Name',
     description:
       "Review Alfa Name's Terms of Service covering domain availability checks, automated domain appraisals, trademark clearance, and acceptable use.",
-    keywords: 'Alfa Name terms of service, usage rules, domain appraisal disclaimer',
+    primaryKeyword: 'Alfa Name terms of service',
+    longTailKeywords: [
+      'RDAP DNS domain availability disclaimer Alfa Name terms',
+      'algorithmic domain appraisal benchmark usage rules',
+      'trademark clearance responsibility before domain registration',
+      'acceptable API and bulk domain checker usage guidelines',
+      'Alfa Name legal terms and limitation of liability',
+    ],
+    socialShareText:
+      'Clear usage rules covering best-effort RDAP/DNS checks, benchmark domain appraisals, and independent trademark clearance on Alfa Name:',
+    keywords:
+      'Alfa Name terms of service, domain availability disclaimer, appraisal benchmark rules, acceptable use policy',
+    faq: [
+      {
+        question: 'Do RDAP availability results guarantee registration pricing?',
+        answer:
+          'RDAP and DNS lookups serve as a best-effort screen for taken names. Registry reserves and aftermarket premium pricing can still apply at checkout.',
+      },
+    ],
     h1: 'Terms of Service',
     lead: 'Usage guidelines and disclaimers for Alfa Name domain generation, availability checking, and appraisal tools.',
     changefreq: 'monthly',
     priority: '0.4',
-    lastmod: '2026-12-21',
+    lastmod: '2026-12-25',
   },
 ];
 
@@ -181,6 +433,10 @@ export interface ResolvedRouteSeo {
   title: string;
   description: string;
   keywords: string;
+  primaryKeyword: string;
+  longTailKeywords: string[];
+  socialShareText: string;
+  faq: FaqItem[];
   robots: string;
   ogType: 'website' | 'article';
   imageUrl: string;
@@ -443,7 +699,11 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
         canonicalUrl,
         title,
         description,
-        keywords,
+        keywords: allArticleKeywords.join(', '),
+        primaryKeyword: article.primaryKeyword,
+        longTailKeywords: article.longTailKeywords,
+        socialShareText: article.xSharePost ?? article.title,
+        faq: article.faq ?? [],
         robots: robotsIndex,
         ogType: 'article',
         ...img,
@@ -460,6 +720,10 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       title: 'Article Not Found | Alfa Name',
       description: 'The requested article could not be found. Browse all Alfa Name domain guides.',
       keywords: DEFAULT_KEYWORDS,
+      primaryKeyword: 'domain name guides',
+      longTailKeywords: [],
+      socialShareText: 'Browse free domain name guides and market reports on Alfa Name:',
+      faq: [],
       robots: robotsNoIndex,
       ogType: 'website',
       ...makeImage(undefined, undefined),
@@ -483,6 +747,15 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       leadArticle?.featuredImageWidth,
       leadArticle?.featuredImageHeight,
     );
+    const combinedKeywords = Array.from(
+      new Set(
+        [
+          core.primaryKeyword,
+          ...core.longTailKeywords,
+          ...core.keywords.split(',').map((k) => k.trim()),
+        ].filter(Boolean),
+      ),
+    ).join(', ');
     const jsonLd: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -491,6 +764,12 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
           name: core.title,
           description: core.description,
           url: canonicalUrl,
+          inLanguage: 'en-US',
+          keywords: combinedKeywords,
+          about: [core.primaryKeyword, ...core.longTailKeywords.slice(0, 3)].map((topic) => ({
+            '@type': 'Thing',
+            name: topic,
+          })),
           mainEntity: {
             '@type': 'ItemList',
             numberOfItems: DOMAIN_ARTICLES.length,
@@ -509,6 +788,18 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
             { '@type': 'ListItem', position: 2, name: 'Articles', item: canonicalUrl },
           ],
         },
+        {
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: core.faq.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        },
       ],
     };
 
@@ -516,6 +807,12 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       (a) =>
         `<li><a href="/articles/${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a> — ${escapeHtml(a.excerpt)}</li>`,
     ).join('')}</ul>`;
+    const faqHtml = `<section><h2>Frequently Asked Questions</h2>${core.faq
+      .map(
+        (item) =>
+          `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+      )
+      .join('')}</section>`;
 
     return {
       statusCode: 200,
@@ -523,12 +820,16 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       canonicalUrl,
       title: core.title,
       description: core.description,
-      keywords: core.keywords,
+      keywords: combinedKeywords,
+      primaryKeyword: core.primaryKeyword,
+      longTailKeywords: core.longTailKeywords,
+      socialShareText: core.socialShareText,
+      faq: core.faq,
       robots: robotsIndex,
       ogType: 'website',
       ...img,
       jsonLd,
-      noscriptHtml: `<main><h1>${escapeHtml(core.h1)}</h1><p>${escapeHtml(core.lead)}</p>${articleListHtml}${buildFooterLinksHtml()}</main>`,
+      noscriptHtml: `<main><h1>${escapeHtml(core.h1)}</h1><p>${escapeHtml(core.lead)}</p>${articleListHtml}${faqHtml}${buildFooterLinksHtml()}</main>`,
     };
   }
 
@@ -538,15 +839,39 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
     const preset = NICHE_PRESETS.find((p) => p.slug.toLowerCase() === slug);
     if (preset) {
       const canonicalUrl = `${normalizedOrigin}/niche/${preset.slug}`;
-      const img = makeImage(undefined, undefined);
+      const img = makeImage(undefined, `${preset.navLabel} — Alfa Name Domain Generator`);
+      const combinedKeywords = Array.from(
+        new Set([preset.primaryKeyword, ...preset.longTailKeywords, preset.navLabel, 'Alfa Name']),
+      ).join(', ');
       const jsonLd: Record<string, unknown> = {
         '@context': 'https://schema.org',
         '@graph': [
           {
             '@type': 'WebPage',
+            '@id': `${canonicalUrl}#webpage`,
             name: preset.title,
             description: preset.description,
             url: canonicalUrl,
+            inLanguage: 'en-US',
+            keywords: combinedKeywords,
+            about: [preset.primaryKeyword, ...preset.longTailKeywords.slice(0, 3)].map((topic) => ({
+              '@type': 'Thing',
+              name: topic,
+            })),
+          },
+          {
+            '@type': 'SoftwareApplication',
+            name: preset.title,
+            url: canonicalUrl,
+            applicationCategory: 'BusinessApplication',
+            operatingSystem: 'All',
+            isAccessibleForFree: true,
+            description: preset.description,
+            offers: {
+              '@type': 'Offer',
+              price: '0',
+              priceCurrency: 'USD',
+            },
           },
           {
             '@type': 'BreadcrumbList',
@@ -555,8 +880,27 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
               { '@type': 'ListItem', position: 2, name: preset.navLabel, item: canonicalUrl },
             ],
           },
+          {
+            '@type': 'FAQPage',
+            '@id': `${canonicalUrl}#faq`,
+            mainEntity: preset.faq.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer,
+              },
+            })),
+          },
         ],
       };
+
+      const faqHtml = `<section><h2>Frequently Asked Questions</h2>${preset.faq
+        .map(
+          (item) =>
+            `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+        )
+        .join('')}</section>`;
 
       return {
         statusCode: 200,
@@ -564,13 +908,17 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
         canonicalUrl,
         title: preset.title,
         description: preset.description,
-        keywords: `${preset.navLabel}, ${DEFAULT_KEYWORDS}`,
+        keywords: combinedKeywords,
+        primaryKeyword: preset.primaryKeyword,
+        longTailKeywords: preset.longTailKeywords,
+        socialShareText: preset.socialShareText,
+        faq: preset.faq,
         robots: robotsIndex,
         ogType: 'website',
         ...img,
         preset,
         jsonLd,
-        noscriptHtml: `<main><h1>${escapeHtml(preset.h1)}</h1><p>${escapeHtml(preset.lead)}</p>${buildFooterLinksHtml()}</main>`,
+        noscriptHtml: `<main><h1>${escapeHtml(preset.h1)}</h1><p>${escapeHtml(preset.lead)}</p>${faqHtml}${buildFooterLinksHtml()}</main>`,
       };
     }
 
@@ -581,6 +929,10 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       title: 'Page Not Found | Alfa Name',
       description: 'The requested preset page could not be found.',
       keywords: DEFAULT_KEYWORDS,
+      primaryKeyword: 'AI domain name generator',
+      longTailKeywords: [],
+      socialShareText: 'Generate available, brandable domain names for free on Alfa Name:',
+      faq: [],
       robots: robotsNoIndex,
       ogType: 'website',
       ...makeImage(undefined, undefined),
@@ -597,34 +949,126 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
   const corePage = CORE_PAGE_SEO.find((p) => p.path === pathname);
   if (corePage) {
     const canonicalUrl = `${normalizedOrigin}${corePage.path}`;
-    const img = makeImage(undefined, undefined);
-    const jsonLd: Record<string, unknown> =
-      corePage.path === '/'
-        ? {
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Alfa Name',
-            url: `${normalizedOrigin}/`,
-            description: corePage.description,
-          }
-        : {
-            '@context': 'https://schema.org',
-            '@graph': [
-              {
-                '@type': 'WebPage',
-                name: corePage.title,
-                description: corePage.description,
-                url: canonicalUrl,
-              },
-              {
-                '@type': 'BreadcrumbList',
-                itemListElement: [
-                  { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
-                  { '@type': 'ListItem', position: 2, name: corePage.h1, item: canonicalUrl },
-                ],
-              },
-            ],
-          };
+    const img = makeImage(undefined, `${corePage.h1} — Alfa Name`);
+    const combinedKeywords = Array.from(
+      new Set(
+        [
+          corePage.primaryKeyword,
+          ...corePage.longTailKeywords,
+          ...corePage.keywords.split(',').map((k) => k.trim()),
+        ].filter(Boolean),
+      ),
+    ).join(', ');
+    const aboutEntities = [
+      corePage.primaryKeyword,
+      ...corePage.longTailKeywords.slice(0, 3),
+    ].map((topic) => ({
+      '@type': 'Thing',
+      name: topic,
+    }));
+    const isToolPage = [
+      '/',
+      '/description',
+      '/two-words',
+      '/geo',
+      '/checker',
+      '/find-buyer',
+      '/appraisal',
+    ].includes(corePage.path);
+
+    const graphNodes: Record<string, unknown>[] = [];
+    if (corePage.path === '/') {
+      graphNodes.push(
+        {
+          '@type': 'WebSite',
+          '@id': `${normalizedOrigin}/#website`,
+          name: 'Alfa Name',
+          url: `${normalizedOrigin}/`,
+          description: corePage.description,
+          inLanguage: 'en-US',
+          potentialAction: {
+            '@type': 'SearchAction',
+            target: `${normalizedOrigin}/description?q={search_term_string}`,
+            'query-input': 'required name=search_term_string',
+          },
+        },
+        {
+          '@type': 'Organization',
+          '@id': `${normalizedOrigin}/#organization`,
+          name: 'Alfa Name',
+          url: normalizedOrigin,
+          logo: {
+            '@type': 'ImageObject',
+            url: `${normalizedOrigin}/assets/alfaname-icon-black.png`,
+          },
+        },
+      );
+    } else {
+      const pageType =
+        corePage.path === '/about'
+          ? 'AboutPage'
+          : corePage.path === '/contact'
+            ? 'ContactPage'
+            : 'WebPage';
+      graphNodes.push(
+        {
+          '@type': pageType,
+          '@id': `${canonicalUrl}#webpage`,
+          name: corePage.title,
+          description: corePage.description,
+          url: canonicalUrl,
+          inLanguage: 'en-US',
+          keywords: combinedKeywords,
+          about: aboutEntities,
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
+            { '@type': 'ListItem', position: 2, name: corePage.h1, item: canonicalUrl },
+          ],
+        },
+      );
+    }
+
+    if (isToolPage) {
+      graphNodes.push({
+        '@type': 'WebApplication',
+        name: corePage.title,
+        url: canonicalUrl,
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'All',
+        isAccessibleForFree: true,
+        inLanguage: 'en-US',
+        description: corePage.description,
+        keywords: combinedKeywords,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      });
+    }
+
+    if (corePage.faq.length > 0) {
+      graphNodes.push({
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        mainEntity: corePage.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      });
+    }
+
+    const jsonLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@graph': graphNodes,
+    };
 
     const extraLinks =
       corePage.path === '/'
@@ -635,6 +1079,15 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
             )
             .join('')}</ul></section>`
         : '';
+    const faqHtml =
+      corePage.faq.length > 0
+        ? `<section><h2>Frequently Asked Questions</h2>${corePage.faq
+            .map(
+              (item) =>
+                `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+            )
+            .join('')}</section>`
+        : '';
 
     return {
       statusCode: 200,
@@ -642,12 +1095,16 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
       canonicalUrl,
       title: corePage.title,
       description: corePage.description,
-      keywords: corePage.keywords,
+      keywords: combinedKeywords,
+      primaryKeyword: corePage.primaryKeyword,
+      longTailKeywords: corePage.longTailKeywords,
+      socialShareText: corePage.socialShareText,
+      faq: corePage.faq,
       robots: robotsIndex,
       ogType: 'website',
       ...img,
       jsonLd,
-      noscriptHtml: `<main><h1>${escapeHtml(corePage.h1)}</h1><p>${escapeHtml(corePage.lead)}</p>${extraLinks}${buildFooterLinksHtml()}</main>`,
+      noscriptHtml: `<main><h1>${escapeHtml(corePage.h1)}</h1><p>${escapeHtml(corePage.lead)}</p>${extraLinks}${faqHtml}${buildFooterLinksHtml()}</main>`,
     };
   }
 
@@ -659,6 +1116,10 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
     title: 'Page Not Found | Alfa Name',
     description: 'The requested page could not be found on Alfa Name.',
     keywords: DEFAULT_KEYWORDS,
+    primaryKeyword: 'AI domain name generator',
+    longTailKeywords: [],
+    socialShareText: 'Generate available, brandable domain names for free on Alfa Name:',
+    faq: [],
     robots: robotsNoIndex,
     ogType: 'website',
     ...makeImage(undefined, undefined),
@@ -806,7 +1267,7 @@ export function injectRouteSeoHtml(
   html = html.replace(/\s*<script\s+id="nf-article-ldjson"[^>]*>[\s\S]*?<\/script>/gi, '');
   html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/gi, '');
 
-  // Inject optional article tags & route JSON-LD before </head>
+  // Inject optional article tags, Twitter card data labels, & route JSON-LD before </head>
   const extraHeadParts: string[] = [];
   if (seo.article) {
     const pubIso = seo.article.isoDate ?? '2026-12-20';
@@ -828,6 +1289,13 @@ export function injectRouteSeoHtml(
       `<meta name="twitter:label2" content="Primary Topic" />`,
       `<meta name="twitter:data2" content="${escapeHtml(seo.article.primaryKeyword)}" />`,
     );
+  } else if (seo.statusCode === 200) {
+    extraHeadParts.push(
+      `<meta name="twitter:label1" content="Access" />`,
+      `<meta name="twitter:data1" content="Free (No Signup)" />`,
+      `<meta name="twitter:label2" content="Primary Topic" />`,
+      `<meta name="twitter:data2" content="${escapeHtml(seo.primaryKeyword)}" />`,
+    );
   }
   const safeJsonLd = JSON.stringify(seo.jsonLd).replaceAll('</script', '<\\/script');
   extraHeadParts.push(
@@ -847,24 +1315,29 @@ export function injectRouteSeoHtml(
 export function generateSitemapXml(origin = SITE_ORIGIN): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const entries: string[] = [];
+  const defaultImgAbs = escapeXml(toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, cleanOrigin));
 
   for (const page of CORE_PAGE_SEO) {
+    const imageXml = `\n    <image:image>\n      <image:loc>${defaultImgAbs}</image:loc>\n      <image:title>${escapeXml(`${page.h1} — Alfa Name`)}</image:title>\n    </image:image>`;
     entries.push(
-      `  <url>\n    <loc>${escapeXml(`${cleanOrigin}${page.path}`)}</loc>\n    <lastmod>${page.lastmod}</lastmod>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>\n  </url>`,
+      `  <url>\n    <loc>${escapeXml(`${cleanOrigin}${page.path}`)}</loc>\n    <lastmod>${page.lastmod}</lastmod>\n    <changefreq>${page.changefreq}</changefreq>\n    <priority>${page.priority}</priority>${imageXml}\n  </url>`,
     );
   }
 
   for (const preset of NICHE_PRESETS) {
+    const imageXml = `\n    <image:image>\n      <image:loc>${defaultImgAbs}</image:loc>\n      <image:title>${escapeXml(`${preset.h1} — Alfa Name`)}</image:title>\n    </image:image>`;
     entries.push(
-      `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/niche/${preset.slug}`)}</loc>\n    <lastmod>2026-12-21</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
+      `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/niche/${preset.slug}`)}</loc>\n    <lastmod>2026-12-25</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>${imageXml}\n  </url>`,
     );
   }
 
   for (const article of DOMAIN_ARTICLES) {
     const lastmod = article.isoDate ?? '2026-12-20';
-    const imageXml = article.featuredImage
-      ? `\n    <image:image>\n      <image:loc>${escapeXml(toAbsoluteUrl(article.featuredImage, cleanOrigin))}</image:loc>\n      <image:title>${escapeXml(article.featuredImageAlt ?? article.title)}</image:title>\n    </image:image>`
-      : '';
+    const imageLoc = article.featuredImage
+      ? escapeXml(toAbsoluteUrl(article.featuredImage, cleanOrigin))
+      : defaultImgAbs;
+    const imageTitle = escapeXml(article.featuredImageAlt ?? article.title);
+    const imageXml = `\n    <image:image>\n      <image:loc>${imageLoc}</image:loc>\n      <image:title>${imageTitle}</image:title>\n    </image:image>`;
     entries.push(
       `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/articles/${article.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>${imageXml}\n  </url>`,
     );

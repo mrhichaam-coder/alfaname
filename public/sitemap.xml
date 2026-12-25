@@ -5,99 +5,163 @@
 >
   <url>
     <loc>https://alfaname.com/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Free AI Domain Name Generator — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/description</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>AI Domain Name Generator by Description — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/two-words</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Compound Two-Word Domain Generator — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/geo</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Geo Domain Name Generator — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/checker</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Bulk Domain Availability Checker — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/find-buyer</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Find a Buyer — Outbound Domain Prospect Research — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/appraisal</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Free Domain Name Appraisal Tool — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Domain Name Guides &amp; Strategy Articles — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/about</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>About Alfa Name — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/contact</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Contact Alfa Name — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/privacy</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Privacy Policy — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/terms</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Terms of Service — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/niche/saas</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>AI Domain Name Generator for SaaS &amp; Startups — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/niche/restaurant</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Domain Name Generator for Restaurants &amp; Cafes — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/niche/ecommerce</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Domain Name Generator for E-Commerce Stores — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/niche/local-business</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Local Business &amp; Geo Domain Generator — Alfa Name</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/good-domain-name-length-for-seo</loc>
@@ -184,12 +248,20 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>2026 Domain Market Roundup: Shop.com ($99M), Eco.ai ($850K) &amp; Record .COM Surge</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/icann-2026-new-gtld-round-and-registrar-news</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>ICANN 2026 New gTLD Round Draws 1,600 Applications Amid Policy Shifts</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/how-to-choose-a-domain-name-for-a-small-business</loc>
@@ -216,35 +288,59 @@
     <lastmod>2026-12-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>How to Pass the Radio Test When Naming Your Brand</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/what-drives-domain-name-appraisal-value</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>What Actually Drives Domain Name Value &amp; Appraisal</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/two-word-compounds-vs-invented-brandables</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Two-Word Compound Domains vs. Invented Brandables</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/geo-domains-city-service-local-seo</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>Geo Domains Explained: City + Service Assets for Local SEO</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/how-rdap-and-dns-availability-checks-work</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>How RDAP and DNS Availability Checks Work Before You Register</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://alfaname.com/articles/com-vs-ai-io-co-choosing-right-tld</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://alfaname.com/assets/alfaname-share-banner.jpg</image:loc>
+      <image:title>.COM vs. .AI, .IO, and .CO: Picking the Right TLD in 2026</image:title>
+    </image:image>
   </url>
 </urlset>

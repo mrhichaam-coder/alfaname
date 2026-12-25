@@ -619,25 +619,29 @@ export default function App() {
       'meta[name="twitter:label1"]',
       'name',
       'twitter:label1',
-      seo.article ? 'Reading time' : null,
+      seo.article ? 'Reading time' : seo.statusCode === 200 ? 'Access' : null,
     );
     upsertMeta(
       'meta[name="twitter:data1"]',
       'name',
       'twitter:data1',
-      seo.article ? seo.article.readTime : null,
+      seo.article
+        ? seo.article.readTime
+        : seo.statusCode === 200
+          ? 'Free (No Signup)'
+          : null,
     );
     upsertMeta(
       'meta[name="twitter:label2"]',
       'name',
       'twitter:label2',
-      seo.article ? 'Primary Topic' : null,
+      seo.statusCode === 200 ? 'Primary Topic' : null,
     );
     upsertMeta(
       'meta[name="twitter:data2"]',
       'name',
       'twitter:data2',
-      seo.article ? seo.article.primaryKeyword : null,
+      seo.statusCode === 200 ? seo.primaryKeyword : null,
     );
 
     document.querySelectorAll('meta[property="article:tag"]').forEach((el) => el.remove());
@@ -1958,6 +1962,7 @@ export default function App() {
           <SeoContentSection
             activeSlug={activePreset?.slug ?? null}
             activePage={activeTab}
+            articleSlug={articleSlug}
             onSelectPreset={(preset) => applyPreset(preset, true)}
             onSelectPage={(tab) => navigateToTab(tab)}
           />

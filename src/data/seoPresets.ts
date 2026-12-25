@@ -20,6 +20,10 @@ export interface NicheSeoPreset {
   eyebrow: string;
   h1: string;
   lead: string;
+  primaryKeyword: string;
+  longTailKeywords: string[];
+  socialShareText: string;
+  faq: FaqItem[];
   formPatch: Partial<GeneratorFormState>;
   suggestions: {
     label: string;
@@ -49,6 +53,28 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     eyebrow: 'SaaS & startup naming preset',
     h1: 'AI Domain Name Generator for SaaS & Startups',
     lead: 'Craft memorable software names built for landing pages, CLI tools, and fundraising decks across .com, .ai, .io, and .si extensions.',
+    primaryKeyword: 'SaaS domain name generator',
+    longTailKeywords: [
+      'brandable .com and .ai domain ideas for B2B SaaS startups',
+      'short developer tool and CLI startup domain generator',
+      'available two word software domain names with live RDAP check',
+      'how to pick a tech startup domain across .com .ai and .io',
+      'AI SaaS company name and domain availability finder free',
+    ],
+    socialShareText:
+      'Need a clean .com, .ai, or .io domain for your SaaS launch? Generate brandable software names pre-screened via live RDAP & DNS on Alfa Name:',
+    faq: [
+      {
+        question: 'Which extensions work best for a B2B SaaS startup?',
+        answer:
+          '.com remains the highest-trust default for broad SaaS buyers, while .ai and .io are widely trusted by developers, CTOs, and AI-native teams.',
+      },
+      {
+        question: 'How short should a SaaS domain name be?',
+        answer:
+          'Target 5 to 12 characters before the dot using coined CVCV blends or clean two-word compounds that pass the radio test cleanly.',
+      },
+    ],
     formPatch: {
       mode: 'description',
       industry: 'SaaS / Tech',
@@ -90,6 +116,28 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     eyebrow: 'Hospitality & food preset',
     h1: 'Domain Name Generator for Restaurants & Cafes',
     lead: 'Discover inviting, easy-to-remember restaurant, bakery, and cafe domains customers can spell effortlessly after hearing your name.',
+    primaryKeyword: 'restaurant domain name generator',
+    longTailKeywords: [
+      'memorable .com domain ideas for local restaurants and cafes',
+      'available bakery bistro and coffee shop domain name finder',
+      'easy to spell hospitality domain names for menu websites',
+      'two word neighborhood restaurant and kitchen domain generator',
+      'free restaurant brand name generator with DNS availability check',
+    ],
+    socialShareText:
+      'Opening a cafe, bakery, or neighborhood kitchen? Brainstorm warm, easy-to-spell .com domains with instant availability checking on Alfa Name:',
+    faq: [
+      {
+        question: 'What makes a great restaurant or cafe domain name?',
+        answer:
+          'Choose a warm, appetizing name that diners can spell after hearing it once from a friend—avoiding hyphens, forced spellings, or overly long street names.',
+      },
+      {
+        question: 'Should restaurants use .com or .shop?',
+        answer:
+          'Prioritize .com for reservations and Google Maps listings, and consider pairing a clean .shop domain if you ship coffee beans, merchandise, or packaged foods.',
+      },
+    ],
     formPatch: {
       mode: 'description',
       industry: 'Local Business / Restaurants',
@@ -131,6 +179,28 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     eyebrow: 'DTC & retail preset',
     h1: 'Domain Name Generator for E-Commerce Stores',
     lead: 'Build distinctive retail store names designed for repeat direct traffic, packaging design, and clean social handles.',
+    primaryKeyword: 'ecommerce domain name generator',
+    longTailKeywords: [
+      'catchy .com and .shop domain ideas for Shopify DTC stores',
+      'brandable online boutique and retail store name generator',
+      'available two word ecommerce domain names checked via RDAP',
+      'short memorable domain names for skincare home goods and pets',
+      'how to pick a scalable ecommerce brand domain without hyphens',
+    ],
+    socialShareText:
+      'Launching a Shopify or DTC retail store? Generate catchy, brandable .com and .shop store names screened live for availability on Alfa Name:',
+    faq: [
+      {
+        question: 'Is .com or .shop better for an online store?',
+        answer:
+          '.com delivers the strongest consumer checkout confidence and email reliability, while short .shop names offer accessible branding when exact .coms are taken.',
+      },
+      {
+        question: 'Why avoid narrow product names for an ecommerce domain?',
+        answer:
+          'A flexible brandable store name lets you expand from one hero SKU into an entire product line without ever migrating URLs or losing backlinks.',
+      },
+    ],
     formPatch: {
       mode: 'description',
       industry: 'E-Commerce',
@@ -172,6 +242,28 @@ export const NICHE_PRESETS: NicheSeoPreset[] = [
     eyebrow: 'Local SEO & geo preset',
     h1: 'Local Business & Geo Domain Generator',
     lead: 'Pair high-value cities across the US, UK, Australia, Canada, Spain, Portugal, Italy, France, and UAE with in-demand local services and niches for strong buyer intent.',
+    primaryKeyword: 'local business geo domain generator',
+    longTailKeywords: [
+      'city plus service domain generator for plumbers dentists roofers',
+      'available local SEO geo domains in US UK Canada Australia UAE',
+      'high converting local service exact match .com domain finder',
+      'geo domain ideas for lead generation and Google Business Profile',
+      'free city and trade domain combination generator with DNS check',
+    ],
+    socialShareText:
+      'Build high-intent local SEO assets: pair top cities across the US, UK, Canada, Australia & UAE with high-demand trades using Alfa Name’s Geo preset:',
+    faq: [
+      {
+        question: 'Which local industries perform best with City + Service geo domains?',
+        answer:
+          'Urgent residential and B2B trades—such as plumbing, roofing, HVAC, dental clinics, solar installers, and local legal practices—see strong CTR and ad relevance.',
+      },
+      {
+        question: 'Does City + Service order matter for local SEO?',
+        answer:
+          'City + Service (e.g., AustinPlumber.com) matches how most searchers phrase queries naturally, though Service + City works well when the trade leads cleanly.',
+      },
+    ],
     formPatch: {
       mode: 'geo',
       geoCities: ['Austin', 'London', 'Sydney', 'Toronto'],

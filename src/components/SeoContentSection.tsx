@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Code2, ExternalLink, Link2, Rss, Tag } from 'lucide-react';
+import { resolveRouteSeo, SITE_ORIGIN } from '../../shared/seoMetadata.ts';
 import {
   BRANDABLE_GUIDE_TIPS,
   NICHE_PRESETS,
@@ -12,6 +13,7 @@ import type { WorkspaceTab } from './Header.tsx';
 interface SeoContentSectionProps {
   activeSlug: string | null;
   activePage?: WorkspaceTab;
+  articleSlug?: string | null;
   onSelectPreset: (preset: NicheSeoPreset | null) => void;
   onSelectPage?: (tab: WorkspaceTab) => void;
 }
@@ -29,13 +31,72 @@ const FOOTER_INFO_PAGES: Array<{
   { id: 'terms', label: 'Terms of Service', href: '/terms' },
 ];
 
+function XIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
+function getRoutePathFromProps(
+  activeSlug: string | null,
+  activePage?: WorkspaceTab,
+  articleSlug?: string | null,
+): string {
+  if (activePage === 'articles' && articleSlug) return `/articles/${articleSlug}`;
+  if (
+    activeSlug &&
+    (!activePage || activePage === 'description' || activePage === 'two-words' || activePage === 'geo')
+  ) {
+    return `/niche/${activeSlug}`;
+  }
+  if (!activePage || activePage === 'home') return '/';
+  return `/${activePage}`;
+}
+
 export function SeoContentSection({
   activeSlug,
   activePage,
+  articleSlug,
   onSelectPreset,
   onSelectPage,
 }: SeoContentSectionProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const isSingleArticleDetail = activePage === 'articles' && Boolean(articleSlug);
+  const currentPathname = getRoutePathFromProps(activeSlug, activePage, articleSlug);
+  const activeSeo = resolveRouteSeo(currentPathname, SITE_ORIGIN);
+  const visibleFaqs = activeSeo.faq.length > 0 ? activeSeo.faq : SEO_FAQ_ITEMS;
+
+  const pageUrl = activeSeo.canonicalUrl;
+  const xShareUrl = `https://x.com/intent/tweet?${new URLSearchParams({
+    text: activeSeo.socialShareText,
+    url: pageUrl,
+  }).toString()}`;
+  const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({
+    url: pageUrl,
+  }).toString()}`;
+  const redditShareUrl = `https://www.reddit.com/submit?${new URLSearchParams({
+    url: pageUrl,
+    title: activeSeo.title,
+  }).toString()}`;
+
+  const htmlCitation = `<a href="${pageUrl}" title="${activeSeo.title}">${activeSeo.primaryKeyword}</a>`;
+  const markdownCitation = `[${activeSeo.primaryKeyword}](${pageUrl})`;
+
+  const handleCopyValue = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      window.setTimeout(() => {
+        setCopiedKey((curr) => (curr === key ? null : curr));
+      }, 2200);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
 
   const handlePresetClick = (
     e: React.MouseEvent<HTMLAnchorElement>,
@@ -83,56 +144,181 @@ export function SeoContentSection({
         </div>
       </section>
 
-      {/* Frequently Asked Questions */}
-      <section aria-labelledby="faq-heading" className="mx-auto mt-12 max-w-3xl">
-        <h2
-          id="faq-heading"
-          className="text-center font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-black dark:text-white"
-        >
-          Frequently Asked Questions
-        </h2>
+      {/* Route-Matched Frequently Asked Questions (aligned with FAQPage JSON-LD) */}
+      {!isSingleArticleDetail && (
+        <section aria-labelledby="faq-heading" className="mx-auto mt-12 max-w-3xl">
+          <h2
+            id="faq-heading"
+            className="text-center font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-black dark:text-white"
+          >
+            Frequently Asked Questions
+          </h2>
 
-        <div className="mt-5 divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-[#262626] dark:border-[#262626] dark:bg-[#0D0D0D]">
-          {SEO_FAQ_ITEMS.map((item, idx) => {
-            const isOpen = openFaqIndex === idx;
-            const panelId = `nf-faq-panel-${idx}`;
-            const buttonId = `nf-faq-button-${idx}`;
-            return (
-              <div key={item.question}>
-                <h3>
-                  <button
-                    id={buttonId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-black dark:text-white dark:hover:bg-[#141414] dark:focus-visible:outline-[#E3FF00]"
-                  >
-                    <span>{item.question}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
-                        isOpen
-                          ? 'rotate-180 text-black dark:text-[#E3FF00]'
-                          : 'text-neutral-400'
-                      }`}
-                    />
-                  </button>
-                </h3>
-                {isOpen && (
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-labelledby={buttonId}
-                    className="px-5 pb-4 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400"
-                  >
-                    {item.answer}
-                  </div>
+          <div className="mt-5 divide-y divide-neutral-200 rounded-xl border border-neutral-200 bg-white dark:divide-[#262626] dark:border-[#262626] dark:bg-[#0D0D0D]">
+            {visibleFaqs.map((item, idx) => {
+              const isOpen = openFaqIndex === idx;
+              const panelId = `nf-faq-panel-${idx}`;
+              const buttonId = `nf-faq-button-${idx}`;
+              return (
+                <div key={item.question}>
+                  <h3>
+                    <button
+                      id={buttonId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-black transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-black dark:text-white dark:hover:bg-[#141414] dark:focus-visible:outline-[#E3FF00]"
+                    >
+                      <span>{item.question}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 transition-transform duration-150 ${
+                          isOpen
+                            ? 'rotate-180 text-black dark:text-[#E3FF00]'
+                            : 'text-neutral-400'
+                        }`}
+                      />
+                    </button>
+                  </h3>
+                  {isOpen && (
+                    <div
+                      id={panelId}
+                      role="region"
+                      aria-labelledby={buttonId}
+                      className="px-5 pb-4 text-xs leading-relaxed text-neutral-600 sm:text-sm dark:text-neutral-400"
+                    >
+                      {item.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Off-Page SEO: Share, Cite & Topic Discovery across All Core & Niche Pages */}
+      {!isSingleArticleDetail && (
+        <section
+          aria-label="Share and cite this page"
+          className="mx-auto mt-10 max-w-4xl space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D]"
+        >
+          <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
+                Share &amp; Reference This Tool
+              </h2>
+              <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
+                Share with founders or copy a keyword-anchored backlink snippet for blogs and newsletters.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={xShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg bg-black px-3 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+              >
+                <XIcon className="h-3.5 w-3.5" />
+                <span>Share on X</span>
+              </a>
+              <a
+                href={linkedInShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={redditShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span>Reddit</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleCopyValue(`link:${currentPathname}`, pageUrl)}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                {copiedKey === `link:${currentPathname}` ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-[#E3FF00]" />
+                    <span>Link copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3 w-3" />
+                    <span>Copy link</span>
+                  </>
                 )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyValue(`html:${currentPathname}`, htmlCitation)}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                {copiedKey === `html:${currentPathname}` ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-[#E3FF00]" />
+                    <span>HTML copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Code2 className="h-3 w-3" />
+                    <span>Copy HTML link</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyValue(`md:${currentPathname}`, markdownCitation)}
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                {copiedKey === `md:${currentPathname}` ? (
+                  <>
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-[#E3FF00]" />
+                    <span>Markdown copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3 w-3" />
+                    <span>Copy Markdown</span>
+                  </>
+                )}
+              </button>
+              <a
+                href="/rss.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <Rss className="h-3 w-3 text-neutral-600 dark:text-[#E3FF00]" />
+                <span>RSS Feed</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-neutral-200 pt-3.5 dark:border-[#262626]">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+              <Tag className="h-3 w-3" />
+              <span>Topics:</span>
+            </span>
+            {[activeSeo.primaryKeyword, ...activeSeo.longTailKeywords].map((kw) => (
+              <span
+                key={kw}
+                className="rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:border-[#262626] dark:bg-[#141414] dark:text-neutral-300"
+              >
+                {kw}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Footer with Programmatic SEO Cross-Links */}
       <footer className="mt-12 border-t border-neutral-200 pt-8 pb-4 text-center dark:border-[#262626]">
