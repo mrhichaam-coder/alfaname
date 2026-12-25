@@ -15,6 +15,7 @@ Allow: /niche/restaurant
 Allow: /niche/ecommerce
 Allow: /niche/local-business
 Allow: /articles
+Allow: /articles/yesterday-domain-sales-openclub-revalued-aquarian-health
 Allow: /articles/good-domain-name-length-for-seo
 Allow: /articles/how-to-check-if-a-domain-name-is-trademarked
 Allow: /articles/short-brandable-domain-name-ideas-with-examples

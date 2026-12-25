@@ -104,6 +104,153 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'yesterday-domain-sales-openclub-revalued-aquarian-health',
+    title: 'Yesterday Domain Sales Report: OpenClub.com Leads at $19,800 Alongside Revalued.com and AquarianHealth.com',
+    category: 'Sales Reports',
+    readTime: '5 min read',
+    publishedAt: 'December 25, 2026',
+    isoDate: '2026-12-25',
+    primaryKeyword: 'yesterday domain sales report',
+    longTailKeywords: [
+      'recent aftermarket domain sales OpenClub.com Revalued.com',
+      'domain name sales report December 2026',
+      'aftermarket domain prices OpenClub AquarianHealth Voucher.plus',
+      'top domain portfolio sales and aftermarket prices',
+      'verified domain transactions and weekly sales charts',
+    ],
+    excerpt: 'A detailed breakdown of yesterday’s top aftermarket domain sales, led by OpenClub.com at $19,800, Revalued.com at $16,888, and AquarianHealth.com at $8,888.',
+    metaTitle: 'Yesterday Domain Sales: OpenClub.com ($19,800) & Top Aftermarket Sales',
+    metaDescription: 'Explore yesterday’s top domain sales led by OpenClub.com ($19,800), Revalued.com ($16,888), AquarianHealth.com ($8,888), and 22 more verified aftermarket closings.',
+    metaKeywords: 'yesterday domain sales report, OpenClub.com domain sale, Revalued.com sale, AquarianHealth.com, aftermarket domain prices, domain sales chart',
+    xSharePost: 'Yesterday’s top domain aftermarket sales report is live! OpenClub.com leads at $19,800, followed by Revalued.com ($16,888) and AquarianHealth.com ($8,888). Check out all 25 reported sales:',
+    featuredImageCaption: 'OpenClub.com led yesterday’s domain aftermarket sales at $19,800, followed by Revalued.com ($16,888) and AquarianHealth.com ($8,888).',
+    featuredImage: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0a0a0a"/>
+      <stop offset="1" stop-color="#141414"/>
+    </linearGradient>
+    <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#E3FF00"/>
+      <stop offset="1" stop-color="#809900"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bgGrad)"/>
+  <text x="80" y="80" font-family="system-ui, sans-serif" font-weight="800" font-size="32" fill="#FFFFFF">Yesterday's Top Domain Sales ($116k+ Volume)</text>
+  <text x="80" y="115" font-family="system-ui, sans-serif" font-weight="500" font-size="16" fill="#A3A3A3">OpenClub.com leads at $19,800 · Dec 25, 2026</text>
+  
+  <g transform="translate(80, 160)">
+    <text x="0" y="25" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">OpenClub.com</text>
+    <rect x="220" y="5" width="700" height="32" rx="6" fill="url(#barGrad)"/>
+    <text x="935" y="27" font-family="monospace" font-weight="bold" font-size="18" fill="#E3FF00">$19,800</text>
+  </g>
+
+  <g transform="translate(80, 230)">
+    <text x="0" y="25" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">Revalued.com</text>
+    <rect x="220" y="5" width="596" height="32" rx="6" fill="#E3FF00" fill-opacity="0.85"/>
+    <text x="831" y="27" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">$16,888</text>
+  </g>
+
+  <g transform="translate(80, 300)">
+    <text x="0" y="25" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">AquarianHealth.com</text>
+    <rect x="220" y="5" width="314" height="32" rx="6" fill="#E3FF00" fill-opacity="0.65"/>
+    <text x="549" y="27" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">$8,888</text>
+  </g>
+
+  <g transform="translate(80, 370)">
+    <text x="0" y="25" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">Voucher.plus</text>
+    <rect x="220" y="5" width="282" height="32" rx="6" fill="#E3FF00" fill-opacity="0.5"/>
+    <text x="517" y="27" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">$7,999</text>
+  </g>
+
+  <g transform="translate(80, 440)">
+    <text x="0" y="25" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">HouseOfDreams.com</text>
+    <rect x="220" y="5" width="250" height="32" rx="6" fill="#E3FF00" fill-opacity="0.35"/>
+    <text x="485" y="27" font-family="monospace" font-weight="bold" font-size="18" fill="#FFFFFF">$7,100</text>
+  </g>
+
+  <g transform="translate(80, 530)">
+    <circle cx="16" cy="16" r="16" fill="#E3FF00"/>
+    <text x="16" y="22" font-family="system-ui, sans-serif" font-weight="bold" font-size="14" fill="#000000" text-anchor="middle">Α</text>
+    <text x="48" y="22" font-family="system-ui, sans-serif" font-weight="600" font-size="14" fill="#888888">Alfa Name Market Intelligence Dashboard</text>
+  </g>
+</svg>`.trim()),
+    salesHighlight: [
+      { domain: 'OpenClub.com', price: '$19,800', venue: 'Aftermarket', type: 'Exact Match .com', note: 'Community & Club SaaS' },
+      { domain: 'Revalued.com', price: '$16,888', venue: 'Aftermarket', type: 'Brandable .com', note: 'Finance & Valuation' },
+      { domain: 'AquarianHealth.com', price: '$8,888', venue: 'Aftermarket', type: 'Health & Wellness', note: 'Holistic Health' },
+      { domain: 'Voucher.plus', price: '$7,999', venue: 'Aftermarket', type: 'Alternative TLD', note: 'Fintech & Rewards' },
+      { domain: 'HouseOfDreams.com', price: '$7,100', venue: 'Aftermarket', type: 'Real Estate', note: 'Luxury Properties' },
+      { domain: 'R9Bet.com', price: '$7,100', venue: 'Aftermarket', type: 'Gaming / iGaming', note: 'Sports Betting' },
+      { domain: 'SportPay.com', price: '$6,005', venue: 'Aftermarket', type: 'Fintech', note: 'Sports Payments' },
+      { domain: 'Ace.cc', price: '$5,400', venue: 'Aftermarket', type: 'Short 3-Letter', note: 'Crypto & Web3' },
+      { domain: 'TheBrandedAgency.com', price: '$3,900', venue: 'Aftermarket', type: 'Agency', note: 'Branding Studio' },
+      { domain: 'TimberBuddy.com', price: '$3,849', venue: 'Aftermarket', type: 'Home & Timber', note: 'Lumber & Tools' },
+      { domain: 'StrikerMarketing.com', price: '$3,600', venue: 'Aftermarket', type: 'Marketing', note: 'Digital Growth' },
+      { domain: 'CausalIntelligence.com', price: '$3,600', venue: 'Aftermarket', type: 'AI & Data', note: 'Machine Learning' },
+      { domain: 'AceEvents.com', price: '$3,500', venue: 'Aftermarket', type: 'Events', note: 'Ticketing & Planning' },
+      { domain: 'OttoAlto.com', price: '$3,495', venue: 'Aftermarket', type: 'Brandable', note: 'Italian / Global' },
+      { domain: 'SmartSpa.com', price: '$2,802', venue: 'Aftermarket', type: 'Health & Wellness', note: 'Spa & Relaxation' },
+      { domain: 'SmileHome.com', price: '$2,550', venue: 'Aftermarket', type: 'Real Estate', note: 'Dental & Home' },
+      { domain: 'NextDollar.org', price: '$2,488', venue: 'Aftermarket', type: 'Non-Profit / Finance', note: 'Personal Finance' },
+      { domain: 'Corral.ai', price: '$2,337', venue: 'Aftermarket', type: '.AI Startup', note: 'AI Infrastructure' },
+      { domain: 'GuestRates.com', price: '$2,199', venue: 'Aftermarket', type: 'Travel', note: 'Hospitality Pricing' },
+      { domain: 'GoRogue.org', price: '$1,800', venue: 'Aftermarket', type: 'Gaming / Community', note: 'Indie Gaming' },
+      { domain: 'PetPerfect.com', price: '$1,778', venue: 'Aftermarket', type: 'Pet Care', note: 'Pet Supplies' },
+      { domain: 'PlayMob.com', price: '$1,520', venue: 'Aftermarket', type: 'Mobile Gaming', note: 'App Publisher' },
+      { domain: 'LevelEight.com', price: '$1,477', venue: 'Aftermarket', type: 'Real Estate / Gear', note: 'Luggage & Travel' },
+      { domain: 'GlobalFriends.com', price: '$1,325', venue: 'Aftermarket', type: 'Social', note: 'Community Network' },
+      { domain: 'PureFast.com', price: '$1,288', venue: 'Aftermarket', type: 'SaaS / Delivery', note: 'Speed & Logistics' }
+    ],
+    marketMetrics: [
+      { label: 'Total Volume', value: '$116,914', detail: '25 reported aftermarket closings' },
+      { label: 'Top Sale', value: '$19,800', detail: 'OpenClub.com' },
+      { label: 'Median Sale', value: '$3,500', detail: 'AceEvents.com' },
+      { label: 'Active TLDs', value: '.com, .org, .ai, .plus, .cc', detail: 'Diverse extension mix' }
+    ],
+    keyTakeaways: [
+      'OpenClub.com captured yesterday’s top spot at $19,800, highlighting strong enterprise demand for community and membership platform domains.',
+      'Revalued.com secured $16,888, reflecting premium valuations for fintech and valuation brandable .coms.',
+      'AI and alternative TLDs continue to hold robust liquidity, with Corral.ai closing at $2,337 and Voucher.plus commanding $7,999.'
+    ],
+    sections: [
+      {
+        heading: 'Yesterday’s Market Overview',
+        paragraphs: [
+          'The secondary domain market delivered another robust session yesterday, with 25 tracked high-value transactions totaling over $116,000 in volume. Premium .com extensions maintained their dominant market share across both exact-match business categories and brandable SaaS portfolios.',
+          'Leading yesterday’s board is OpenClub.com, which fetched an impressive $19,800. Membership and club-based software platforms continue to command premium figures as businesses look to establish immediate authority in collaborative spaces.'
+        ]
+      },
+      {
+        heading: 'Top 5 Flagship Sales',
+        paragraphs: [
+          'OpenClub.com ($19,800) took top honors, closely followed by Revalued.com at $16,888, which targets the high-margin financial valuation and asset auditing sector.',
+          'AquarianHealth.com captured $8,888, proving that holistic health and wellness exact-match brand names hold steady investor interest. Meanwhile, Voucher.plus achieved a remarkable $7,999 on an alternative TLD extension, and HouseOfDreams.com alongside R9Bet.com both closed cleanly at $7,100.'
+        ]
+      },
+      {
+        heading: 'Mid-Market Brandables and .AI Momentum',
+        paragraphs: [
+          'In the mid-tier bracket, corporate brands and SaaS builders acquired domains such as SportPay.com ($6,005), TheBrandedAgency.com ($3,900), and CausalIntelligence.com ($3,600). Short character length assets like Ace.cc ($5,400) also highlighted crypto and developer interest.',
+          'Corral.ai closed at $2,337, reaffirming that artificial intelligence startups continue to validate short vocabulary words paired with the .ai extension.'
+        ]
+      }
+    ],
+    faq: [
+      {
+        question: 'What was the highest sale reported yesterday?',
+        answer: 'OpenClub.com led yesterday’s sales report, closing at $19,800.'
+      },
+      {
+        question: 'How many total sales were tracked in yesterday’s report?',
+        answer: 'A total of 25 verified aftermarket domain sales were tracked, representing $116,914 in combined volume.'
+      }
+    ],
+    ctaLabel: 'Appraise Your Domain Value',
+    ctaTarget: 'appraisal'
+  },
+  {
     slug: 'good-domain-name-length-for-seo',
     title: 'Good domain name length for SEO, domain length ruler and search growth chart',
     category: 'Strategy',
