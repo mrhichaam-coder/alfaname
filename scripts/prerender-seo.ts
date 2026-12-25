@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   CORE_PAGE_SEO,
   generateRobotsTxt,
+  generateRssXml,
   generateSitemapXml,
   injectRouteSeoHtml,
   SITE_ORIGIN,
@@ -48,14 +49,19 @@ for (const routePath of uniqueRoutes) {
 const notFound = injectRouteSeoHtml(templateHtml, '/__not-found__', SITE_ORIGIN);
 fs.writeFileSync(path.join(distDir, '404.html'), notFound.html, 'utf-8');
 
-// Sync robots.txt & sitemap.xml into both dist/ and public/
+// Sync robots.txt, sitemap.xml, and rss.xml into both dist/ and public/
 const robotsTxt = generateRobotsTxt(SITE_ORIGIN);
 const sitemapXml = generateSitemapXml(SITE_ORIGIN);
+const rssXml = generateRssXml(SITE_ORIGIN);
 fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt, 'utf-8');
 fs.writeFileSync(path.join(distDir, 'sitemap.xml'), sitemapXml, 'utf-8');
+fs.writeFileSync(path.join(distDir, 'rss.xml'), rssXml, 'utf-8');
+fs.writeFileSync(path.join(distDir, 'feed.xml'), rssXml, 'utf-8');
 fs.writeFileSync(path.join(rootDir, 'public', 'robots.txt'), robotsTxt, 'utf-8');
 fs.writeFileSync(path.join(rootDir, 'public', 'sitemap.xml'), sitemapXml, 'utf-8');
+fs.writeFileSync(path.join(rootDir, 'public', 'rss.xml'), rssXml, 'utf-8');
+fs.writeFileSync(path.join(rootDir, 'public', 'feed.xml'), rssXml, 'utf-8');
 
 console.log(
-  `Prerendered SEO HTML for ${uniqueRoutes.length} routes + 404.html, robots.txt, and sitemap.xml.`,
+  `Prerendered SEO HTML for ${uniqueRoutes.length} routes + 404.html, robots.txt, sitemap.xml, and rss.xml.`,
 );

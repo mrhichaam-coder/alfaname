@@ -65,6 +65,11 @@ export interface ArticleComparisonTable {
   rows: string[][];
 }
 
+export interface ArticleFaqItem {
+  question: string;
+  answer: string;
+}
+
 export interface DomainArticle {
   slug: string;
   title: string;
@@ -72,6 +77,8 @@ export interface DomainArticle {
   readTime: string;
   publishedAt: string;
   isoDate?: string;
+  primaryKeyword: string;
+  longTailKeywords: string[];
   excerpt: string;
   metaTitle?: string;
   metaDescription?: string;
@@ -89,6 +96,7 @@ export interface DomainArticle {
   topSpotlights?: TopSaleSpotlight[];
   comparisonTable?: ArticleComparisonTable;
   keyTakeaways: string[];
+  faq?: ArticleFaqItem[];
   sections: DomainArticleSection[];
   ctaLabel: string;
   ctaTarget: WorkspaceTab;
@@ -102,15 +110,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 24, 2026',
     isoDate: '2026-12-24',
+    primaryKeyword: 'domain name length for SEO',
+    longTailKeywords: [
+      'what is a good domain name length for Google SEO',
+      'ideal domain name character count without TLD',
+      'does shorter domain name rank higher in search',
+      'best domain length for click through rate and backlinks',
+      'maximum recommended characters for local SEO domain',
+    ],
     excerpt:
       'Does Google prefer short domains over long ones? Learn the ideal 6- to 14-character sweet spot, how length affects CTR and trust in search results, and five rules for picking an SEO-friendly domain name.',
-    metaTitle: 'Good Domain Name Length for SEO, Ruler & Growth Chart | Alfa Name',
+    metaTitle: 'Good Domain Name Length for SEO (6–14 Char Rule) | Alfa Name',
     metaDescription:
-      'Find the best domain name length for SEO. Discover why 6 to 14 characters is the sweet spot, how Google treats domain length, and practical tips to boost CTR, recall, and backlinks.',
+      'What is a good domain name length for SEO? Learn why 6–14 characters wins higher CTR, cleaner backlink anchor text, and stronger brand recall without hyphens.',
     metaKeywords:
-      'good domain name length for SEO, domain length ruler, search growth chart, ideal domain length, best domain length SEO, short vs long domain names, domain character limit, SEO friendly domain name, Alfa Name',
+      'domain name length for SEO, what is a good domain name length for Google SEO, ideal domain name character count, short vs long domain SEO, domain length ruler, best domain length CTR, Alfa Name',
     xSharePost:
-      'Good domain name length for SEO, domain length ruler and search growth chart — why 6–14 characters wins for CTR, trust & recall.',
+      'What is the ideal domain name length for SEO? 6–14 characters wins higher SERP CTR, cleaner backlinks & zero mobile truncation.',
+    faq: [
+      {
+        question: 'What is the ideal domain name length for SEO?',
+        answer:
+          'Aim for 6 to 14 characters (excluding the extension) across 1 to 3 clean words. Short domains earn higher click-through rates and natural backlinks without triggering spam skepticism.',
+      },
+      {
+        question: 'Does Google rank shorter domains higher automatically?',
+        answer:
+          'No, domain length is not a direct ranking factor, but shorter, memorable URLs earn stronger indirect SEO signals via higher CTR, direct type-in traffic, and branded anchor text.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_87a8116d7487346d_d22e65e5.jpeg',
     featuredImageAlt:
       'Good domain name length for SEO infographic showing a glowing 0–30 character domain length ruler highlighting Short & Brandable (Optimal 6–14 chars), a domain.com search bar, and an upward search growth chart',
@@ -221,15 +249,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '7 min read',
     publishedAt: 'December 24, 2026',
     isoDate: '2026-12-24',
+    primaryKeyword: 'check if domain name is trademarked',
+    longTailKeywords: [
+      'how to check if a domain name is trademarked for free',
+      'USPTO EUIPO WIPO domain trademark search checklist',
+      'can someone take my domain with a trademark UDRP',
+      'how to avoid likelihood of confusion in domain names',
+      'checking pending and common law trademarks before buying a domain',
+    ],
     excerpt:
       'Just because a domain name is available to register does not mean it is legally safe to use. Follow this step-by-step guide to search USPTO, EUIPO, WIPO, UKIPO, and common-law sources before buying your next domain.',
-    metaTitle: 'How to Check if a Domain Name Is Trademarked | Alfa Name',
+    metaTitle: 'How to Check if a Domain Name Is Trademarked Free | Alfa Name',
     metaDescription:
-      'Learn how to check if a domain name is trademarked using free official databases like USPTO, EUIPO, WIPO, and UKIPO, plus how trademark classes, phonetic matches, and UDRP disputes work.',
+      'How to check if a domain name is trademarked before buying. Free step-by-step screening across USPTO, EUIPO, WIPO, UKIPO, Nice classes, and UDRP red flags.',
     metaKeywords:
-      'how to check if a domain name is trademarked, domain trademark search, USPTO domain check, WIPO global brand database, EUIPO trademark search, UKIPO trademark check, UDRP domain dispute, likelihood of confusion, Alfa Name',
+      'check if domain name is trademarked, how to check if a domain name is trademarked for free, USPTO domain trademark search, WIPO global brand database, EUIPO eSearch Plus, UDRP domain dispute, likelihood of confusion, Alfa Name',
     xSharePost:
-      'Before buying your next domain, verify it is not trademarked — step-by-step guide covering USPTO, EUIPO, WIPO, UKIPO & red flags.',
+      'An unregistered domain is not automatically safe from UDRP disputes. Run this 15-minute free trademark screen (USPTO, EUIPO, WIPO, UKIPO) before buying.',
+    faq: [
+      {
+        question: 'How do I check if a domain name is trademarked for free?',
+        answer:
+          'Strip the extension, search live and pending records in USPTO (US), EUIPO eSearch Plus (EU), UKIPO (UK), and WIPO Global Brand Database, then screen Google and app stores for common-law brands.',
+      },
+      {
+        question: 'Does adding words like "get" or "official" avoid trademark infringement?',
+        answer:
+          'No. Adding descriptive modifiers around a protected brand name does not avoid likelihood of confusion and can strengthen bad-faith claims in UDRP domain disputes.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_a5de739d7c5ddf68_9c388bcf.jpeg',
     featuredImageAlt:
       'How to Check if a Domain Name Is Trademarked banner showing a glowing verification shield, magnifying glass over a secure browser URL bar, TM seal, legal scales, and certificate icon',
@@ -349,15 +397,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 23, 2026',
     isoDate: '2026-12-23',
+    primaryKeyword: 'brandable domain names',
+    longTailKeywords: [
+      'short brandable domain name ideas with real examples',
+      '4 to 6 letter CVCV coined domain formulas for startups',
+      'examples of short brandable domains for AI SaaS and fintech',
+      'how to invent a pronounceable startup domain name that is available',
+      'portmanteau and clipped word domain naming examples',
+    ],
     excerpt:
       'Discover how to craft memorable 4- to 8-letter brandable domain names that pass the radio test. Explore 6 proven naming formulas, real-world inspirations, industry-by-industry examples, and a pre-registration checklist.',
-    metaTitle: 'Short Brandable Domain Name Ideas with Examples | Alfa Name',
+    metaTitle: 'Short Brandable Domain Name Ideas & 6 Formulas | Alfa Name',
     metaDescription:
-      'Explore short brandable domain name ideas with real-world and illustrative examples across AI, SaaS, fintech, e-commerce, and creative studios—plus 6 naming formulas and a launch checklist.',
+      'Browse short brandable domain name ideas with examples across AI, SaaS, fintech, and consumer brands—plus 6 CVCV, blend, and metaphor naming formulas.',
     metaKeywords:
-      'short brandable domain name ideas, brandable domain examples, short domain names, coined startup names, CVCV domain ideas, portmanteau domain names, memorable domain formulas, Alfa Name',
+      'brandable domain names, short brandable domain name ideas with examples, 4 letter domain ideas, CVCV coined domain names, portmanteau domain generator, memorable startup names, Alfa Name',
     xSharePost:
-      'Short brandable domain name ideas with examples — 6 naming formulas across AI, SaaS, fintech & e-commerce.',
+      'Need a memorable 4–8 letter brand name? 6 proven formulas (CVCV, metaphors, clipped roots, blends) + industry examples across AI, SaaS & fintech.',
+    faq: [
+      {
+        question: 'What makes a short domain name brandable?',
+        answer:
+          'A brandable domain is 4 to 8 letters long, effortless to pronounce and spell on first listen, distinct enough to trademark, and flexible if your product expands.',
+      },
+      {
+        question: 'What is the CVCV formula for coined domain names?',
+        answer:
+          'CVCV alternates consonants and vowels (like Miro, Velo, or Roku), creating short, phonetic words that pass the radio test across languages with high .com availability.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_6b4da99c8351ac51_e30351e1.jpeg',
     featuredImageAlt:
       'Short brandable domain name examples illustration showing Velo.com, Zeta.com, Kiro.com, luxo.com, Nova.ai, Apex.ai, and Orb.ai labeled 4 Letters, Short & Punchy, and Brandable',
@@ -483,15 +551,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 22, 2026',
     isoDate: '2026-12-22',
+    primaryKeyword: 'local SEO domain names',
+    longTailKeywords: [
+      'geo-targeted domain names for local business SEO strategy',
+      'city plus service exact match domain examples',
+      'do geo domains still help Google Business Profile rankings',
+      'brand plus city vs city plus service domain formula',
+      'how to avoid keyword stuffing penalty on local service domains',
+    ],
     excerpt:
       'When homeowners search for a service "near me" or in their city, hyper-local relevance wins the click. Learn how geo-targeted domain names affect local SEO, four proven naming formulas, and how to avoid the spam trap.',
-    metaTitle: 'Geo-Targeted Domain Names for Local Business SEO | Alfa Name',
+    metaTitle: 'Geo-Targeted Local SEO Domain Names: 4 Formulas | Alfa Name',
     metaDescription:
-      'Learn how geo-targeted domains improve local SEO CTR, trust, and relevance. Explore 4 formulas—City + Service, Brand + City, Neighborhood, and Regional—plus best practices to avoid spam filters.',
+      'Do geo-targeted domain names boost local SEO? Explore City + Service, Brand + City, and Neighborhood domain formulas that lift CTR and local trust without spam risk.',
     metaKeywords:
-      'geo-targeted domain names, local business SEO domains, city service domain formula, exact match domain local SEO, neighborhood domain names, brand plus city domain, Google Business Profile SEO, Alfa Name',
+      'local SEO domain names, geo-targeted domain names, city plus service domain examples, exact match domain local SEO, brand plus city domain, Google Business Profile SEO, neighborhood domains, Alfa Name',
     xSharePost:
-      'Geo-targeted domain names for local SEO — 4 naming formulas & best practices to avoid spam filters.',
+      'Local "near me" searchers click URLs they recognize immediately. Here are 4 geo-targeted domain formulas for higher local CTR without Google spam filters.',
+    faq: [
+      {
+        question: 'Do geo-targeted domains still improve local SEO?',
+        answer:
+          'Yes—indirectly. While exact-match keywords are no longer an automatic ranking shortcut, city-service domains earn higher click-through rates, instant local trust, and natural anchor text.',
+      },
+      {
+        question: 'When should a local business choose Brand + City over City + Service?',
+        answer:
+          'Use City + Service (AustinDentist.com) for single-market dominance, or Brand + City / scalable brand domains with /city/ landing pages if you plan to expand into multiple metros.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_6196e6864f848065__1__65a2b4c3.jpeg',
     featuredImageAlt:
       'Geo-Targeted Domain Names for Local SEO blueprint showing City + Service, Neighborhood Targeting, Regional/State Coverage, Brand + Location, Local Pack Boost, and Google Maps/GBP Integration',
@@ -569,14 +657,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 22, 2026',
     isoDate: '2026-12-22',
+    primaryKeyword: '.com vs .ai domain',
+    longTailKeywords: [
+      'should I use .com or .ai for my tech startup',
+      'is a .ai domain good for SEO and enterprise buyers',
+      'average cost and renewal price of .ai vs .com domains',
+      'dual domain strategy getbrand com plus brand ai',
+      'when startups should upgrade from .ai to .com',
+    ],
     excerpt:
       'For years, .com was the uncontested gold standard—now .ai has become the signature extension for modern tech startups. Compare perception, availability, pricing, and audience fit to pick the right domain for your launch.',
-    metaTitle: 'Should I Use .com or .ai for My Startup? | Alfa Name',
+    metaTitle: '.COM vs .AI Domain for Startups: Cost, SEO & Trust | Alfa Name',
     metaDescription:
-      'Compare .com vs .ai for startups across trust, availability, cost, SEO, and audience fit. Learn when to choose .com, when .ai wins, and how the dual-domain strategy protects your brand.',
+      'Should your startup use .com or .ai? Compare buyer trust, annual renewal costs, SEO impact, availability, and the dual-domain strategy for founders.',
     metaKeywords:
-      'should I use .com or .ai, .com vs .ai startup, ai domain vs com domain, choosing domain extension startup, .ai domain cost, dual domain strategy, Alfa Name',
-    xSharePost: '.com vs .ai for startups — trust, cost, availability, and the dual-domain strategy.',
+      '.com vs .ai domain, should I use .com or .ai for my startup, ai domain vs com domain SEO, .ai domain renewal cost, dual domain strategy, startup TLD guide, Alfa Name',
+    xSharePost:
+      '.com vs .ai for startups: compare buyer trust, $60–$140 .ai renewals, SEO impact, and the dual-domain playbook before launching.',
+    faq: [
+      {
+        question: 'Is .ai or .com better for startup SEO?',
+        answer:
+          'Google treats .ai as a generic TLD on par with .com in search indexing, though .com can enjoy higher click-through rates among mainstream non-technical consumers.',
+      },
+      {
+        question: 'Why do startups pair a .ai primary domain with a modified .com?',
+        answer:
+          'Launching on brand.ai signals category leadership at ~1% of aftermarket .com cost, while redirecting getbrand.com prevents type-in traffic and email leaks.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_e5c23766ac586462_218be7e9.jpeg',
     featuredImageAlt:
       '.COM vs .AI domain extension comparison showing universal credibility and gold-standard trust of .com versus startup-native, tech-focused innovation and availability of .ai',
@@ -686,15 +795,35 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '7 min read',
     publishedAt: 'December 21, 2026',
     isoDate: '2026-12-21',
+    primaryKeyword: 'two-word domain names',
+    longTailKeywords: [
+      'two-word domain name examples from billion dollar startups',
+      'noun plus noun and verb plus noun domain formulas',
+      'how to combine two words into an available .com domain',
+      'best prefix and suffix combinations for SaaS .com names',
+      'rules for readable two word business domains under 15 chars',
+    ],
     excerpt:
       'Finding a single-word .com domain today is nearly impossible without a six- or seven-figure budget. Learn the five proven two-word domain formulas used by Facebook, Dropbox, PayPal, and Blue Apron—and four practical rules to pick your own.',
-    metaTitle: 'Two-Word Domain Names: Real-World Examples & Strategies | Alfa Name',
+    metaTitle: 'Two-Word Domain Names: 5 Formulas & Examples | Alfa Name',
     metaDescription:
-      'Explore 5 proven two-word domain name formulas with real-world examples like Facebook.com, Dropbox.com, PayPal.com, and BlueApron.com—plus 4 rules for choosing a memorable business domain.',
+      'Explore 5 two-word domain name formulas behind Dropbox, PayPal, Cloudflare, and Blue Apron—plus 4 rules to find an available, trademark-safe business .com.',
     metaKeywords:
-      'two-word domain names, compound domain examples, business domain naming strategies, noun + noun domain names, verb + noun domains, adjective + noun domains, radio test domain, Alfa Name',
+      'two-word domain names, two-word domain name examples, compound noun domain formula, verb plus noun domain names, prefix suffix .com ideas, radio test two word domains, Alfa Name',
     xSharePost:
-      'Two-word domain names power brands like Dropbox, PayPal, and Blue Apron — 5 formulas & real-world examples.',
+      'Dropbox, PayPal, Cloudflare & Blue Apron all started with two-word domains. Here are the 5 repeatable formulas to find an available .com brand.',
+    faq: [
+      {
+        question: 'Are two-word .com domain names still strong for branding?',
+        answer:
+          'Yes. Pairing two short words (like PayPal, DoorDash, or Cloudflare) provides higher availability, built-in storytelling, and stronger trademark protection than generic single words.',
+      },
+      {
+        question: 'How long should a two-word domain name be?',
+        answer:
+          'Keep total length under 15 characters without hyphens, ideally 1 to 2 syllables per word, and avoid colliding double letters across the seam.',
+      },
+    ],
     featuredImage: '/assets/aistudio/Gemini_Generated_Image_d8abec8f19adc7ba_e1310284.jpeg',
     featuredImageAlt:
       'Two-Word Domain Names blueprint showing Compound Nouns, Verb + Noun, Adjective + Noun, and Prefix/Suffix Workarounds with real-world examples like Facebook.com, Dropbox.com, PayPal.com, and BlueApron.com',
@@ -798,14 +927,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 21, 2026',
     isoDate: '2026-12-21',
+    primaryKeyword: 'startup domain name ideas',
+    longTailKeywords: [
+      'how to name a startup when all .com domains are taken',
+      'best action prefixes and suffixes for available .com domains',
+      'how to check if a taken .com is active or parked',
+      'coined 5 to 8 letter startup naming framework',
+      'launching on .ai or .io vs buying modified .com',
+    ],
     excerpt:
       'Every obvious one-word .com is registered—yet standout startups still launch on crisp, memorable domains every day. Learn six proven naming frameworks to lock in an available domain without blowing your seed budget.',
-    metaTitle: 'How to Name a Startup When All .COM Domains Are Taken | Alfa Name',
+    metaTitle: 'How to Name a Startup When All .COMs Are Taken | Alfa Name',
     metaDescription:
-      'Discover practical naming frameworks for startups when obvious .com domains are taken: two-word compounds, prefixes/suffixes, coined brandables, .ai/.io timing, and RDAP checks.',
+      'All good .com domains taken? Use 6 proven startup naming frameworks—action prefixes, two-word blends, 5–8 letter coined names, and smart .ai/.io timing—on a seed budget.',
     metaKeywords:
-      'how to name a startup when all .com domains are taken, startup domain naming guide, available .com domain strategy, two-word compound domains, brandable startup names, .ai vs .com startup, Alfa Name',
-    xSharePost: `How to name a startup when obvious .com domains are taken — 6 practical frameworks.`,
+      'startup domain name ideas, how to name a startup when all .com domains are taken, available .com naming framework, action prefix .com domains, parked vs active domain check, Alfa Name',
+    xSharePost: `With 411M+ domains registered, plain one-word .coms are gone. Use these 6 naming frameworks to claim a crisp startup domain without a $50K broker bill.`,
+    faq: [
+      {
+        question: 'What is the best strategy when your ideal .com domain is taken?',
+        answer:
+          'Avoid forcing hyphens or awkward misspellings. Pair your root with an intentional action verb (Try, Use, Get) or suffix (HQ, Labs, Flow), coin a 5–8 letter CVCV name, or launch on .ai/.io if the .com is not an active competitor.',
+      },
+      {
+        question: 'How do I tell if a taken .com is inactive or heavily defended?',
+        answer:
+          'Run an RDAP and DNS lookup rather than relying on a blank Chrome page—many corporate domains host active email MX records even without a live website.',
+      },
+    ],
     featuredImage: '/assets/aistudio/84010872-9b38-4323-95af-eb09417c95b4_92746469.webp',
     featuredImageAlt:
       'Startup founder comparing naming strategies—Prefix + Word, Suffix + Word, Compound Words, Invented Names, and .ai/.io/.co—when .com domains are taken',
@@ -873,14 +1022,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 20, 2026',
     isoDate: '2026-12-20',
+    primaryKeyword: 'daily domain sales report',
+    longTailKeywords: [
+      'December 19 domain aftermarket sales volume 5308.com',
+      'high ROI domain flip history FriendAI.com GoldCenters.com',
+      'GoDaddy Afternic Namecheap daily domain closing prices',
+      'why multi year domain resales drop in non com extensions',
+      'active Park.io ccTLD and startup domain auction watchlist',
+    ],
     excerpt:
       'An editorial breakdown of December 19’s $331,587 aftermarket volume across 3,490 sales—unpacking 5308.com at $21,428, FriendAI.com’s 22,453% flip, sharp resale pullbacks, and active Park.io bidding.',
-    metaTitle: 'Dec 19 Domain Market Recap: $332K Volume & 5308.com ($21,428) | Alfa Name',
+    metaTitle: 'Dec 19 Domain Sales Recap: $332K Volume & 5308.com | Alfa Name',
     metaDescription:
-      'Explore Alfa Name’s analysis of December 19 domain sales: $288,650 in $100+ deals plus $42,937 under $100, led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com ($3,383).',
+      'Daily domain sales report: $331,587 across 3,490 sales led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com (+22,453% ROI flip).',
     metaKeywords:
-      '332k domain sales December 19, 5308.com $21428, FriendAI.com $3383, GoldCenters.com $4949, MenuApp.com $5040, ErgoSeat.com, 93k.cc Park.io, evgrid.com, domain sales with history, Alfa Name',
-    xSharePost: `Dec 19 Domain Recap: $332K total sales led by 5308.com ($21,428) and FriendAI.com (+22,453%).`,
+      'daily domain sales report, 5308.com $21428, FriendAI.com flip ROI, GoldCenters.com Afternic, MenuApp.com GoDaddy, domain resale price drops, Park.io auctions, Alfa Name',
+    xSharePost: `Dec 19 Domain Market Recap: $331,587 across 3,490 sales—5308.com topped $21,428 while FriendAI.com turned $15 into $3,383 (+22,453%). Full historical ROI & Park.io breakdown:`,
+    faq: [
+      {
+        question: 'Which domain led the December 19 aftermarket sales report?',
+        answer:
+          'Four-digit numeric 5308.com led daily reported sales at $21,428 on GoDaddy, representing roughly 7.4% of the $288,650 core ($100+) market.',
+      },
+      {
+        question: 'Why did some historical domain resales drop over 90%?',
+        answer:
+          'Acquisitions bought near retail ceilings in niche extensions (.org, .io) or long brandables lack wholesale liquidity unless matched directly with a funded end user.',
+      },
+    ],
     featuredImage: '/assets/top-sale-5308-com.jpg',
     featuredImageAlt:
       '5308.com sold for $21,428 — top December 19 domain sale featured by Alfa Name',
@@ -1184,14 +1353,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '6 min read',
     publishedAt: 'December 20, 2026',
     isoDate: '2026-12-20',
+    primaryKeyword: 'domain name news 2026',
+    longTailKeywords: [
+      'highest domain name sales of 2026 Shop.com AI.com Eco.ai',
+      'Escrow.com Q3 2026 domain investment index .com vs .ai',
+      'how much did Eco.ai and SunPay.com sell for in 2026',
+      'Shopify 99 million Shop.com domain acquisition details',
+      'median sale price of one word .ai domains in 2026',
+    ],
     excerpt:
       'Key 2026 domain headlines tracked across Google News and DNJournal: Shopify’s $99M Shop.com deal, Eco.ai closing at $850,000, Escrow.com Dealroom, and Q3 .com volume hitting $93.3M.',
-    metaTitle: 'Shop.com ($99M) & Eco.ai ($850K): 2026 Domain News Roundup',
+    metaTitle: '2026 Domain News: Shop.com ($99M) & Eco.ai ($850K) | Alfa Name',
     metaDescription:
-      'Recap top 2026 domain industry news from Google News, DNJournal, and Escrow.com—including Shop.com ($99M), AI.com ($70M), Eco.ai ($850K), and SunPay.com ($224,999).',
+      'Top 2026 domain market news: Shop.com ($99M), AI.com ($70M), Eco.ai ($850K), SunPay.com ($224,999), and Escrow.com data showing .com up 47% YoY.',
     metaKeywords:
-      'domain name news 2026, Shop.com 99 million, AI.com 70 million, Eco.ai 850000, SunPay.com sale, Google News domain sales, DNJournal December 2026, Escrow.com Dealroom, Alfa Name',
-    xSharePost: `2026 Domain Roundup: Shop.com ($99M), AI.com ($70M), and Eco.ai ($850K).`,
+      'domain name news 2026, Shop.com 99M acquisition, AI.com 70M, Eco.ai 850K sale, Escrow.com Q3 2026 domain index, DNJournal top sales, SunPay.com, Alfa Name',
+    xSharePost: `2026 Domain Market Roundup: Shop.com ($99M), AI.com ($70M), Eco.ai ($850K), plus Escrow.com Q3 data showing .com up 47% YoY to $93.3M.`,
+    faq: [
+      {
+        question: 'What were the biggest reported domain sales of 2026?',
+        answer:
+          'Public 2026 headlines were led by Shopify’s $99M Shop.com transaction and AI.com at $70M, alongside late-year six-figure closings including Eco.ai ($850K) and SunPay.com ($224,999).',
+      },
+      {
+        question: 'How did .ai domain prices perform compared to .com in 2026?',
+        answer:
+          'While overall .com volume jumped 47% YoY to $93.3M in Q3, selective single-word .ai median sale prices nearly doubled to $43,000 even as total .ai volume cooled.',
+      },
+    ],
     salesHighlight: [
       {
         domain: 'Shop.com',
@@ -1266,14 +1455,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '5 min read',
     publishedAt: 'December 20, 2026',
     isoDate: '2026-12-20',
+    primaryKeyword: 'ICANN new gTLD 2026',
+    longTailKeywords: [
+      'how many applications in ICANN 2026 new gTLD round',
+      'total global registered domains 411.6 million 2026 stats',
+      'Verisign .com wholesale price increase November 2026',
+      'Team Internet $200M domains divestment news',
+      'ICANN registrar phishing breach compliance update',
+    ],
     excerpt:
       'A Google News industry digest covering ICANN’s 1,600 new gTLD applications, global registrations hitting 411.6 million, Team Internet’s $200M domains deal, and registrar compliance updates.',
-    metaTitle: 'ICANN 2026 New gTLD Round & Global Domain News | Alfa Name',
+    metaTitle: 'ICANN 2026 New gTLD Round (1,600 Apps) & Registry News | Alfa Name',
     metaDescription:
-      'Read December 2026 ICANN and domain policy news: 1,600 new gTLD applications, 411.6M registered domains, registrar breach notices, and Team Internet divestment.',
+      'ICANN 2026 gTLD roundup: 1,600 new extension applications, 411.6M global domains (+8.7% YoY), Verisign .com fee shift, and stricter registrar anti-abuse rules.',
     metaKeywords:
-      'ICANN new gTLD 2026, 1600 gTLD applications, global domain registrations 411.6 million, Team Internet 200M domains sale, ICANN breach notice, Google News ICANN, Alfa Name',
-    xSharePost: `ICANN 2026 New gTLD Round draws 1,600 applications as global domains hit 411.6M.`,
+      'ICANN new gTLD 2026, 1600 new gTLD applications, 411.6 million registered domains, Verisign .com wholesale price 10.97, Team Internet 200M domains sale, Alfa Name',
+    xSharePost: `ICANN 2026 New gTLD Round drew ~1,600 applications as global registered domains hit 411.6M (+8.7% YoY). Full policy & M&A recap:`,
+    faq: [
+      {
+        question: 'How many applications did ICANN receive in the 2026 new gTLD round?',
+        answer:
+          'ICANN’s 2026 round drew approximately 1,600 applications—roughly 17% fewer than 2012, with heavier concentration in protected brand TLDs and commercial verticals.',
+      },
+      {
+        question: 'How many total domain names are registered worldwide in late 2026?',
+        answer:
+          'Global namespace tracking reached 411.6 million registered domains (+8.7% year-over-year), led by 32%+ expansion in newer gTLDs such as .xyz and .shop.',
+      },
+    ],
     keyTakeaways: [
       'ICANN closed its 2026 new gTLD application window with roughly 1,600 applications—setting up the next wave of brand and generic extensions.',
       'Global domain registrations reached 411.6 million (+8.7% YoY), led by 32%+ expansion in newer gTLDs like .xyz and .shop alongside steady .com demand.',
@@ -1312,14 +1521,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '7 min read',
     publishedAt: 'December 20, 2026',
     isoDate: '2026-12-20',
+    primaryKeyword: 'choose a domain name for a small business',
+    longTailKeywords: [
+      'how to choose a domain name for a small business step by step',
+      'best domain extension for local small business .com vs .co',
+      'small business domain naming rules length and spelling',
+      'how to protect a business domain name with 2FA and RDAP',
+      'should small business domain include city or niche keyword',
+    ],
     excerpt:
       'A step-by-step guide to picking a memorable, trustworthy, and available domain name for your small business—covering length, .com vs niche extensions, trademarks, local SEO, and smart registration habits.',
-    metaTitle: 'How to Choose a Domain Name for a Small Business | Alfa Name',
+    metaTitle: 'How to Choose a Small Business Domain Name (8 Steps) | Alfa Name',
     metaDescription:
-      'Learn how to choose the best domain name for your small business. Practical steps on length, .com extensions, keywords, trademarks, and live availability checks.',
+      'How to choose a domain name for a small business: length targets, .com vs alternatives, local SEO keywords, trademark checks, and RDAP verification.',
     metaKeywords:
-      'how to choose a domain name for a small business, small business domain name guide, best domain extension for small business, .com vs .co, local business domain names, brandable domain tips, check domain availability, Alfa Name',
-    xSharePost: `How to choose a memorable, available domain name for a small business.`,
+      'choose a domain name for a small business, how to pick a business domain name, small business .com vs .co, radio test domain guide, check domain availability small business, Alfa Name',
+    xSharePost: `Launching a small business? Don’t lock into a narrow URL or hyphens. Follow these 8 practical steps to pick & protect a trustworthy domain name:`,
+    faq: [
+      {
+        question: 'Should a small business always buy a .com domain?',
+        answer:
+          'For local consumers and mainstream B2B buyers, .com remains the safest default to prevent missed emails and type-in traffic leaks. Country codes (.co.uk, .ca) also work well locally.',
+      },
+      {
+        question: 'What is the ideal character length for a small business domain?',
+        answer:
+          'Target 5 to 15 characters before the dot and 2 to 3 crisp syllables without hyphens, numbers, or forced misspellings.',
+      },
+    ],
     featuredImage: '/assets/small_business_domain_guide.jpg',
     featuredImageAlt:
       'Minimalist editorial illustration connecting a clean .com browser address bar to a small business storefront and compass',
@@ -1401,14 +1630,34 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     readTime: '5 min read',
     publishedAt: 'December 20, 2026',
     isoDate: '2026-12-20',
+    primaryKeyword: '4-digit numeric domain sales',
+    longTailKeywords: [
+      'why 5308.com sold for 21428 at GoDaddy expired auction',
+      'how much are 4-digit numeric .com domains worth',
+      'BB.at 30526 2-letter repeating ccTLD domain sale analysis',
+      'marketx.com and OurVoice.com five figure domain comps',
+      'why NNNN.com domains without digit 4 command premiums',
+    ],
     excerpt:
       'A breakdown of notable reported domain sales led by BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050), with valuation insights on the top three assets.',
-    metaTitle: '5308.com Sells for $21,428 | Domain Sales Report',
+    metaTitle: '5308.com Sells for $21,428 & BB.at ($30.5K) Report | Alfa Name',
     metaDescription:
-      'Explore top reported domain sales including BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050) with detailed value breakdowns.',
+      'Analyze top reported domain closings led by BB.at ($30,526), 5308.com ($21,428 on 166 bids), marketx.com ($16,050), and OurVoice.com ($10,051).',
     metaKeywords:
-      '5308.com sold, 5308.com $21428, domain sales report December 2026, BB.at domain sale, marketx.com sold, OurVoice.com DropCatch, 4-digit numeric .com, Alfa Name',
-    xSharePost: `Top Domain Closings: BB.at ($30,526), 5308.com ($21,428), and marketx.com ($16,050).`,
+      '4-digit numeric domain sales, 5308.com $21428, BB.at $30526 sale, marketx.com $16050, OurVoice.com DropCatch, NNNN.com domain value, GoDaddy expired auction prices, Alfa Name',
+    xSharePost: `Why did 5308.com draw 166 bids to close at $21,428 alongside BB.at ($30,526) & marketx.com ($16,050)? Full valuation breakdown:`,
+    faq: [
+      {
+        question: 'Why did 5308.com sell for $21,428 at auction?',
+        answer:
+          'Only 10,000 four-digit .com domains exist globally, and 5308.com combined a 24-year age with no digit "4" and a lucky-ending "8", driving 166 competitive bids.',
+      },
+      {
+        question: 'How rare are two-letter repeating ccTLDs like BB.at?',
+        answer:
+          'Out of 676 two-letter combinations in any extension, only 26 are identical repeating letters—giving BB.at trophy scarcity reflected in its $30,526 price.',
+      },
+    ],
     featuredImage:
       '/assets/aistudio/5308.com_Sold_Banner_in_Asian_Landscape_af01d912.png',
     featuredImageAlt:
@@ -1529,13 +1778,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: 'How to Pass the Radio Test When Naming Your Brand',
     category: 'Branding',
     readTime: '4 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 19, 2026',
+    isoDate: '2026-12-19',
+    primaryKeyword: 'radio test domain name',
+    longTailKeywords: [
+      'how to pass the radio test when naming your brand',
+      'why spoken clarity matters for direct domain traffic',
+      'common spelling traps that fail the brand radio test',
+      'how many syllables should a brandable domain have',
+      '30 second domain name spelling test before registering',
+    ],
     excerpt:
       'If someone hears your domain spoken once on a podcast or phone call, can they type it correctly on the first try? Here is how to eliminate spelling friction.',
+    metaTitle: 'Radio Test Domain Name Guide: Pass on First Listen | Alfa Name',
+    metaDescription:
+      'Learn what the domain radio test is and how to eliminate homophones, double-letter seams, hyphens, and spelling leaks before registering your brand domain.',
+    metaKeywords:
+      'radio test domain name, how to pass the radio test branding, spoken domain spelling test, domain naming mistakes homophones, brandable domain clarity, Alfa Name',
+    xSharePost: `If you have to spell your URL aloud on a podcast or sales call, listeners are leaking to competitors. How to pass the domain radio test in 30 seconds:`,
     keyTakeaways: [
       'Avoid homophones, doubled letters across word joins, and creative misspellings.',
       'Drop hyphens and numbers whenever possible—verbal disclaimers weaken trust.',
       'Favor crisp 2-to-3 syllable names between 5 and 12 characters before the extension.',
+    ],
+    faq: [
+      {
+        question: 'What is the radio test for a domain name?',
+        answer:
+          'The radio test checks whether someone hearing your domain spoken once—on a podcast, video, or phone call—can spell and type it accurately on the first attempt without asking how it is spelled.',
+      },
+      {
+        question: 'What most commonly breaks the radio test?',
+        answer:
+          'Homophones (write/right), hyphenated words, numbers (4 vs four), phonetic swaps (klear/lyte), and colliding double letters where two joined words meet.',
+      },
     ],
     sections: [
       {
@@ -1567,13 +1843,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: 'What Actually Drives Domain Name Value & Appraisal',
     category: 'Valuation',
     readTime: '5 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 18, 2026',
+    isoDate: '2026-12-18',
+    primaryKeyword: 'domain name appraisal value',
+    longTailKeywords: [
+      'what drives domain name value and resale price',
+      'why 4 letter .com domains command five figure appraisals',
+      'how accurate are automated domain appraisal tools',
+      'commercial SEO intent and domain liquidity scoring explained',
+      '.com vs .ai vs .io domain valuation multipliers',
+    ],
     excerpt:
       'Understanding why some four-letter or two-word .com domains command five figures while longer keyword strings sell for registration fee.',
+    metaTitle: 'What Drives Domain Name Appraisal Value? | Alfa Name',
+    metaDescription:
+      'Discover what drives domain name appraisal value: .com extension scarcity, character length, lexical quality, commercial SEO intent, liquidity, and comparable sales.',
+    metaKeywords:
+      'domain name appraisal value, what determines domain price, domain valuation factors, 4 letter .com appraisal, domain liquidity score, comparable domain sales, Alfa Name',
+    xSharePost: `Why does one two-word .com fetch $15,000 while another sits at reg-fee? Break down the 4 core drivers of domain appraisal value:`,
     keyTakeaways: [
       'Extension scarcity (.com vs alternative TLDs) remains the strongest multiplier in resale liquidity.',
       'Character length, real dictionary words, and clear commercial intent separate investment assets from hobby names.',
       'Automated appraisals are benchmarks—final pricing depends on active end-user demand and comparable sales.',
+    ],
+    faq: [
+      {
+        question: 'What is the biggest factor in domain name appraisal value?',
+        answer:
+          'Extension scarcity (.com leading), character length, real-word commercial relevance, and end-user buyer depth drive the vast majority of secondary market value.',
+      },
+      {
+        question: 'Should I rely solely on an automated domain appraisal number?',
+        answer:
+          'Treat automated appraisals as structured benchmarks alongside Brandability, Commercial SEO, Liquidity, and verified comparable sales rather than fixed retail quotes.',
+      },
     ],
     sections: [
       {
@@ -1604,13 +1907,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: 'Two-Word Compound Domains vs. Invented Brandables',
     category: 'Strategy',
     readTime: '4 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 17, 2026',
+    isoDate: '2026-12-17',
+    primaryKeyword: 'compound vs invented domain names',
+    longTailKeywords: [
+      'two-word compound domains vs invented brandables comparison',
+      'should my startup use a coined word or two-word domain',
+      'pros and cons of invented brandable domain names',
+      'how to blend a root keyword with a brandable suffix',
+      'which domain type is easier to trademark globally',
+    ],
     excerpt:
       'Should your startup launch on an intuitive two-word compound or coin a short abstract word? Compare memorability, .com availability, and pivot flexibility.',
+    metaTitle: 'Two-Word Compound vs Invented Brandable Domains | Alfa Name',
+    metaDescription:
+      'Compare two-word compound domains against invented brandables on instant clarity, .com availability, trademark strength, and long-term startup pivot flexibility.',
+    metaKeywords:
+      'compound vs invented domain names, two word domain vs coined brand name, brandable domain comparison, startup domain clarity vs trademark, Alfa Name',
+    xSharePost: `Two-word descriptive domain vs short coined brandable? Compare instant ad CTR, .com availability, and trademark protection before deciding:`,
     keyTakeaways: [
       'Two-word compounds explain what you do immediately—reducing early ad and landing-page friction.',
       'Invented brandables are easier to trademark globally and much easier to secure in .com.',
       'Blending a concrete anchor word with an abstract suffix often captures the best of both worlds.',
+    ],
+    faq: [
+      {
+        question: 'When is a two-word domain better than an invented brand name?',
+        answer:
+          'Two-word compounds excel for B2B SaaS, agencies, and lead-gen sites that benefit from immediate clarity in search results and outbound emails.',
+      },
+      {
+        question: 'Why are invented brandable names easier to protect legally?',
+        answer:
+          'Coined arbitrary words carry inherently strong trademark distinctiveness, whereas generic descriptive pairs face more overlap in crowded industries.',
+      },
     ],
     sections: [
       {
@@ -1641,13 +1971,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: 'Geo Domains Explained: City + Service Assets for Local SEO',
     category: 'Local SEO',
     readTime: '4 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 16, 2026',
+    isoDate: '2026-12-16',
+    primaryKeyword: 'city service geo domains',
+    longTailKeywords: [
+      'city plus service geo domain names for local contractors',
+      'should city come before service in local SEO domains',
+      'best domain extension for local service business assets',
+      'how contractors use geo domains for local lead generation',
+      'geo domain naming tips without trademark conflicts',
+    ],
     excerpt:
       'How exact-match City + Service domains help contractors, clinics, and local marketers capture high-intent searchers across major metro markets.',
+    metaTitle: 'City + Service Geo Domains Explained for Local SEO | Alfa Name',
+    metaDescription:
+      'How City + Service geo domains boost local trust and ad CTR for contractors and clinics—covering word order, .com priority, and trademark screening.',
+    metaKeywords:
+      'city service geo domains, geo domains local SEO, city plus service domain order, local contractor domain names, local lead generation domains, Alfa Name',
+    xSharePost: `Contractors & local clinics: see why concise City + Service .com geo domains convert searchers faster on Google Ads, yard signs, and referrals:`,
     keyTakeaways: [
       'Pairing a recognized city with a clear service signals immediate geographic relevance to customers.',
       'Keep geo domains concise—one primary city plus one core trade or niche converts best.',
       'Verify local business branding and avoid trademarked competitor names before registering.',
+    ],
+    faq: [
+      {
+        question: 'Should City come before or after Service in a geo domain?',
+        answer:
+          'City + Service (e.g., AustinPlumber.com) usually reads most naturally in English search queries, though Service + City works when the trade modifier leads cleanly.',
+      },
+      {
+        question: 'Which TLD works best for a city-service local domain?',
+        answer:
+          'Always prioritize .com for consumer trust and phone referrals; use country-code TLDs (.ca, .co.uk) only when targeting that specific national market.',
+      },
     ],
     sections: [
       {
@@ -1672,13 +2029,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: 'How RDAP and DNS Availability Checks Work Before You Register',
     category: 'Technical',
     readTime: '3 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 15, 2026',
+    isoDate: '2026-12-15',
+    primaryKeyword: 'RDAP domain availability check',
+    longTailKeywords: [
+      'how RDAP and DNS domain availability checks work',
+      'why a domain with no website shows as unavailable',
+      'RDAP vs legacy WHOIS protocol for checking domains',
+      'how bulk domain checkers verify NS A and SOA records',
+      'difference between unregistered domain and registry reserved domain',
+    ],
     excerpt:
       'Why a domain with no website can still be registered—and how combining RDAP registry queries with DNS fallback catches taken names fast.',
+    metaTitle: 'How RDAP & DNS Domain Availability Checks Work | Alfa Name',
+    metaDescription:
+      'Understand why blank domains can still be taken, how authoritative RDAP registry queries replace WHOIS, and why combining RDAP + DNS catches registered names fast.',
+    metaKeywords:
+      'RDAP domain availability check, RDAP vs WHOIS lookup, how DNS domain checker works, blank website domain already registered, bulk RDAP lookup, Alfa Name',
+    xSharePost: `Blank website != available domain. Learn how authoritative RDAP registry queries + DNS NS/SOA fallback verify domain availability accurately:`,
     keyTakeaways: [
       'Never judge availability by visiting a domain in a browser; many registered domains have no website.',
       'RDAP queries authoritative registry records directly, while DNS checks detect active nameservers.',
       'Always verify final registration status and premium pricing at an accredited registrar before buying.',
+    ],
+    faq: [
+      {
+        question: 'Why does a domain with no live website still show as taken?',
+        answer:
+          'Millions of registered domains are used exclusively for corporate email, private DNS, or aftermarket holding without serving public HTTP web pages.',
+      },
+      {
+        question: 'How is RDAP different from legacy WHOIS?',
+        answer:
+          'RDAP returns structured, standardized JSON directly from authoritative registry servers over HTTPS—making automated bulk availability screening faster and more reliable.',
+      },
     ],
     sections: [
       {
@@ -1703,13 +2087,40 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     title: '.COM vs. .AI, .IO, and .CO: Picking the Right TLD in 2026',
     category: 'Extensions',
     readTime: '5 min read',
-    publishedAt: 'December 2026',
+    publishedAt: 'December 15, 2026',
+    isoDate: '2026-12-15',
+    primaryKeyword: 'choosing the right domain extension',
+    longTailKeywords: [
+      '.com vs .ai vs .io vs .co which TLD to choose',
+      'when is .com non negotiable for a consumer business',
+      'renewal fee comparison .com vs .ai and .io domains',
+      'when to buy defensive TLDs to protect startup brand',
+      'is .co safe to launch on if the .com is taken',
+    ],
     excerpt:
       'A practical framework for choosing a domain extension based on your audience, renewal budget, and long-term brand protection.',
+    metaTitle: '.COM vs .AI, .IO & .CO: Picking the Right TLD | Alfa Name',
+    metaDescription:
+      'Compare .com, .ai, .io, and .co domain extensions by buyer trust, multi-year renewal budget, startup niche fit, and defensive trademark strategy.',
+    metaKeywords:
+      'choosing the right domain extension, .com vs .ai .io .co, best TLD for SaaS startup, .ai domain renewal price vs .com, defensive domain registrations, Alfa Name',
+    xSharePost: `.COM vs .AI, .IO, and .CO: a quick decision framework across buyer trust, multi-year renewal fees, and trademark risk:`,
     keyTakeaways: [
       'Use .com for consumer brands, e-commerce, local services, and broad public outreach.',
       '.ai and .io carry strong credibility in artificial intelligence and developer tooling, but check renewal costs.',
       'Defensive registrations across key TLDs protect established products once revenue scales.',
+    ],
+    faq: [
+      {
+        question: 'When should you pick .io or .co over .com?',
+        answer:
+          '.io works well for developer and SaaS products, and .co offers short startup names when the .com is unreachable—just confirm no competing business uses the .com in your category.',
+      },
+      {
+        question: 'What hidden cost catches founders off guard with .ai domains?',
+        answer:
+          '.ai registrations often require multi-year minimums and renew at ~$60–$140+/year, several times higher than standard ~$10–$15 .com renewals.',
+      },
     ],
     sections: [
       {

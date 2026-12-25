@@ -579,32 +579,78 @@ export default function App() {
     setMeta('meta[name="twitter:image:alt"]', 'content', seo.imageAlt);
     setMeta('#nf-canonical-link', 'href', seo.canonicalUrl);
 
-    const existingPubMeta = document.querySelector('meta[property="article:published_time"]');
-    if (seo.article?.isoDate) {
-      if (existingPubMeta) {
-        existingPubMeta.setAttribute('content', seo.article.isoDate);
-      } else {
-        const meta = document.createElement('meta');
-        meta.setAttribute('property', 'article:published_time');
-        meta.setAttribute('content', seo.article.isoDate);
-        document.head.appendChild(meta);
+    const upsertMeta = (
+      selector: string,
+      attrName: 'property' | 'name',
+      attrValue: string,
+      content: string | null,
+    ) => {
+      const existing = document.querySelector(selector);
+      if (content !== null) {
+        if (existing) {
+          existing.setAttribute('content', content);
+        } else {
+          const meta = document.createElement('meta');
+          meta.setAttribute(attrName, attrValue);
+          meta.setAttribute('content', content);
+          document.head.appendChild(meta);
+        }
+      } else if (existing) {
+        existing.remove();
       }
-    } else if (existingPubMeta) {
-      existingPubMeta.remove();
-    }
+    };
 
-    const existingSectionMeta = document.querySelector('meta[property="article:section"]');
+    const pubIso = seo.article ? seo.article.isoDate ?? '2026-12-20' : null;
+    upsertMeta('meta[property="article:published_time"]', 'property', 'article:published_time', pubIso);
+    upsertMeta('meta[property="article:modified_time"]', 'property', 'article:modified_time', pubIso);
+    upsertMeta(
+      'meta[property="article:author"]',
+      'property',
+      'article:author',
+      seo.article ? 'Alfa Name' : null,
+    );
+    upsertMeta(
+      'meta[property="article:section"]',
+      'property',
+      'article:section',
+      seo.article ? seo.article.category : null,
+    );
+    upsertMeta(
+      'meta[name="twitter:label1"]',
+      'name',
+      'twitter:label1',
+      seo.article ? 'Reading time' : null,
+    );
+    upsertMeta(
+      'meta[name="twitter:data1"]',
+      'name',
+      'twitter:data1',
+      seo.article ? seo.article.readTime : null,
+    );
+    upsertMeta(
+      'meta[name="twitter:label2"]',
+      'name',
+      'twitter:label2',
+      seo.article ? 'Primary Topic' : null,
+    );
+    upsertMeta(
+      'meta[name="twitter:data2"]',
+      'name',
+      'twitter:data2',
+      seo.article ? seo.article.primaryKeyword : null,
+    );
+
+    document.querySelectorAll('meta[property="article:tag"]').forEach((el) => el.remove());
     if (seo.article) {
-      if (existingSectionMeta) {
-        existingSectionMeta.setAttribute('content', seo.article.category);
-      } else {
+      const tags = Array.from(
+        new Set([seo.article.primaryKeyword, ...seo.article.longTailKeywords].filter(Boolean)),
+      ).slice(0, 6);
+      for (const tag of tags) {
         const meta = document.createElement('meta');
-        meta.setAttribute('property', 'article:section');
-        meta.setAttribute('content', seo.article.category);
+        meta.setAttribute('property', 'article:tag');
+        meta.setAttribute('content', tag);
         document.head.appendChild(meta);
       }
-    } else if (existingSectionMeta) {
-      existingSectionMeta.remove();
     }
 
     const existingLd = document.getElementById('nf-article-ldjson');

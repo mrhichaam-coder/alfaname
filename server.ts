@@ -49,6 +49,7 @@ import {
 } from './server/captcha.ts';
 import {
   generateRobotsTxt,
+  generateRssXml,
   generateSitemapXml,
   injectRouteSeoHtml,
   SITE_ORIGIN,
@@ -2012,6 +2013,13 @@ app.get('/sitemap.xml', (_req, res) => {
   res.type('application/xml; charset=utf-8').send(generateSitemapXml(SITE_ORIGIN));
 });
 
+app.get(['/rss.xml', '/feed.xml'], (_req, res) => {
+  res
+    .type('application/rss+xml; charset=utf-8')
+    .set('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=600')
+    .send(generateRssXml(SITE_ORIGIN));
+});
+
 app.all('/api/*', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
 });
@@ -2027,6 +2035,8 @@ function shouldInjectSeoHtml(req: express.Request): boolean {
     p.startsWith('/node_modules/') ||
     p === '/robots.txt' ||
     p === '/sitemap.xml' ||
+    p === '/rss.xml' ||
+    p === '/feed.xml' ||
     p === '/favicon.ico' ||
     p.endsWith('.html')
   ) {

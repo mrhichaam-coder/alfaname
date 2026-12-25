@@ -285,56 +285,109 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
         article.featuredImageHeight,
       );
       const publishedDate = article.isoDate ?? '2026-12-20';
+      const allArticleKeywords = Array.from(
+        new Set(
+          [
+            article.primaryKeyword,
+            ...article.longTailKeywords,
+            ...(article.metaKeywords?.split(',').map((k) => k.trim()) ?? []),
+          ].filter(Boolean),
+        ),
+      );
+      const wordCount = [
+        article.title,
+        article.excerpt,
+        ...article.keyTakeaways,
+        ...article.sections.flatMap((sec) => [sec.heading, ...sec.paragraphs]),
+        ...(article.faq?.flatMap((item) => [item.question, item.answer]) ?? []),
+      ]
+        .join(' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length;
+
+      const aboutEntities = Array.from(
+        new Set([article.primaryKeyword, ...article.longTailKeywords.slice(0, 3)].filter(Boolean)),
+      ).map((topic) => ({
+        '@type': 'Thing',
+        name: topic,
+      }));
+
+      const graph: Record<string, unknown>[] = [
+        {
+          '@type': 'Article',
+          '@id': `${canonicalUrl}#article`,
+          url: canonicalUrl,
+          headline: article.title,
+          description,
+          keywords: allArticleKeywords.join(', '),
+          articleSection: article.category,
+          inLanguage: 'en-US',
+          isAccessibleForFree: true,
+          wordCount,
+          about: aboutEntities,
+          image: {
+            '@type': 'ImageObject',
+            url: img.imageUrl,
+            width: img.imageWidth,
+            height: img.imageHeight,
+            caption: article.featuredImageCaption ?? img.imageAlt,
+          },
+          datePublished: publishedDate,
+          dateModified: publishedDate,
+          author: {
+            '@type': 'Organization',
+            name: 'Alfa Name',
+            url: normalizedOrigin,
+          },
+          publisher: {
+            '@type': 'Organization',
+            '@id': `${normalizedOrigin}/#organization`,
+            name: 'Alfa Name',
+            url: normalizedOrigin,
+            logo: {
+              '@type': 'ImageObject',
+              url: `${normalizedOrigin}/assets/alfaname-icon-black.png`,
+            },
+          },
+          mainEntityOfPage: {
+            '@type': 'WebPage',
+            '@id': canonicalUrl,
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Articles',
+              item: `${normalizedOrigin}/articles`,
+            },
+            { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
+          ],
+        },
+      ];
+
+      if (article.faq && article.faq.length > 0) {
+        graph.push({
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: article.faq.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        });
+      }
+
       const jsonLd: Record<string, unknown> = {
         '@context': 'https://schema.org',
-        '@graph': [
-          {
-            '@type': 'Article',
-            headline: article.title,
-            description,
-            keywords,
-            articleSection: article.category,
-            image: {
-              '@type': 'ImageObject',
-              url: img.imageUrl,
-              width: img.imageWidth,
-              height: img.imageHeight,
-              caption: article.featuredImageCaption ?? img.imageAlt,
-            },
-            datePublished: publishedDate,
-            dateModified: publishedDate,
-            author: {
-              '@type': 'Organization',
-              name: 'Alfa Name',
-              url: normalizedOrigin,
-            },
-            publisher: {
-              '@type': 'Organization',
-              name: 'Alfa Name',
-              logo: {
-                '@type': 'ImageObject',
-                url: `${normalizedOrigin}/assets/alfaname-icon-black.png`,
-              },
-            },
-            mainEntityOfPage: {
-              '@type': 'WebPage',
-              '@id': canonicalUrl,
-            },
-          },
-          {
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
-              {
-                '@type': 'ListItem',
-                position: 2,
-                name: 'Articles',
-                item: `${normalizedOrigin}/articles`,
-              },
-              { '@type': 'ListItem', position: 3, name: article.title, item: canonicalUrl },
-            ],
-          },
-        ],
+        '@graph': graph,
       };
 
       const sectionsHtml = article.sections
@@ -361,6 +414,15 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
               .map((t) => `<li>${escapeHtml(t)}</li>`)
               .join('')}</ul></section>`
           : '';
+      const faqHtml =
+        article.faq && article.faq.length > 0
+          ? `<section><h2>Frequently Asked Questions</h2>${article.faq
+              .map(
+                (item) =>
+                  `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+              )
+              .join('')}</section>`
+          : '';
       const imgTag = article.featuredImage
         ? `<img src="${escapeHtml(article.featuredImage)}" alt="${escapeHtml(img.imageAlt)}" width="${img.imageWidth}" height="${img.imageHeight}" />`
         : '';
@@ -373,7 +435,7 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
             .join('')}</tbody></table></section>`
         : '';
 
-      const noscriptHtml = `<main><article><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav><h1>${escapeHtml(article.title)}</h1><p>${escapeHtml(article.category)} · ${escapeHtml(article.readTime)} · ${escapeHtml(article.publishedAt)}</p><p>${escapeHtml(article.excerpt)}</p>${imgTag}${tableHtml}${takeawaysHtml}${sectionsHtml}</article>${buildFooterLinksHtml()}</main>`;
+      const noscriptHtml = `<main><article><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/articles">Articles</a></nav><h1>${escapeHtml(article.title)}</h1><p>${escapeHtml(article.category)} · ${escapeHtml(article.readTime)} · ${escapeHtml(article.publishedAt)}</p><p>${escapeHtml(article.excerpt)}</p>${imgTag}${tableHtml}${takeawaysHtml}${sectionsHtml}${faqHtml}</article>${buildFooterLinksHtml()}</main>`;
 
       return {
         statusCode: 200,
@@ -732,21 +794,39 @@ export function injectRouteSeoHtml(
     `<meta name="twitter:image:alt" content="${escapeHtml(seo.imageAlt)}" />`,
   );
 
-  // Strip any previously injected article tags, JSON-LD, or <noscript> fallback so injection is idempotent
-  html = html.replace(/\s*<meta\s+property="article:(?:published_time|section)"\s+content="[^"]*"\s*\/?>/gi, '');
+  // Strip any previously injected article/twitter tags, JSON-LD, or <noscript> fallback so injection is idempotent
+  html = html.replace(
+    /\s*<meta\s+property="article:(?:published_time|modified_time|section|author|tag)"\s+content="[^"]*"\s*\/?>/gi,
+    '',
+  );
+  html = html.replace(
+    /\s*<meta\s+name="twitter:(?:label1|data1|label2|data2)"\s+content="[^"]*"\s*\/?>/gi,
+    '',
+  );
   html = html.replace(/\s*<script\s+id="nf-article-ldjson"[^>]*>[\s\S]*?<\/script>/gi, '');
   html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/gi, '');
 
   // Inject optional article tags & route JSON-LD before </head>
   const extraHeadParts: string[] = [];
   if (seo.article) {
-    if (seo.article.isoDate) {
-      extraHeadParts.push(
-        `<meta property="article:published_time" content="${escapeHtml(seo.article.isoDate)}" />`,
-      );
+    const pubIso = seo.article.isoDate ?? '2026-12-20';
+    extraHeadParts.push(
+      `<meta property="article:published_time" content="${escapeHtml(pubIso)}" />`,
+      `<meta property="article:modified_time" content="${escapeHtml(pubIso)}" />`,
+      `<meta property="article:author" content="Alfa Name" />`,
+      `<meta property="article:section" content="${escapeHtml(seo.article.category)}" />`,
+    );
+    const articleTags = Array.from(
+      new Set([seo.article.primaryKeyword, ...seo.article.longTailKeywords].filter(Boolean)),
+    ).slice(0, 6);
+    for (const tag of articleTags) {
+      extraHeadParts.push(`<meta property="article:tag" content="${escapeHtml(tag)}" />`);
     }
     extraHeadParts.push(
-      `<meta property="article:section" content="${escapeHtml(seo.article.category)}" />`,
+      `<meta name="twitter:label1" content="Reading time" />`,
+      `<meta name="twitter:data1" content="${escapeHtml(seo.article.readTime)}" />`,
+      `<meta name="twitter:label2" content="Primary Topic" />`,
+      `<meta name="twitter:data2" content="${escapeHtml(seo.article.primaryKeyword)}" />`,
     );
   }
   const safeJsonLd = JSON.stringify(seo.jsonLd).replaceAll('</script', '<\\/script');
@@ -793,6 +873,66 @@ export function generateSitemapXml(origin = SITE_ORIGIN): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset\n  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"\n>\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+export function generateRssXml(origin = SITE_ORIGIN): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const feedUrl = `${cleanOrigin}/rss.xml`;
+  const sortedArticles = [...DOMAIN_ARTICLES].sort((a, b) =>
+    (b.isoDate ?? '2026-12-20').localeCompare(a.isoDate ?? '2026-12-20'),
+  );
+  const newestIso = sortedArticles[0]?.isoDate ?? '2026-12-24';
+  const lastBuildDate = new Date(`${newestIso}T12:00:00Z`).toUTCString();
+
+  const itemsXml = sortedArticles
+    .map((article) => {
+      const link = `${cleanOrigin}/articles/${article.slug}`;
+      const pubDate = new Date(`${article.isoDate ?? '2026-12-20'}T12:00:00Z`).toUTCString();
+      const categories = Array.from(
+        new Set([article.category, article.primaryKeyword, ...article.longTailKeywords]),
+      );
+      const categoryTags = categories
+        .map((c) => `      <category>${escapeXml(c)}</category>`)
+        .join('\n');
+      const descriptionBody = `${article.excerpt}\n\nKey Takeaways:\n${article.keyTakeaways
+        .map((t) => `• ${t}`)
+        .join('\n')}`;
+      const imageUrl = article.featuredImage
+        ? toAbsoluteUrl(article.featuredImage, cleanOrigin)
+        : '';
+      const mediaTags = imageUrl
+        ? `\n      <media:content url="${escapeXml(imageUrl)}" type="${getImageMimeType(imageUrl)}" medium="image" />`
+        : '';
+
+      return `    <item>
+      <title>${escapeXml(article.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${pubDate}</pubDate>
+      <dc:creator>Alfa Name</dc:creator>
+${categoryTags}
+      <description>${escapeXml(descriptionBody)}</description>${mediaTags}
+    </item>`;
+    })
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+  xmlns:atom="http://www.w3.org/2005/Atom"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Alfa Name — Domain Name Guides, SEO Playbooks &amp; Market Reports</title>
+    <link>${escapeXml(`${cleanOrigin}/articles`)}</link>
+    <atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />
+    <description>Actionable guides on domain SEO, trademark screening, brandable naming formulas, local geo domains, RDAP checks, and daily domain sales analysis.</description>
+    <language>en-us</language>
+    <lastBuildDate>${lastBuildDate}</lastBuildDate>
+    <generator>Alfa Name Syndication Engine</generator>
+${itemsXml}
+  </channel>
+</rss>
+`;
+}
+
 export function generateRobotsTxt(origin = SITE_ORIGIN): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const articleAllows = DOMAIN_ARTICLES.map((a) => `Allow: /articles/${a.slug}`).join('\n');
@@ -804,6 +944,7 @@ Allow: /description
 Allow: /two-words
 Allow: /geo
 Allow: /checker
+Allow: /find-buyer
 Allow: /appraisal
 Allow: /about
 Allow: /contact
@@ -814,6 +955,8 @@ Allow: /articles
 ${articleAllows}
 Allow: /assets/
 Allow: /sitemap.xml
+Allow: /rss.xml
+Allow: /feed.xml
 Disallow: /api/
 
 User-agent: Googlebot
@@ -822,6 +965,7 @@ Allow: /description
 Allow: /two-words
 Allow: /geo
 Allow: /checker
+Allow: /find-buyer
 Allow: /appraisal
 Allow: /about
 Allow: /contact

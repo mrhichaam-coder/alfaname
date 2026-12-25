@@ -4,6 +4,7 @@ Allow: /description
 Allow: /two-words
 Allow: /geo
 Allow: /checker
+Allow: /find-buyer
 Allow: /appraisal
 Allow: /about
 Allow: /contact
@@ -34,6 +35,8 @@ Allow: /articles/how-rdap-and-dns-availability-checks-work
 Allow: /articles/com-vs-ai-io-co-choosing-right-tld
 Allow: /assets/
 Allow: /sitemap.xml
+Allow: /rss.xml
+Allow: /feed.xml
 Disallow: /api/
 
 User-agent: Googlebot
@@ -42,6 +45,7 @@ Allow: /description
 Allow: /two-words
 Allow: /geo
 Allow: /checker
+Allow: /find-buyer
 Allow: /appraisal
 Allow: /about
 Allow: /contact

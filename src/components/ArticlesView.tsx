@@ -5,11 +5,15 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Code2,
   ExternalLink,
+  HelpCircle,
   Link2,
   Newspaper,
   RefreshCw,
+  Rss,
   Search,
+  Tag,
 } from 'lucide-react';
 import {
   DOMAIN_ARTICLES,
@@ -76,7 +80,7 @@ export function ArticlesView({
 }: ArticlesViewProps) {
   const [activeCategory, setActiveCategory] = useState<'All' | ArticleCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [newsTopic, setNewsTopic] = useState<NewsTopic>('all');
   const [newsItems, setNewsItems] = useState<GoogleNewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(false);
@@ -132,6 +136,8 @@ export function ArticlesView({
         article.title.toLowerCase().includes(q) ||
         article.excerpt.toLowerCase().includes(q) ||
         article.category.toLowerCase().includes(q) ||
+        article.primaryKeyword.toLowerCase().includes(q) ||
+        article.longTailKeywords.some((kw) => kw.toLowerCase().includes(q)) ||
         article.sections.some(
           (sec) =>
             sec.heading.toLowerCase().includes(q) ||
@@ -162,19 +168,33 @@ export function ArticlesView({
       url: articleUrl,
     }).toString()}`;
 
-    const isCopied = copiedSlug === activeArticle.slug;
+    const linkedInShareUrl = `https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({
+      url: articleUrl,
+    }).toString()}`;
 
-    const handleCopyLink = async () => {
+    const redditShareUrl = `https://www.reddit.com/submit?${new URLSearchParams({
+      url: articleUrl,
+      title: activeArticle.title,
+    }).toString()}`;
+
+    const htmlCitation = `<a href="${articleUrl}" title="${activeArticle.title}">${activeArticle.primaryKeyword}</a>`;
+    const markdownCitation = `[${activeArticle.primaryKeyword}](${articleUrl})`;
+
+    const handleCopyValue = async (key: string, value: string) => {
       try {
-        await navigator.clipboard.writeText(articleUrl);
-        setCopiedSlug(activeArticle.slug);
+        await navigator.clipboard.writeText(value);
+        setCopiedKey(key);
         window.setTimeout(() => {
-          setCopiedSlug((curr) => (curr === activeArticle.slug ? null : curr));
+          setCopiedKey((curr) => (curr === key ? null : curr));
         }, 2200);
       } catch {
         // Ignore clipboard errors
       }
     };
+
+    const isCopied = copiedKey === `link:${activeArticle.slug}`;
+    const isHtmlCopied = copiedKey === `html:${activeArticle.slug}`;
+    const isMdCopied = copiedKey === `md:${activeArticle.slug}`;
 
     return (
       <article className="mx-auto max-w-3xl space-y-6">
@@ -235,9 +255,27 @@ export function ArticlesView({
               <XLogoIcon className="h-3.5 w-3.5" />
               <span>Share on X</span>
             </a>
+            <a
+              href={linkedInShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>LinkedIn</span>
+            </a>
+            <a
+              href={redditShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Reddit</span>
+            </a>
             <button
               type="button"
-              onClick={() => void handleCopyLink()}
+              onClick={() => void handleCopyValue(`link:${activeArticle.slug}`, articleUrl)}
               className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
             >
               {isCopied ? (
@@ -689,18 +727,45 @@ export function ArticlesView({
           </button>
         </section>
 
-        {/* Bottom Share Bar with Post Preview */}
+        {/* Visible FAQ Section (aligned with FAQPage Schema.org) */}
+        {activeArticle.faq && activeArticle.faq.length > 0 && (
+          <section
+            aria-label="Frequently asked questions"
+            className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D]"
+          >
+            <div className="flex items-center gap-2">
+              <HelpCircle className="h-4 w-4 text-black dark:text-[#E3FF00]" />
+              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
+                Frequently Asked Questions
+              </h2>
+            </div>
+            <div className="divide-y divide-neutral-200 dark:divide-[#1F1F1F]">
+              {activeArticle.faq.map((item) => (
+                <div key={item.question} className="py-3 first:pt-1 last:pb-0">
+                  <h3 className="text-sm font-semibold text-neutral-950 dark:text-white">
+                    {item.question}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-neutral-700 sm:text-sm dark:text-neutral-300">
+                    {item.answer}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Covered Search Topics & Citation / Social Syndication */}
         <section
-          aria-label="Share this article on X"
+          aria-label="Share and cite this article"
           className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D]"
         >
           <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-black dark:text-white">
-                Share on X
+                Share &amp; Cite This Guide
               </h2>
               <p className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
-                Preview the formatted post before publishing to your timeline.
+                Share across X, LinkedIn, or Reddit, or copy a clean keyword-anchored backlink snippet.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -713,9 +778,27 @@ export function ArticlesView({
                 <XLogoIcon className="h-3.5 w-3.5" />
                 <span>Post on X</span>
               </a>
+              <a
+                href={linkedInShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>LinkedIn</span>
+              </a>
+              <a
+                href={redditShareUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                <span>Reddit</span>
+              </a>
               <button
                 type="button"
-                onClick={() => void handleCopyLink()}
+                onClick={() => void handleCopyValue(`link:${activeArticle.slug}`, articleUrl)}
                 className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
               >
                 {isCopied ? (
@@ -740,7 +823,7 @@ export function ArticlesView({
                   Alfa Name
                 </span>
                 <span className="text-neutral-500 dark:text-neutral-400">
-                  · Post preview
+                  · Social post &amp; citation preview
                 </span>
               </div>
               <XLogoIcon className="h-3.5 w-3.5 text-neutral-400 dark:text-neutral-500" />
@@ -771,6 +854,71 @@ export function ArticlesView({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Backlink Citation Helpers & Topic Keywords */}
+          <div className="space-y-3 border-t border-neutral-200 pt-4 dark:border-[#262626]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-black dark:text-white">
+                <Code2 className="h-3.5 w-3.5 text-neutral-500 dark:text-[#E3FF00]" />
+                <span>Cite in an article or newsletter</span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleCopyValue(`html:${activeArticle.slug}`, htmlCitation)
+                  }
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 text-[11px] font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+                >
+                  {isHtmlCopied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-[#E3FF00]" />
+                      <span>HTML copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Code2 className="h-3 w-3" />
+                      <span>Copy HTML backlink</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void handleCopyValue(`md:${activeArticle.slug}`, markdownCitation)
+                  }
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-2.5 text-[11px] font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
+                >
+                  {isMdCopied ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-[#E3FF00]" />
+                      <span>Markdown copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="h-3 w-3" />
+                      <span>Copy Markdown link</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                <Tag className="h-3 w-3" />
+                <span>Topics:</span>
+              </span>
+              {[activeArticle.primaryKeyword, ...activeArticle.longTailKeywords].map((kw) => (
+                <span
+                  key={kw}
+                  className="rounded-md border border-neutral-200 bg-white px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:border-[#262626] dark:bg-[#141414] dark:text-neutral-300"
+                >
+                  {kw}
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -833,14 +981,25 @@ export function ArticlesView({
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
             Domain Guides & Strategy
           </p>
-          <button
-            type="button"
-            onClick={() => onNavigate('description')}
-            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black hover:bg-[#E3FF00] dark:border-white/15 dark:bg-[#111111] dark:text-white dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black"
-          >
-            <span>Open Generator</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="/rss.xml"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-white/15 dark:bg-[#111111] dark:text-white dark:hover:border-[#E3FF00]"
+            >
+              <Rss className="h-3.5 w-3.5 text-neutral-600 dark:text-[#E3FF00]" />
+              <span>RSS Feed</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => onNavigate('description')}
+              className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black hover:bg-[#E3FF00] dark:border-white/15 dark:bg-[#111111] dark:text-white dark:hover:border-[#E3FF00] dark:hover:bg-[#E3FF00] dark:hover:text-black"
+            >
+              <span>Open Generator</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         <h1 className="mt-3 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-balance text-neutral-950 sm:text-3xl dark:text-white">

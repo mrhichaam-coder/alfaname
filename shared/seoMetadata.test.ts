@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+import { DOMAIN_ARTICLES } from '../src/data/domainArticles.ts';
+import {
+  generateRobotsTxt,
+  generateRssXml,
+  generateSitemapXml,
+  injectRouteSeoHtml,
+  resolveRouteSeo,
+  SITE_ORIGIN,
+} from './seoMetadata.ts';
+
+const MIN_TEMPLATE = `<!doctype html>
+<html>
+  <head>
+    <title>Default</title>
+    <meta name="title" content="Default" />
+    <meta name="description" content="Default" />
+    <meta name="keywords" content="Default" />
+    <meta name="robots" content="index, follow" />
+    <meta name="googlebot" content="index, follow" />
+    <link id="nf-canonical-link" rel="canonical" href="https://alfaname.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Default" />
+    <meta property="og:description" content="Default" />
+    <meta property="og:image" content="https://alfaname.com/assets/alfaname-share-banner.jpg" />
+    <meta property="og:image:secure_url" content="https://alfaname.com/assets/alfaname-share-banner.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta property="og:image:alt" content="Default" />
+    <meta property="og:url" content="https://alfaname.com/" id="nf-og-url" />
+    <meta itemprop="image" content="https://alfaname.com/assets/alfaname-share-banner.jpg" />
+    <meta name="twitter:title" content="Default" />
+    <meta name="twitter:description" content="Default" />
+    <meta name="twitter:image" content="https://alfaname.com/assets/alfaname-share-banner.jpg" />
+    <meta name="twitter:image:alt" content="Default" />
+  </head>
+  <body><div id="root"></div></body>
+</html>`;
+
+describe('Article keyword & off-page SEO completeness', () => {
+  it('covers all 18 articles with head keywords, long-tail keywords, FAQs, and meta tags', () => {
+    expect(DOMAIN_ARTICLES.length).toBe(18);
+
+    for (const article of DOMAIN_ARTICLES) {
+      expect(article.isoDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(article.primaryKeyword.trim().length).toBeGreaterThan(3);
+      expect(article.longTailKeywords.length).toBeGreaterThanOrEqual(5);
+      expect(article.metaTitle?.trim().length ?? 0).toBeGreaterThan(20);
+      expect(article.metaTitle?.trim().length ?? 0).toBeLessThanOrEqual(70);
+      expect(article.metaDescription?.trim().length ?? 0).toBeGreaterThanOrEqual(115);
+      expect(article.metaDescription?.trim().length ?? 0).toBeLessThanOrEqual(170);
+      expect(article.metaKeywords?.trim().length ?? 0).toBeGreaterThan(20);
+      expect(article.xSharePost?.trim().length ?? 0).toBeGreaterThan(20);
+      expect(article.faq?.length ?? 0).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('resolves rich Article + FAQPage JSON-LD and OpenGraph tags for every article', () => {
+    for (const article of DOMAIN_ARTICLES) {
+      const seo = resolveRouteSeo(`/articles/${article.slug}`, SITE_ORIGIN);
+      expect(seo.statusCode).toBe(200);
+      expect(seo.ogType).toBe('article');
+      const graph = (seo.jsonLd['@graph'] ?? []) as Array<Record<string, unknown>>;
+      const articleNode = graph.find((node) => node['@type'] === 'Article');
+      const faqNode = graph.find((node) => node['@type'] === 'FAQPage');
+      expect(articleNode).toBeDefined();
+      expect(Number(articleNode?.wordCount)).toBeGreaterThan(100);
+      expect(faqNode).toBeDefined();
+
+      const { html, statusCode } = injectRouteSeoHtml(
+        MIN_TEMPLATE,
+        `/articles/${article.slug}`,
+        SITE_ORIGIN,
+      );
+      expect(statusCode).toBe(200);
+      expect(html).toContain(`property="article:tag" content="${article.primaryKeyword}"`);
+      expect(html).toContain('property="article:modified_time"');
+      expect(html).toContain('name="twitter:label1" content="Reading time"');
+      expect(html).toContain('<h2>Frequently Asked Questions</h2>');
+    }
+  });
+
+  it('generates RSS 2.0 feed, sitemap.xml, and robots.txt for syndication', () => {
+    const rss = generateRssXml(SITE_ORIGIN);
+    expect(rss).toContain('<rss version="2.0"');
+    expect(rss).toContain('href="https://alfaname.com/rss.xml" rel="self"');
+    for (const article of DOMAIN_ARTICLES) {
+      expect(rss).toContain(`https://alfaname.com/articles/${article.slug}`);
+      expect(rss).toContain(`<category>${article.primaryKeyword}</category>`);
+    }
+
+    const sitemap = generateSitemapXml(SITE_ORIGIN);
+    for (const article of DOMAIN_ARTICLES) {
+      expect(sitemap).toContain(`https://alfaname.com/articles/${article.slug}`);
+    }
+
+    const robots = generateRobotsTxt(SITE_ORIGIN);
+    expect(robots).toContain('Allow: /rss.xml');
+    expect(robots).toContain('Allow: /feed.xml');
+    expect(robots).not.toMatch(/^\/niche\/$/m);
+  });
+});
