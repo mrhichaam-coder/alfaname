@@ -65,10 +65,19 @@ import {
 import { extractRemoteIp, verifyTurnstileToken } from './server/turnstile.ts';
 import {
   BUYER_HOSTNAME_REGEX,
+  EnrichGeoEmailsRequestSchema,
+  extractGeoDomainParts,
   FindBuyersRequestSchema,
+  FindGeoBuyersRequestSchema,
   normalizeBuyerDomain,
 } from './shared/buyerFinderTypes.ts';
 import { runOutboundBuyerResearch } from './server/buyerFinder.ts';
+import {
+  enrichPlacesWithEmails,
+  GoogleMapsApiError,
+  runGeoMapsBuyerSearch,
+} from './server/geoMapsBuyers.ts';
+import { getArticleQueue, getPublishedArticles, runPublishPipeline } from './server/contentPipeline.ts';
 
 const __filename = import.meta.url ? fileURLToPath(import.meta.url) : '';
 const __dirname = __filename ? path.dirname(__filename) : process.cwd();
@@ -1857,8 +1866,12 @@ app.get('/api/domains/find-buyers/providers', (_req, res) => {
   const geminiConfigured = Boolean(
     process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY',
   );
+  const mapsConfigured = Boolean(
+    (process.env.GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY || '').trim(),
+  );
   res.json({
     geminiConfigured,
+    mapsConfigured,
     googleSearchOnly: true,
     cloudflareConfigured: false,
   });
@@ -1899,6 +1912,110 @@ app.post('/api/domains/find-buyers', async (req, res) => {
     res.json(report);
   } catch (error) {
     console.error(`[Alfa Name /find-buyers error] ${formatErrorForLog(error)}`);
+    const { status, message } = mapApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post('/api/domains/find-geo-buyers', async (req, res) => {
+  if (!checkCaptchaRateLimit('find-geo-buyers', req, 15, 60_000)) {
+    res.status(429).json({
+      error: 'Too many Google Maps buyer requests. Please wait a minute and try again.',
+    });
+    return;
+  }
+
+  const parsedBody = FindGeoBuyersRequestSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      error:
+        parsedBody.error.issues[0]?.message ||
+        'Enter a geo domain name or both a business niche/service and city.',
+    });
+    return;
+  }
+
+  const rawDomain = parsedBody.data.domain ? normalizeBuyerDomain(parsedBody.data.domain) : '';
+  const validDomain = rawDomain && BUYER_HOSTNAME_REGEX.test(rawDomain) ? rawDomain : undefined;
+  const extracted = validDomain ? extractGeoDomainParts(validDomain) : { city: '', service: '' };
+  const service = (parsedBody.data.service?.trim() || extracted.service).trim();
+  const city = (parsedBody.data.city?.trim() || extracted.city).trim();
+
+  if (service.length < 2 || city.length < 2) {
+    res.status(400).json({
+      error:
+        'Specify both the local business niche/service (e.g. Plumber) and the city/location (e.g. Austin, TX).',
+    });
+    return;
+  }
+
+  const apiKey = (
+    process.env.GOOGLE_MAPS_API_KEY ||
+    process.env.VITE_GOOGLE_MAPS_API_KEY ||
+    ''
+  ).trim();
+  if (!apiKey) {
+    res.status(503).json({
+      error: 'Google Maps API key is not configured on the server.',
+    });
+    return;
+  }
+
+  try {
+    const result = await runGeoMapsBuyerSearch({
+      apiKey,
+      domain: validDomain,
+      service,
+      city,
+      onlyWithEmails: parsedBody.data.onlyWithEmails,
+    });
+    res.json(result);
+  } catch (error) {
+    console.error(`[Alfa Name /find-geo-buyers error] ${formatErrorForLog(error)}`);
+    if (error instanceof GoogleMapsApiError) {
+      res.status(error.statusCode).json({
+        error: error.message,
+        quotaExceeded: error.quotaExceeded,
+        referrerBlocked: error.referrerBlocked,
+      });
+      return;
+    }
+    const { status, message } = mapApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post('/api/domains/enrich-geo-emails', async (req, res) => {
+  if (!checkCaptchaRateLimit('enrich-geo-emails', req, 20, 60_000)) {
+    res.status(429).json({
+      error: 'Too many email enrichment requests. Please wait a minute and try again.',
+    });
+    return;
+  }
+
+  const parsedBody = EnrichGeoEmailsRequestSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      error: parsedBody.error.issues[0]?.message || 'Invalid Google Maps place payload.',
+    });
+    return;
+  }
+
+  const rawDomain = parsedBody.data.domain ? normalizeBuyerDomain(parsedBody.data.domain) : '';
+  const validDomain = rawDomain && BUYER_HOSTNAME_REGEX.test(rawDomain) ? rawDomain : undefined;
+
+  try {
+    const result = await enrichPlacesWithEmails({
+      places: parsedBody.data.places,
+      query: `${parsedBody.data.service} in ${parsedBody.data.city}`.trim(),
+      domain: validDomain,
+      service: parsedBody.data.service.trim(),
+      city: parsedBody.data.city.trim(),
+      onlyWithEmails: parsedBody.data.onlyWithEmails,
+    });
+    res.json(result);
+  } catch (error) {
+    console.error(`[Alfa Name /enrich-geo-emails error] ${formatErrorForLog(error)}`);
     const { status, message } = mapApiError(error);
     res.status(status).json({ error: message });
   }
@@ -1998,6 +2115,53 @@ app.get('/api/news/domains', async (req, res) => {
     res.status(502).json({
       error: 'Unable to fetch Google News domain headlines right now.',
     });
+  }
+});
+
+app.get('/api/articles/dynamic', (_req, res) => {
+  try {
+    const articles = getPublishedArticles();
+    res.json({ articles, queue: getArticleQueue() });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load dynamic articles.' });
+  }
+});
+
+app.get('/api/cron/publish-article', async (req, res) => {
+  const authHeader = req.headers.authorization ?? '';
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  if (cronSecret && bearerToken !== cronSecret) {
+    res.status(401).json({ error: 'Unauthorized: invalid or missing CRON_SECRET Bearer token.' });
+    return;
+  }
+
+  try {
+    const result = await runPublishPipeline();
+    res.json(result);
+  } catch (err) {
+    console.error('[Cron Publish Error]', err);
+    res.status(500).json({ success: false, message: err instanceof Error ? err.message : 'Cron execution failed.' });
+  }
+});
+
+app.post('/api/cron/publish-article', async (req, res) => {
+  const authHeader = req.headers.authorization ?? '';
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, '').trim();
+
+  if (cronSecret && bearerToken !== cronSecret) {
+    res.status(401).json({ error: 'Unauthorized: invalid or missing CRON_SECRET Bearer token.' });
+    return;
+  }
+
+  try {
+    const result = await runPublishPipeline();
+    res.json(result);
+  } catch (err) {
+    console.error('[Cron Publish Error]', err);
+    res.status(500).json({ success: false, message: err instanceof Error ? err.message : 'Cron execution failed.' });
   }
 });
 

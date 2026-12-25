@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GEO_CITIES, GEO_JOBS } from './domainTypes.ts';
 
 export const BUYER_HOSTNAME_REGEX =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i;
@@ -108,6 +109,97 @@ export interface FindBuyersResponse {
   fallbackReason?: string;
   sources: BuyerSourceLink[];
   buyers: BuyerCandidate[];
+}
+
+export const FindGeoBuyersRequestSchema = z
+  .object({
+    domain: z.string().trim().max(120).optional(),
+    service: z.string().trim().max(80).optional(),
+    city: z.string().trim().max(80).optional(),
+    onlyWithEmails: z.boolean().optional().default(true),
+  })
+  .superRefine((val, ctx) => {
+    const hasService = Boolean(val.service && val.service.trim().length >= 2);
+    const hasCity = Boolean(val.city && val.city.trim().length >= 2);
+    const hasDomain = Boolean(val.domain && BUYER_HOSTNAME_REGEX.test(normalizeBuyerDomain(val.domain)));
+    if (!hasDomain && (!hasService || !hasCity)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Enter a geo domain name or both a business niche/service and city.',
+        path: ['service'],
+      });
+    }
+  });
+
+export type FindGeoBuyersRequest = z.infer<typeof FindGeoBuyersRequestSchema>;
+
+export const GeoMapsPlaceInputSchema = z.object({
+  placeId: z.string().trim().min(1).max(200),
+  companyName: z.string().trim().min(1).max(160),
+  category: z.string().trim().max(80).optional(),
+  formattedAddress: z.string().trim().max(260).optional(),
+  shortAddress: z.string().trim().max(160).optional(),
+  location: z
+    .object({
+      lat: z.number().finite(),
+      lng: z.number().finite(),
+    })
+    .optional(),
+  googleMapsUri: z.string().trim().max(400).optional(),
+  websiteUri: z.string().trim().max(400).optional(),
+  phone: z.string().trim().max(60).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  userRatingCount: z.number().int().min(0).optional(),
+  businessStatus: z.string().trim().max(60).optional(),
+});
+
+export type GeoMapsPlaceInput = z.infer<typeof GeoMapsPlaceInputSchema>;
+
+export const EnrichGeoEmailsRequestSchema = z.object({
+  domain: z.string().trim().max(120).optional(),
+  service: z.string().trim().min(1).max(80),
+  city: z.string().trim().min(1).max(80),
+  onlyWithEmails: z.boolean().optional().default(true),
+  places: z.array(GeoMapsPlaceInputSchema).min(1).max(40),
+});
+
+export interface GeoMapsBuyer {
+  rank: number;
+  placeId: string;
+  companyName: string;
+  category: string;
+  formattedAddress: string;
+  shortAddress?: string;
+  location?: { lat: number; lng: number };
+  googleMapsUri: string;
+  websiteUri?: string;
+  websiteDomain?: string;
+  phone?: string;
+  rating?: number;
+  userRatingCount?: number;
+  businessStatus?: string;
+  emails: string[];
+  emailSourceUrls: string[];
+  fitScore: number;
+  fitTier: BuyerTier;
+  whyBetterOff: string;
+  suggestedPitch: {
+    subject: string;
+    body: string;
+  };
+}
+
+export interface FindGeoBuyersResponse {
+  query: string;
+  domain?: string;
+  service: string;
+  city: string;
+  researchedAt: string;
+  source: 'google_maps_places_api';
+  totalMapsResults: number;
+  emailsFoundCount: number;
+  onlyWithEmails: boolean;
+  buyers: GeoMapsBuyer[];
 }
 
 export function normalizeBuyerDomain(raw: string): string {
@@ -333,3 +425,91 @@ export function matchDomainKeywords(keywords: string[], candidateText: string): 
   }
   return matched;
 }
+
+const KNOWN_CITIES_BY_COMPACT: Array<{ compact: string; display: string }> = (() => {
+  const seen = new Set<string>();
+  const list: Array<{ compact: string; display: string }> = [];
+  for (const countryCities of Object.values(GEO_CITIES)) {
+    for (const rawCity of countryCities) {
+      const display = rawCity.replace(/([a-z])([A-Z])/g, '$1 $2').trim();
+      const compact = rawCity.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (compact.length >= 3 && !seen.has(compact)) {
+        seen.add(compact);
+        list.push({ compact, display });
+      }
+    }
+  }
+  return list.sort((a, b) => b.compact.length - a.compact.length);
+})();
+
+const KNOWN_JOBS_BY_COMPACT: Array<{ compact: string; display: string }> = (() => {
+  const seen = new Set<string>();
+  const list: Array<{ compact: string; display: string }> = [];
+  for (const rawJob of GEO_JOBS) {
+    const compact = rawJob.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (compact.length >= 3 && !seen.has(compact)) {
+      seen.add(compact);
+      list.push({ compact, display: rawJob });
+    }
+  }
+  return list.sort((a, b) => b.compact.length - a.compact.length);
+})();
+
+/**
+ * Splits a geo domain like AustinPlumber.com or RoofingMiami.com into { city, service }
+ * so the Geo Domain Buyer Finder can auto-fill Google Maps queries.
+ */
+export function extractGeoDomainParts(rawDomain: string): { city: string; service: string } {
+  const normalized = normalizeBuyerDomain(rawDomain);
+  const sldRaw = (normalized.split('.')[0] ?? '').replace(/[^a-z0-9-]/gi, '');
+  const compact = sldRaw.toLowerCase().replace(/-/g, '');
+  if (!compact || compact.length < 4) return { city: '', service: '' };
+
+  let city = '';
+  let service = '';
+
+  for (const c of KNOWN_CITIES_BY_COMPACT) {
+    if (compact.startsWith(c.compact) && compact.length > c.compact.length + 1) {
+      city = c.display;
+      const remainder = compact.slice(c.compact.length);
+      const matchedJob = KNOWN_JOBS_BY_COMPACT.find((j) => j.compact === remainder);
+      service = matchedJob ? matchedJob.display : remainder;
+      break;
+    }
+    if (compact.endsWith(c.compact) && compact.length > c.compact.length + 1) {
+      city = c.display;
+      const remainder = compact.slice(0, compact.length - c.compact.length);
+      const matchedJob = KNOWN_JOBS_BY_COMPACT.find((j) => j.compact === remainder);
+      service = matchedJob ? matchedJob.display : remainder;
+      break;
+    }
+  }
+
+  if (!city) {
+    for (const j of KNOWN_JOBS_BY_COMPACT) {
+      if (compact.startsWith(j.compact) && compact.length > j.compact.length + 2) {
+        service = j.display;
+        city = compact.slice(j.compact.length);
+        break;
+      }
+      if (compact.endsWith(j.compact) && compact.length > j.compact.length + 2) {
+        service = j.display;
+        city = compact.slice(0, compact.length - j.compact.length);
+        break;
+      }
+    }
+  }
+
+  const capitalize = (val: string) =>
+    val
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+
+  return {
+    city: city ? capitalize(city) : '',
+    service: service ? capitalize(service) : '',
+  };
+}
+

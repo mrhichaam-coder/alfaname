@@ -13,6 +13,7 @@ import {
   History,
   Loader2,
   Mail,
+  MapPin,
   Search,
   Sparkles,
   Target,
@@ -20,6 +21,7 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
+import { GeoMapsBuyerPanel } from './GeoMapsBuyerPanel.tsx';
 import { escapeCsvCell } from '../../shared/domainTypes.ts';
 import {
   BUYER_HOSTNAME_REGEX,
@@ -504,7 +506,14 @@ function BuyerCard({
   );
 }
 
+function getInitialBuyerMode(): 'brand' | 'geo' {
+  if (typeof window === 'undefined') return 'brand';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('mode') === 'geo' ? 'geo' : 'brand';
+}
+
 export function FindBuyerView() {
+  const [buyerMode, setBuyerMode] = useState<'brand' | 'geo'>(getInitialBuyerMode);
   const [domainInput, setDomainInput] = useState('');
   const [keywordsInput, setKeywordsInput] = useState('');
   const [keywordsEdited, setKeywordsEdited] = useState(false);
@@ -701,30 +710,98 @@ export function FindBuyerView() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
       {/* Page Hero Header */}
-      <header className="space-y-2">
+      <header className="space-y-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-[#E3FF00]/90">
-          <Building2 className="h-3.5 w-3.5" />
-          <span>Outbound Buyer Intelligence</span>
+          {buyerMode === 'geo' ? (
+            <>
+              <MapPin className="h-3.5 w-3.5" />
+              <span>Google Maps Geo Buyer Finder</span>
+            </>
+          ) : (
+            <>
+              <Building2 className="h-3.5 w-3.5" />
+              <span>Outbound Buyer Intelligence</span>
+            </>
+          )}
         </div>
         <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-neutral-950 sm:text-4xl dark:text-white">
           Find a Buyer
         </h1>
         <p className="max-w-2xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-          Research real companies that would be better off owning your domain. Every prospect is
-          ranked across <strong className="text-neutral-900 dark:text-white">who uses the name</strong>,{' '}
-          <strong className="text-neutral-900 dark:text-white">who could afford it</strong>, and{' '}
-          <strong className="text-neutral-900 dark:text-white">who runs it</strong>.
+          {buyerMode === 'geo' ? (
+            <>
+              Discover verified local business buyers for your{' '}
+              <strong className="text-neutral-900 dark:text-white">geo domain name</strong> using{' '}
+              <strong className="text-neutral-900 dark:text-white">Google Maps only</strong>, with
+              public contact emails extracted directly from each business website.
+            </>
+          ) : (
+            <>
+              Research real companies that would be better off owning your domain. Every prospect is
+              ranked across{' '}
+              <strong className="text-neutral-900 dark:text-white">who uses the name</strong>,{' '}
+              <strong className="text-neutral-900 dark:text-white">who could afford it</strong>, and{' '}
+              <strong className="text-neutral-900 dark:text-white">who runs it</strong>.
+            </>
+          )}
         </p>
+
+        {/* Buyer Finder Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="Buyer finder mode"
+          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-100 p-1 dark:border-white/10 dark:bg-white/[0.04]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={buyerMode === 'brand'}
+            onClick={() => setBuyerMode('brand')}
+            className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-bold transition-colors ${
+              buyerMode === 'brand'
+                ? 'bg-[#E3FF00] text-black shadow-xs'
+                : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
+            }`}
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Brand / Startup Buyers</span>
+            <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-white/10">
+              Google Search
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={buyerMode === 'geo'}
+            onClick={() => setBuyerMode('geo')}
+            className={`inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-xs font-bold transition-colors ${
+              buyerMode === 'geo'
+                ? 'bg-[#E3FF00] text-black shadow-xs'
+                : 'text-neutral-600 hover:text-black dark:text-neutral-400 dark:hover:text-white'
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5" />
+            <span>Geo Domain Buyers</span>
+            <span className="rounded bg-black/10 px-1.5 py-0.5 text-[10px] font-semibold dark:bg-white/10">
+              Google Maps + Emails
+            </span>
+          </button>
+        </div>
       </header>
 
-      {/* Search Form Card */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void runResearch();
-        }}
-        className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 dark:border-[#242424] dark:bg-[#0D0D0D]"
-      >
+      {buyerMode === 'geo' ? (
+        <GeoMapsBuyerPanel />
+      ) : (
+        <>
+          {/* Search Form Card */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runResearch();
+            }}
+            className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 dark:border-[#242424] dark:bg-[#0D0D0D]"
+          >
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[1.4fr_1.1fr_0.65fr_auto] md:items-end">
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
@@ -1128,6 +1205,8 @@ export function FindBuyerView() {
             ))}
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );

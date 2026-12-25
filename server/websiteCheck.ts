@@ -58,7 +58,7 @@ function isBlockedHostname(hostname: string): boolean {
   return false;
 }
 
-async function isPublicResolvableUrl(rawUrl: string): Promise<URL | null> {
+export async function isPublicResolvableUrl(rawUrl: string): Promise<URL | null> {
   const safe = sanitizeExternalUrl(rawUrl);
   if (!safe) return null;
   try {
@@ -79,7 +79,7 @@ async function isPublicResolvableUrl(rawUrl: string): Promise<URL | null> {
   }
 }
 
-function decodeHtmlEntities(input: string): string {
+export function decodeHtmlEntities(input: string): string {
   return input
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')

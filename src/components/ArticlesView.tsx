@@ -86,6 +86,25 @@ export function ArticlesView({
   const [newsLoading, setNewsLoading] = useState(false);
   const [newsError, setNewsError] = useState<string | null>(null);
 
+  const [dynamicArticles, setDynamicArticles] = useState<DomainArticle[]>([]);
+
+  useEffect(() => {
+    fetch('/api/articles/dynamic')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && Array.isArray(data.articles)) {
+          setDynamicArticles(data.articles);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const allArticles = useMemo(() => {
+    const existingSlugs = new Set(DOMAIN_ARTICLES.map((a) => a.slug));
+    const uniqueDyn = dynamicArticles.filter((d) => !existingSlugs.has(d.slug));
+    return [...uniqueDyn, ...DOMAIN_ARTICLES];
+  }, [dynamicArticles]);
+
   const loadGoogleNews = async (topic: NewsTopic, refresh = false) => {
     setNewsLoading(true);
     setNewsError(null);
@@ -116,8 +135,8 @@ export function ArticlesView({
 
   const activeArticle: DomainArticle | null = useMemo(() => {
     if (!selectedSlug) return null;
-    return DOMAIN_ARTICLES.find((article) => article.slug === selectedSlug) ?? null;
-  }, [selectedSlug]);
+    return allArticles.find((article) => article.slug === selectedSlug) ?? null;
+  }, [selectedSlug, allArticles]);
 
   useEffect(() => {
     if (selectedSlug && !activeArticle) {
@@ -127,7 +146,7 @@ export function ArticlesView({
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return DOMAIN_ARTICLES.filter((article) => {
+    return allArticles.filter((article) => {
       if (activeCategory !== 'All' && article.category !== activeCategory) {
         return false;
       }
@@ -148,13 +167,13 @@ export function ArticlesView({
   }, [activeCategory, searchQuery]);
 
   const activeIndex = activeArticle
-    ? DOMAIN_ARTICLES.findIndex((item) => item.slug === activeArticle.slug)
+    ? allArticles.findIndex((item) => item.slug === activeArticle.slug)
     : -1;
   const previousArticle =
-    activeIndex > 0 ? DOMAIN_ARTICLES[activeIndex - 1] : null;
+    activeIndex > 0 ? allArticles[activeIndex - 1] : null;
   const nextArticle =
-    activeIndex >= 0 && activeIndex < DOMAIN_ARTICLES.length - 1
-      ? DOMAIN_ARTICLES[activeIndex + 1]
+    activeIndex >= 0 && activeIndex < allArticles.length - 1
+      ? allArticles[activeIndex + 1]
       : null;
 
   if (activeArticle) {
