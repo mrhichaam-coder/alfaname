@@ -86,6 +86,19 @@ export const CORE_PAGE_SEO: CorePageSeo[] = [
     lastmod: '2026-12-21',
   },
   {
+    path: '/find-buyer',
+    title: 'Find a Buyer — Outbound Domain Prospect Research | Alfa Name',
+    description:
+      'Discover and rank real companies that would be better off owning your domain. Research who uses the name, who could afford it, and who runs it with live web grounding.',
+    keywords:
+      'find a domain buyer, domain outbound research, end user domain buyers, sell domain name leads, domain buyer finder, who uses domain name, Alfa Name',
+    h1: 'Find a Buyer — Outbound Domain Prospect Research',
+    lead: 'Research real companies that would benefit from upgrading to your domain, ranked across name usage, affordability, and public leadership.',
+    changefreq: 'weekly',
+    priority: '0.9',
+    lastmod: '2026-12-25',
+  },
+  {
     path: '/appraisal',
     title: 'Free Domain Name Appraisal & Value Tool | Alfa Name',
     description:
@@ -222,6 +235,7 @@ function buildFooterLinksHtml(): string {
     { href: '/two-words', label: 'Two-Word Generator' },
     { href: '/geo', label: 'Geo Domain Generator' },
     { href: '/checker', label: 'Bulk Availability Checker' },
+    { href: '/find-buyer', label: 'Find a Buyer' },
     { href: '/appraisal', label: 'Domain Appraisal' },
     { href: '/articles', label: 'Articles' },
     { href: '/about', label: 'About' },

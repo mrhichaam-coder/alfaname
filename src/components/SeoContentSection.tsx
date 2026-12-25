@@ -17,10 +17,11 @@ interface SeoContentSectionProps {
 }
 
 const FOOTER_INFO_PAGES: Array<{
-  id: Extract<WorkspaceTab, 'articles' | 'privacy' | 'terms' | 'about' | 'contact'>;
+  id: Extract<WorkspaceTab, 'find-buyer' | 'articles' | 'privacy' | 'terms' | 'about' | 'contact'>;
   label: string;
   href: string;
 }> = [
+  { id: 'find-buyer', label: 'Find a Buyer', href: '/find-buyer' },
   { id: 'articles', label: 'Articles', href: '/articles' },
   { id: 'about', label: 'About Us', href: '/about' },
   { id: 'contact', label: 'Contact Us', href: '/contact' },

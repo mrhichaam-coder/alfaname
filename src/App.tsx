@@ -10,6 +10,7 @@ import {
   MapPin,
   RefreshCw,
   Sparkles,
+  Target,
   X,
 } from 'lucide-react';
 import {
@@ -38,6 +39,7 @@ import { DomainCard } from './components/DomainCard.tsx';
 import { DomainTable } from './components/DomainTable.tsx';
 import { DomainSkeletons } from './components/DomainSkeletons.tsx';
 import { BulkCheckerView } from './components/BulkCheckerView.tsx';
+import { FindBuyerView } from './components/FindBuyerView.tsx';
 import { AppraisalView } from './components/AppraisalView.tsx';
 import { InfoPagesView, type InfoPageTab } from './components/InfoPagesView.tsx';
 import { ArticlesView } from './components/ArticlesView.tsx';
@@ -191,6 +193,7 @@ function getInitialTabFromHash(): WorkspaceTab {
   if (r === '/two-words') return 'two-words';
   if (r === '/geo') return 'geo';
   if (r === '/checker') return 'checker';
+  if (r === '/find-buyer') return 'find-buyer';
   if (r === '/appraisal') return 'appraisal';
   if (r === '/articles' || r.startsWith('/articles/')) return 'articles';
   if (r === '/privacy') return 'privacy';
@@ -1370,6 +1373,7 @@ export default function App() {
             { id: 'description', label: 'Description', icon: Sparkles },
             { id: 'two-words', label: 'Two Words', icon: Layers },
             { id: 'geo', label: 'Geo Domains', icon: MapPin },
+            { id: 'find-buyer', label: 'Find Buyer', icon: Target },
             { id: 'articles', label: 'Articles', icon: BookOpen },
             { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
           ] as const
@@ -1534,6 +1538,10 @@ export default function App() {
                 onConsumeInitialDomains={() => setBulkSeedDomains(undefined)}
                 onAnalyze={(item) => void fetchDeepAnalysis(item)}
               />
+            )}
+
+            {activeTab === 'find-buyer' && (
+              <FindBuyerView />
             )}
 
             {activeTab === 'appraisal' && (
@@ -1939,14 +1947,15 @@ export default function App() {
         aria-label="Workspace pages mobile bottom"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden dark:border-white/12 dark:bg-black/95"
       >
-        <div className="grid grid-cols-6">
+        <div className="grid grid-cols-7">
           {(
             [
               { id: 'home', label: 'Home', icon: Home },
               { id: 'description', label: 'Create', icon: Sparkles },
               { id: 'two-words', label: '2-Word', icon: Layers },
               { id: 'geo', label: 'Geo', icon: MapPin },
-              { id: 'articles', label: 'Articles', icon: BookOpen },
+              { id: 'find-buyer', label: 'Buyers', icon: Target },
+              { id: 'articles', label: 'Guides', icon: BookOpen },
               { id: 'appraisal', label: 'Value', icon: BadgeDollarSign },
             ] as const
           ).map((tab) => {

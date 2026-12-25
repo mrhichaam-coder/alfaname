@@ -62,6 +62,12 @@ import {
   type CloudflareCountryFilter,
 } from './server/cloudflareAi.ts';
 import { extractRemoteIp, verifyTurnstileToken } from './server/turnstile.ts';
+import {
+  BUYER_HOSTNAME_REGEX,
+  FindBuyersRequestSchema,
+  normalizeBuyerDomain,
+} from './shared/buyerFinderTypes.ts';
+import { runOutboundBuyerResearch } from './server/buyerFinder.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -174,8 +180,15 @@ function mapApiError(error: unknown): { status: number; message: string } {
       message: 'The configured AI model could not be found. Please check server configuration.',
     };
   }
+  if (errObj?.status === 504 || errObj?.statusCode === 504 || lower.includes('timed out')) {
+    return {
+      status: 504,
+      message: 'The AI research request timed out. Please try again or switch the API engine.',
+    };
+  }
+  const httpStatus = errObj?.statusCode ?? errObj?.status;
   return {
-    status: errObj?.statusCode && errObj.statusCode >= 400 && errObj.statusCode < 600 ? errObj.statusCode : 500,
+    status: httpStatus && httpStatus >= 400 && httpStatus < 600 ? httpStatus : 500,
     message: 'Unable to complete the request right now. Please try again in a moment.',
   };
 }
@@ -1827,6 +1840,57 @@ app.post('/api/domains/check-bulk', async (req, res) => {
     });
   } catch (error) {
     console.error(`[Alfa Name /check-bulk error] ${formatErrorForLog(error)}`);
+    const { status, message } = mapApiError(error);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.get('/api/domains/find-buyers/providers', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const geminiConfigured = Boolean(
+    process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY',
+  );
+  const cloudflareConfigured = isCloudflareAiConfigured();
+  res.json({ geminiConfigured, cloudflareConfigured });
+});
+
+app.post('/api/domains/find-buyers', async (req, res) => {
+  if (!checkCaptchaRateLimit('find-buyers', req, 15, 60_000)) {
+    res.status(429).json({
+      error: 'Too many buyer research requests. Please wait a minute and try again.',
+    });
+    return;
+  }
+
+  const parsedBody = FindBuyersRequestSchema.safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({
+      error: parsedBody.error.issues[0]?.message || 'Enter a valid domain name like coldrealty.com.',
+    });
+    return;
+  }
+
+  const normalizedDomain = normalizeBuyerDomain(parsedBody.data.domain);
+  if (!BUYER_HOSTNAME_REGEX.test(normalizedDomain)) {
+    res.status(400).json({
+      error: 'Enter a valid domain name like coldrealty.com.',
+    });
+    return;
+  }
+
+  try {
+    const report = await runOutboundBuyerResearch({
+      getGeminiClient,
+      domain: normalizedDomain,
+      keywords: parsedBody.data.keywords,
+      nicheHint: parsedBody.data.nicheHint,
+      askPrice: parsedBody.data.askPrice,
+      maxResults: parsedBody.data.maxResults,
+      provider: parsedBody.data.provider,
+    });
+    res.json(report);
+  } catch (error) {
+    console.error(`[Alfa Name /find-buyers error] ${formatErrorForLog(error)}`);
     const { status, message } = mapApiError(error);
     res.status(status).json({ error: message });
   }

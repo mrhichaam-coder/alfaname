@@ -139,4 +139,51 @@ describe('Cloudflare Workers AI helpers', () => {
     expect(result.fallbackUsed).toBe(false);
     expect(result.domains).toEqual(['austinplumber.com', 'denverroof.com']);
   });
+
+  it('retries with the next active Cloudflare model on HTTP 410 and parses OpenAI choices shape', async () => {
+    process.env.CLOUDFLARE_ACCOUNT_ID = 'acct_1234567890';
+    process.env.CLOUDFLARE_API_TOKEN = 'cf-test-token';
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ success: false, errors: [{ code: 5028, message: 'Model deprecated' }] }),
+          { status: 410, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: true,
+            result: {
+              choices: [
+                {
+                  index: 0,
+                  message: {
+                    role: 'assistant',
+                    content: '["PulseLedger.com", "MintScope.com"]',
+                  },
+                },
+              ],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const geminiFallback = vi.fn();
+    const result = await generateDomainsWithCloudflareFallback(
+      { mode: 'description', query: 'fintech ledger', country: 'All', extension: '.com' },
+      geminiFallback,
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0][0])).toContain('@cf/mistralai/mistral-small-3.1-24b-instruct');
+    expect(String(fetchMock.mock.calls[1][0])).toContain('@cf/meta/llama-4-scout-17b-16e-instruct');
+    expect(geminiFallback).not.toHaveBeenCalled();
+    expect(result.provider).toBe('cloudflare');
+    expect(result.domains).toEqual(['pulseledger.com', 'mintscope.com']);
+  });
 });

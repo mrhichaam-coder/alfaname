@@ -9,12 +9,31 @@ import {
   type GeoCountry,
 } from '../shared/domainTypes.ts';
 
-const CLOUDFLARE_MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+export const DEFAULT_CLOUDFLARE_MODELS = [
+  '@cf/mistralai/mistral-small-3.1-24b-instruct',
+  '@cf/meta/llama-4-scout-17b-16e-instruct',
+  '@cf/google/gemma-4-26b-a4b-it',
+] as const;
+const CLOUDFLARE_MODEL_ID_REGEX = /^@[a-z0-9-]+\/[a-z0-9._-]+\/[a-z0-9._-]+$/i;
 const CLOUDFLARE_ACCOUNT_ID_REGEX = /^[a-zA-Z0-9_-]{8,64}$/;
 const EXTENSION_REGEX = /^\.[a-z0-9]{2,15}$/i;
 const CLEAN_DOMAIN_REGEX =
   /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*\.(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
-const CLOUDFLARE_TIMEOUT_MS = 15000;
+const CLOUDFLARE_TIMEOUT_MS = 22000;
+
+function getCloudflareModelCandidates(): string[] {
+  const override = process.env.CLOUDFLARE_AI_MODEL?.trim();
+  const candidates: string[] = [];
+  if (override && CLOUDFLARE_MODEL_ID_REGEX.test(override)) {
+    candidates.push(override);
+  }
+  for (const model of DEFAULT_CLOUDFLARE_MODELS) {
+    if (!candidates.includes(model)) {
+      candidates.push(model);
+    }
+  }
+  return candidates;
+}
 
 export const ALLOWED_CLOUDFLARE_COUNTRIES = [
   'US',
@@ -236,7 +255,7 @@ export function buildCloudflareDomainPrompts(
  */
 export function stripThinkingAndFences(raw: string): string {
   let cleaned = raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<(?:think|thought)>[\s\S]*?<\/(?:think|thought)>/gi, '')
     .trim();
 
   if (cleaned.startsWith('```')) {
@@ -433,7 +452,182 @@ interface CloudflareWorkersAiApiResponse {
   errors?: Array<{ message?: string; code?: number }>;
   result?: {
     response?: unknown;
+    choices?: Array<{
+      message?: {
+        content?: unknown;
+      };
+    }>;
   };
+}
+
+function extractCloudflareText(payload: CloudflareWorkersAiApiResponse): unknown {
+  if (payload.result?.response !== undefined && payload.result.response !== null) {
+    return payload.result.response;
+  }
+  const choiceContent = payload.result?.choices?.[0]?.message?.content;
+  if (typeof choiceContent === 'string') {
+    return choiceContent;
+  }
+  if (Array.isArray(choiceContent)) {
+    const joined = choiceContent
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string') {
+          return (part as { text: string }).text;
+        }
+        return '';
+      })
+      .join('');
+    if (joined.trim()) return joined;
+  }
+  return undefined;
+}
+
+async function runCloudflareModelChain(params: {
+  systemPrompt: string;
+  userPrompt: string;
+  temperature: number;
+  maxTokens: number;
+  timeoutMs: number;
+  retryOnTimeout?: boolean;
+}): Promise<unknown> {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? '';
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim() ?? '';
+  const retryOnTimeout = params.retryOnTimeout ?? true;
+
+  if (!CLOUDFLARE_ACCOUNT_ID_REGEX.test(accountId) || !apiToken) {
+    throw new CloudflareAiError(
+      'Cloudflare Workers AI credentials are not configured.',
+      503,
+    );
+  }
+
+  const models = getCloudflareModelCandidates();
+  let lastError: CloudflareAiError | null = null;
+
+  for (let i = 0; i < models.length; i += 1) {
+    const model = models[i];
+    const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), params.timeoutMs);
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: 'system', content: params.systemPrompt },
+            { role: 'user', content: params.userPrompt },
+          ],
+          temperature: params.temperature,
+          max_tokens: params.maxTokens,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        let detail = '';
+        try {
+          const errPayload = (await response.json()) as CloudflareWorkersAiApiResponse;
+          const msg = errPayload.errors?.[0]?.message;
+          if (typeof msg === 'string' && msg.trim()) {
+            detail = ` (${msg.trim().slice(0, 140)})`;
+          }
+        } catch {
+          // Ignore non-JSON error body
+        }
+        const err = new CloudflareAiError(
+          `Cloudflare Workers AI (${model}) returned HTTP ${response.status}${detail}.`,
+          response.status,
+        );
+        // Retry with the next active model on deprecated/missing/server errors,
+        // while failing immediately on auth or account-level rate limits.
+        const shouldTryNext =
+          i < models.length - 1 &&
+          (response.status === 404 ||
+            response.status === 410 ||
+            response.status === 400 ||
+            response.status >= 500);
+        if (shouldTryNext) {
+          console.warn(
+            `[cloudflare-ai] ${model} failed (HTTP ${response.status}), trying fallback model ${models[i + 1]}.`,
+          );
+          lastError = err;
+          continue;
+        }
+        throw err;
+      }
+
+      const payload = (await response.json()) as CloudflareWorkersAiApiResponse;
+      const extracted = extractCloudflareText(payload);
+      if (payload.success === false || extracted === undefined) {
+        const errMsg = payload.errors?.[0]?.message || 'Cloudflare AI response missing result.';
+        const err = new CloudflareAiError(errMsg, 502);
+        if (i < models.length - 1) {
+          console.warn(
+            `[cloudflare-ai] ${model} returned empty/invalid result, trying fallback model ${models[i + 1]}.`,
+          );
+          lastError = err;
+          continue;
+        }
+        throw err;
+      }
+
+      return extracted;
+    } catch (err) {
+      if (err instanceof CloudflareAiError) {
+        lastError = err;
+        throw err;
+      }
+      const isAbort = (err as { name?: string })?.name === 'AbortError';
+      if (isAbort) {
+        lastError = new CloudflareAiError('Cloudflare Workers AI request timed out.', 504);
+      } else {
+        lastError = new CloudflareAiError(
+          err instanceof Error ? err.message : 'Network error calling Cloudflare Workers AI.',
+          502,
+        );
+      }
+      if (isAbort && !retryOnTimeout) {
+        throw lastError;
+      }
+      if (i < models.length - 1) {
+        console.warn(
+          `[cloudflare-ai] ${model} request error, trying fallback model ${models[i + 1]}.`,
+        );
+        continue;
+      }
+      throw lastError;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  throw lastError ?? new CloudflareAiError('Cloudflare Workers AI request failed.', 502);
+}
+
+export async function callCloudflareChatText(params: {
+  systemPrompt: string;
+  userPrompt: string;
+  temperature?: number;
+  maxTokens?: number;
+  timeoutMs?: number;
+  retryOnTimeout?: boolean;
+}): Promise<string> {
+  const raw = await runCloudflareModelChain({
+    systemPrompt: params.systemPrompt,
+    userPrompt: params.userPrompt,
+    temperature: params.temperature ?? 0.5,
+    maxTokens: params.maxTokens ?? 1800,
+    timeoutMs: Math.min(params.timeoutMs ?? CLOUDFLARE_TIMEOUT_MS, 30000),
+    retryOnTimeout: params.retryOnTimeout,
+  });
+  const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+  return stripThinkingAndFences(text);
 }
 
 export async function callCloudflareWorkersAi(
@@ -443,68 +637,19 @@ export async function callCloudflareWorkersAi(
     excludeDomains?: string[];
   },
 ): Promise<{ domains: string[]; ideas: DomainIdea[] }> {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() ?? '';
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim() ?? '';
+  const raw = await runCloudflareModelChain({
+    systemPrompt: prompts.systemPrompt,
+    userPrompt: prompts.userPrompt,
+    temperature: 0.7,
+    maxTokens: 512,
+    timeoutMs: CLOUDFLARE_TIMEOUT_MS,
+  });
 
-  if (!CLOUDFLARE_ACCOUNT_ID_REGEX.test(accountId) || !apiToken) {
-    throw new CloudflareAiError(
-      'Cloudflare Workers AI credentials are not configured.',
-      503,
-    );
-  }
-
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${CLOUDFLARE_MODEL}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), CLOUDFLARE_TIMEOUT_MS);
-
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messages: [
-          { role: 'system', content: prompts.systemPrompt },
-          { role: 'user', content: prompts.userPrompt },
-        ],
-        temperature: 0.7,
-        max_tokens: 512,
-      }),
-      signal: controller.signal,
-    });
-
-    if (!response.ok) {
-      throw new CloudflareAiError(
-        `Cloudflare Workers AI returned HTTP ${response.status}.`,
-        response.status,
-      );
-    }
-
-    const payload = (await response.json()) as CloudflareWorkersAiApiResponse;
-    if (payload.success === false || payload.result?.response === undefined) {
-      const errMsg = payload.errors?.[0]?.message || 'Cloudflare AI response missing result.';
-      throw new CloudflareAiError(errMsg, 502);
-    }
-
-    return parseDomainStringsFromAiOutput(payload.result.response, {
-      defaultExtension: prompts.extension,
-      mode: options.mode,
-      excludeDomains: options.excludeDomains,
-    });
-  } catch (error) {
-    if (error instanceof CloudflareAiError) throw error;
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new CloudflareAiError('Cloudflare Workers AI request timed out.', 504);
-    }
-    throw new CloudflareAiError(
-      error instanceof Error ? error.message : 'Network error calling Cloudflare Workers AI.',
-      502,
-    );
-  } finally {
-    clearTimeout(timeout);
-  }
+  return parseDomainStringsFromAiOutput(raw, {
+    defaultExtension: prompts.extension,
+    mode: options.mode,
+    excludeDomains: options.excludeDomains,
+  });
 }
 
 export async function generateDomainsWithCloudflareFallback(

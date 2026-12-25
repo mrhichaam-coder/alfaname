@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Target,
 } from 'lucide-react';
 
 export type WorkspaceTab =
@@ -16,6 +17,7 @@ export type WorkspaceTab =
   | 'two-words'
   | 'geo'
   | 'checker'
+  | 'find-buyer'
   | 'appraisal'
   | 'articles'
   | 'privacy'
@@ -49,6 +51,7 @@ export function Header({
     { id: 'description', label: 'Description', icon: Sparkles },
     { id: 'two-words', label: 'Two Words', icon: Layers },
     { id: 'geo', label: 'Geo', icon: MapPin },
+    { id: 'find-buyer', label: 'Find Buyer', icon: Target },
     { id: 'articles', label: 'Articles', icon: BookOpen },
     { id: 'appraisal', label: 'Appraisal', icon: BadgeDollarSign },
   ];
