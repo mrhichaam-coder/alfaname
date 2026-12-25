@@ -69,8 +69,8 @@ import {
 } from './shared/buyerFinderTypes.ts';
 import { runOutboundBuyerResearch } from './server/buyerFinder.ts';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = import.meta.url ? fileURLToPath(import.meta.url) : '';
+const __dirname = __filename ? path.dirname(__filename) : process.cwd();
 
 const PORT = Number(process.env.PORT) || 3000;
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
@@ -2033,8 +2033,9 @@ function shouldInjectSeoHtml(req: express.Request): boolean {
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
 
-  if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
+  if (!isProd && !process.env.VERCEL) {
+    const vitePkg = 'vite';
+    const { createServer: createViteServer } = await import(/* @vite-ignore */ vitePkg);
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -2083,6 +2084,7 @@ export { app };
 
 const isDirectEntry =
   !process.env.VERCEL &&
+  Boolean(__filename) &&
   Boolean(process.argv[1]) &&
   path.resolve(process.argv[1]) === path.resolve(__filename);
 
