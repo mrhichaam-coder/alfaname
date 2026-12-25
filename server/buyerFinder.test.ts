@@ -3,9 +3,14 @@ import {
   computeWeightedBuyerScore,
   deriveBuyerTier,
   extractDomainKeywords,
+  FindBuyersRequestSchema,
   sanitizeExternalUrl,
 } from '../shared/buyerFinderTypes.ts';
-import { normalizeBuyerResponse, runOutboundBuyerResearch } from './buyerFinder.ts';
+import {
+  extractCitationSources,
+  normalizeBuyerResponse,
+  runOutboundBuyerResearch,
+} from './buyerFinder.ts';
 import type { GoogleGenAI } from '@google/genai';
 
 const mockBuyerPayload = (company: string, currentDomain: string) => ({
@@ -132,85 +137,140 @@ describe('Find a Buyer scoring and normalization', () => {
     expect(out.providerUsed).toBe('gemini');
     expect(out.fallbackUsed).toBe(false);
   });
+
+  it('extracts Google Search sources from both google_search_result and url_citation steps', () => {
+    const sources = extractCitationSources({
+      steps: [
+        {
+          type: 'google_search_result',
+          result: [{ title: 'Coldwell Banker', url: 'https://www.coldwellbanker.com/' }],
+        },
+        {
+          type: 'model_output',
+          content: [
+            {
+              type: 'text',
+              annotations: [
+                { type: 'url_citation', title: 'Example Realty', url: 'https://examplerealty.io' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    expect(sources).toEqual([
+      { title: 'Coldwell Banker', url: 'https://www.coldwellbanker.com/' },
+      { title: 'Example Realty', url: 'https://examplerealty.io/' },
+    ]);
+  });
 });
 
-describe('Find a Buyer API switching', () => {
-  it('switches automatically from Gemini to Cloudflare AI on 429 rate limit', async () => {
+describe('Find a Buyer Google Search-only enforcement', () => {
+  it('invokes Gemini interactions with google_search tool and disables SDK retry stall', async () => {
+    const recordedTools: unknown[] = [];
+    const recordedOptions: unknown[] = [];
+    const fakeClient = {
+      interactions: {
+        create: async (opts: Record<string, unknown>, reqOpts?: Record<string, unknown>) => {
+          recordedTools.push(opts.tools);
+          recordedOptions.push(reqOpts);
+          return {
+            output_text: JSON.stringify(mockBuyerPayload('Top Fit Search', 'topfit.io')),
+            steps: [
+              {
+                type: 'google_search_result',
+                result: [{ title: 'Top Fit Search', url: 'https://topfit.io/' }],
+              },
+            ],
+          };
+        },
+      },
+    } as unknown as GoogleGenAI;
+
     const out = await runOutboundBuyerResearch({
-      getGeminiClient: unusedGeminiClient,
+      getGeminiClient: () => fakeClient,
       domain: 'topfit.com',
       maxResults: 6,
-      provider: 'auto',
       geminiConfiguredOverride: true,
-      cloudflareConfiguredOverride: true,
-      runGeminiOverride: async () => {
-        const err = new Error('Too many requests') as Error & { status?: number };
-        err.status = 429;
-        throw err;
-      },
-      runCloudflareOverride: async () =>
-        normalizeBuyerResponse(mockBuyerPayload('Top Fit CF', 'topfit.co'), 'topfit.com', [], 6, {
-          providerUsed: 'cloudflare',
-        }),
     });
 
-    expect(out.providerUsed).toBe('cloudflare');
-    expect(out.fallbackUsed).toBe(true);
-    expect(out.fallbackReason).toContain('Gemini');
-    expect(out.fallbackReason).toContain('rate limit reached');
-    expect(out.grounded).toBe(false);
-    expect(out.buyers[0].companyName).toBe('Top Fit CF');
-  });
-
-  it('switches from Cloudflare AI to Gemini when Cloudflare fails', async () => {
-    const out = await runOutboundBuyerResearch({
-      getGeminiClient: unusedGeminiClient,
-      domain: 'topfit.com',
-      maxResults: 6,
-      provider: 'cloudflare',
-      geminiConfiguredOverride: true,
-      cloudflareConfiguredOverride: true,
-      runCloudflareOverride: async () => {
-        throw new Error('upstream error');
-      },
-      runGeminiOverride: async () =>
-        normalizeBuyerResponse(
-          mockBuyerPayload('Top Fit Gemini', 'topfit.io'),
-          'topfit.com',
-          [{ title: 'Top Fit', url: 'https://topfit.io' }],
-          6,
-          { providerUsed: 'gemini' },
-        ),
+    expect(recordedTools).toEqual([[{ type: 'google_search' }]]);
+    expect(recordedOptions[0]).toMatchObject({
+      retries: { strategy: 'none' },
+      timeout_ms: 22000,
     });
-
     expect(out.providerUsed).toBe('gemini');
-    expect(out.fallbackUsed).toBe(true);
-    expect(out.fallbackReason).toContain('Cloudflare AI');
+    expect(out.fallbackUsed).toBe(false);
     expect(out.grounded).toBe(true);
+    expect(out.sources[0]?.url).toBe('https://topfit.io/');
+    expect(out.buyers[0].companyName).toBe('Top Fit Search');
   });
 
-  it('skips an unconfigured primary provider directly and reports fallback reason', async () => {
-    let geminiCalled = false;
-    const out = await runOutboundBuyerResearch({
-      getGeminiClient: unusedGeminiClient,
-      domain: 'topfit.com',
-      maxResults: 6,
-      provider: 'auto',
-      geminiConfiguredOverride: false,
-      cloudflareConfiguredOverride: true,
-      runGeminiOverride: async () => {
-        geminiCalled = true;
-        throw new Error('should not be called');
+  it('falls back cleanly to Google Search/News/Suggest context when google_search grounding hits 429 quota', async () => {
+    let calls = 0;
+    const fakeClient = {
+      interactions: {
+        create: async (opts: Record<string, unknown>) => {
+          calls += 1;
+          if (Array.isArray(opts.tools) && opts.tools.length > 0) {
+            const err = new Error('429 You exceeded your current quota') as Error & {
+              statusCode?: number;
+            };
+            err.statusCode = 429;
+            throw err;
+          }
+          return {
+            output_text: JSON.stringify(mockBuyerPayload('Coldwell Banker Realty', 'coldwellbanker.com')),
+          };
+        },
       },
-      runCloudflareOverride: async () =>
-        normalizeBuyerResponse(mockBuyerPayload('Direct CF', 'topfit.net'), 'topfit.com', [], 6, {
-          providerUsed: 'cloudflare',
-        }),
+    } as unknown as GoogleGenAI;
+
+    const out = await runOutboundBuyerResearch({
+      getGeminiClient: () => fakeClient,
+      domain: 'coldrealty.com',
+      maxResults: 6,
+      geminiConfiguredOverride: true,
+      gatherGoogleContextOverride: async () => ({
+        searchHits: [
+          {
+            title: 'Coldwell Banker Realty Growth Report',
+            url: 'https://news.google.com/rss/articles/example',
+            sourceLabel: 'Inman',
+          },
+        ],
+        suggestions: ['coldwell realty'],
+        liveTldHits: [{ domain: 'coldrealty.co', url: 'https://coldrealty.co/', pageTitle: 'Cold Realty' }],
+        sources: [
+          { title: 'Coldwell Banker Realty Growth Report (Inman)', url: 'https://news.google.com/rss/articles/example' },
+        ],
+      }),
     });
 
-    expect(geminiCalled).toBe(false);
-    expect(out.providerUsed).toBe('cloudflare');
-    expect(out.fallbackUsed).toBe(true);
-    expect(out.fallbackReason).toContain('not configured');
+    expect(calls).toBe(2);
+    expect(out.grounded).toBe(true);
+    expect(out.sources).toHaveLength(1);
+    expect(out.buyers[0].companyName).toBe('Coldwell Banker Realty');
+  });
+
+  it('rejects non-Google-Search provider choices at request validation', () => {
+    const parsed = FindBuyersRequestSchema.safeParse({
+      domain: 'coldrealty.com',
+      provider: 'cloudflare',
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it('fails cleanly with 503 instead of using ungrounded fallbacks when GEMINI_API_KEY is missing', async () => {
+    await expect(
+      runOutboundBuyerResearch({
+        getGeminiClient: unusedGeminiClient,
+        domain: 'topfit.com',
+        maxResults: 6,
+        geminiConfiguredOverride: false,
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 503,
+    });
   });
 });

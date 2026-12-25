@@ -17,18 +17,25 @@ import {
   type FindBuyersResponse,
   type NameMatchType,
 } from '../shared/buyerFinderTypes.ts';
-import {
-  callCloudflareChatText,
-  isCloudflareAiConfigured,
-  stripThinkingAndFences,
-} from './cloudflareAi.ts';
 import { attachDevelopedWebsiteStatus } from './websiteCheck.ts';
+import { gatherGoogleBuyerContext, type GoogleBuyerContext } from './googleSearch.ts';
 
 const GROUNDED_PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const GROUNDED_FALLBACK_MODEL = 'gemini-4-hydrogen';
 
+function stripMarkdownFences(raw: string): string {
+  const withoutThinking = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  if (withoutThinking.startsWith('```')) {
+    return withoutThinking
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/, '')
+      .trim();
+  }
+  return withoutThinking;
+}
+
 function extractJsonObject(raw: string): string {
-  const stripped = stripThinkingAndFences(raw);
+  const stripped = stripMarkdownFences(raw);
   const start = stripped.indexOf('{');
   const end = stripped.lastIndexOf('}');
   if (start !== -1 && end > start) {
@@ -81,7 +88,27 @@ function normalizeAffordabilityLevel(value: unknown, score: number): Affordabili
   return 'Low';
 }
 
-function extractCitationSources(interaction: unknown): BuyerSourceLink[] {
+function addUniqueSource(
+  sources: BuyerSourceLink[],
+  seen: Set<string>,
+  rawUrl: unknown,
+  rawTitle?: unknown,
+): void {
+  if (typeof rawUrl !== 'string') return;
+  const safeUrl = sanitizeExternalUrl(rawUrl);
+  if (!safeUrl || seen.has(safeUrl) || sources.length >= 16) return;
+  seen.add(safeUrl);
+  const fallbackHost = new URL(safeUrl).hostname.replace(/^www\./, '');
+  sources.push({
+    title:
+      typeof rawTitle === 'string' && rawTitle.trim()
+        ? rawTitle.trim().slice(0, 140)
+        : fallbackHost,
+    url: safeUrl,
+  });
+}
+
+export function extractCitationSources(interaction: unknown): BuyerSourceLink[] {
   const seen = new Set<string>();
   const sources: BuyerSourceLink[] = [];
   const steps = (interaction as { steps?: unknown[] })?.steps;
@@ -89,7 +116,18 @@ function extractCitationSources(interaction: unknown): BuyerSourceLink[] {
 
   for (const step of steps) {
     if (!step || typeof step !== 'object') continue;
-    const s = step as { type?: string; content?: unknown[] };
+    const s = step as { type?: string; content?: unknown[]; result?: unknown[] };
+
+    if (s.type === 'google_search_result') {
+      const items = Array.isArray(s.result) ? s.result : Array.isArray(s.content) ? s.content : [];
+      for (const item of items) {
+        if (!item || typeof item !== 'object') continue;
+        const r = item as { url?: unknown; title?: unknown };
+        addUniqueSource(sources, seen, r.url, r.title);
+      }
+      continue;
+    }
+
     if (s.type !== 'model_output' || !Array.isArray(s.content)) continue;
     for (const block of s.content) {
       if (!block || typeof block !== 'object') continue;
@@ -99,23 +137,24 @@ function extractCitationSources(interaction: unknown): BuyerSourceLink[] {
         if (!ann || typeof ann !== 'object') continue;
         const a = ann as { type?: string; url?: string; title?: string };
         if (a.type === 'url_citation' && a.url) {
-          const safeUrl = sanitizeExternalUrl(a.url);
-          if (!safeUrl || seen.has(safeUrl)) continue;
-          seen.add(safeUrl);
-          const fallbackHost = new URL(safeUrl).hostname.replace(/^www\./, '');
-          sources.push({
-            title:
-              typeof a.title === 'string' && a.title.trim()
-                ? a.title.trim().slice(0, 140)
-                : fallbackHost,
-            url: safeUrl,
-          });
-          if (sources.length >= 16) return sources;
+          addUniqueSource(sources, seen, a.url, a.title);
         }
       }
     }
   }
   return sources;
+}
+
+function hasGoogleSearchStep(interaction: unknown): boolean {
+  const steps = (interaction as { steps?: unknown[] })?.steps;
+  if (!Array.isArray(steps)) return false;
+  return steps.some(
+    (step) =>
+      Boolean(step) &&
+      typeof step === 'object' &&
+      ((step as { type?: string }).type === 'google_search_call' ||
+        (step as { type?: string }).type === 'google_search_result'),
+  );
 }
 
 export function normalizeBuyerResponse(
@@ -128,6 +167,7 @@ export function normalizeBuyerResponse(
     fallbackUsed?: boolean;
     fallbackReason?: string;
     keywords?: string[];
+    searchGrounded?: boolean;
   } = {},
 ): FindBuyersResponse {
   const effectiveKeywords =
@@ -273,7 +313,7 @@ export function normalizeBuyerResponse(
         summary:
           typeof leadObj.summary === 'string' && leadObj.summary.trim()
             ? leadObj.summary.trim().slice(0, 240)
-            : 'Public leadership and outreach path researched from open web sources.',
+            : 'Public leadership and outreach path researched from Google Search results.',
         decisionMakers,
       },
       suggestedPitch: {
@@ -310,8 +350,8 @@ export function normalizeBuyerResponse(
     executiveSummary:
       typeof obj.executiveSummary === 'string' && obj.executiveSummary.trim()
         ? obj.executiveSummary.trim().slice(0, 420)
-        : `Identified ${ranked.length} companies matching "${effectiveKeywords.join('", "')}" across name usage, estimated affordability, and public leadership for ${domain}.`,
-    grounded: sources.length > 0,
+        : `Identified ${ranked.length} companies from Google Search matching "${effectiveKeywords.join('", "')}" across name usage, estimated affordability, and public leadership for ${domain}.`,
+    grounded: Boolean(meta.searchGrounded || sources.length > 0),
     providerUsed: meta.providerUsed ?? 'gemini',
     fallbackUsed: Boolean(meta.fallbackUsed),
     ...(meta.fallbackReason ? { fallbackReason: meta.fallbackReason } : {}),
@@ -320,15 +360,12 @@ export function normalizeBuyerResponse(
   };
 }
 
-function buildBuyerPrompts(params: {
+function buildGoogleSearchBuyerPrompts(params: {
   domain: string;
   keywords: string[];
-  nicheHint?: string;
-  askPrice?: string;
   maxResults: number;
-  withWebSearch: boolean;
 }): { systemInstruction: string; prompt: string } {
-  const { domain, keywords, nicheHint, askPrice, maxResults, withWebSearch } = params;
+  const { domain, keywords, maxResults } = params;
   const dotIdx = domain.indexOf('.');
   const coreLabel = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
   const kwList = keywords.length > 0 ? keywords : [coreLabel];
@@ -336,73 +373,121 @@ function buildBuyerPrompts(params: {
 
   const systemInstruction = [
     'You are Alfa Name Outbound Buyer Researcher, an expert domain aftermarket analyst.',
-    withWebSearch
-      ? 'Use Google Search grounding to find REAL, active companies and brands that would genuinely be better off owning the target domain.'
-      : 'Identify realistic, well-known active companies or buyer archetypes that would genuinely be better off owning the target domain. Do NOT fabricate private emails, fake funding rounds, or unverifiable URLs—if a detail is uncertain, write "Not publicly specified" and suggest how to verify it publicly.',
+    'GOOGLE SEARCH ONLY: You MUST run Google Search queries via the google_search tool to discover and verify every prospect. ONLY return real, active companies and real websites that appear in Google Search results. NEVER guess, extrapolate, or invent company names, domains, URLs, funding figures, or emails.',
     `STRICT KEYWORD REQUIREMENT: Every prospect MUST actively use the domain keywords (${kwDisplay}) — ideally ALL of them together or at least one core keyword verbatim in its brand name, domain name, product name, or core service. Do NOT include unrelated companies.`,
     'Structure your research around EXACTLY 3 topics for every buyer:',
-    '1. usesName — Who uses the name: exact matches on weaker TLDs (.io, .co, .net, .ai, .org, ccTLDs), modifier domains (get*, try*, my*, hyphens), partial brand matches, product names, or exact category keyword users. Explicitly state which domain keyword(s) they use.',
-    '2. affordability — Who could afford it: public funding rounds, revenue/pricing indicators, team size, market maturity, or active growth/ad spend signals.',
-    '3. leadership — Who runs it: real publicly named Founders, CEOs, CMOs, or VPs of Marketing/Growth (or the exact decision-maker roles to search for on LinkedIn if not confirmed). NEVER fabricate private email addresses or phone numbers.',
+    '1. usesName — Who uses the name: exact matches on weaker TLDs (.io, .co, .net, .ai, .org, ccTLDs), modifier domains (get*, try*, my*, hyphens), partial brand matches, product names, or exact category keyword users verified in Google Search. Explicitly state which domain keyword(s) they use.',
+    '2. affordability — Who could afford it: public funding rounds, revenue/pricing indicators, team size, market maturity, or active growth signals found in Google Search.',
+    '3. leadership — Who runs it: real publicly named Founders, CEOs, CMOs, or VPs of Marketing/Growth (or the exact decision-maker roles to search for on LinkedIn if not confirmed in search results). NEVER fabricate private email addresses or phone numbers.',
     'Return ONLY a valid JSON object matching the requested structure (no markdown commentary outside JSON).',
   ].join('\n');
 
   const prompt = [
-    `Research up to ${maxResults} outbound buyer prospects for the domain: ${domain} (core name: "${coreLabel}").`,
-    `Exact domain keywords to search and match: ${kwDisplay}.`,
-    nicheHint ? `Optional niche/industry focus: ${nicheHint}.` : '',
-    askPrice ? `Optional target asking price context for affordability scoring: ${askPrice}.` : '',
-    'Cover:',
-    `- Companies operating "${coreLabel}" or combining ${kwDisplay} on alternative TLDs or modified domains (e.g. get${coreLabel}.com, ${coreLabel}app.com, ${coreLabel}.io, ${coreLabel}.co, ${kwList.join('-')}.com).`,
-    `- Active businesses whose brand, flagship product, or main service directly uses the keyword(s) ${kwDisplay}.`,
-    '- Funding/size/maturity signals showing who can realistically afford the domain upgrade.',
-    '- Decision-maker roles or publicly named leaders (Founder, CEO, CMO, Head of Marketing) who run each company.',
-    '',
-    'Return ONLY a valid JSON object matching the exact schema below (no commentary outside JSON):',
+    `Use Google Search to find up to ${maxResults} real outbound buyer prospects for the domain: ${domain} (core name: "${coreLabel}").`,
+    `Exact domain keywords to search on Google and match: ${kwDisplay}.`,
+    'Search Google for:',
+    `- Real active businesses operating "${coreLabel}" or combining ${kwDisplay} on alternative TLDs or modified domains (e.g. "${coreLabel}" site:.io OR site:.co OR get${coreLabel} OR ${coreLabel}app).`,
+    `- Active commercial brands whose company name, flagship product, or main service directly uses ${kwDisplay}.`,
+    '- Public funding, company size, or commercial activity showing who can realistically afford the domain upgrade.',
+    '- Publicly named leaders (Founder, CEO, CMO, Head of Marketing) running each company.',
+    'Keep each summary concise (under 25 words) and return ONLY a valid JSON object matching this exact schema:',
     '{"executiveSummary":"1-2 sentences","buyers":[{"companyName":"Name","currentDomain":"domain.io","websiteUrl":"https://domain.io","industry":"SaaS","location":"City, Country","whyBetterOff":"1 crisp sentence","usesName":{"score":88,"matchType":"Exact Match (Other TLD)","summary":"Short summary naming matched keywords","signals":["sig1"]},"affordability":{"score":76,"level":"High","companyStage":"Series A","estimatedSize":"25-80","summary":"Short summary","signals":["sig1"]},"leadership":{"score":72,"summary":"Short summary","decisionMakers":[{"name":"Name","role":"CEO","channelHint":"LinkedIn"}]}}]}',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].join('\n');
 
   return { systemInstruction, prompt };
 }
 
-function buildCompactCloudflarePrompt(params: {
+function buildGoogleContextSynthesisPrompts(params: {
   domain: string;
   keywords: string[];
-  nicheHint?: string;
-  askPrice?: string;
-  batchSize: number;
-  focusAngle: string;
-}): { systemPrompt: string; userPrompt: string } {
-  const dotIdx = params.domain.indexOf('.');
-  const coreLabel = dotIdx > 0 ? params.domain.slice(0, dotIdx) : params.domain;
-  const kwList = params.keywords.length > 0 ? params.keywords : [coreLabel];
+  maxResults: number;
+  context: GoogleBuyerContext;
+}): { systemInstruction: string; prompt: string } {
+  const { domain, keywords, maxResults, context } = params;
+  const dotIdx = domain.indexOf('.');
+  const coreLabel = dotIdx > 0 ? domain.slice(0, dotIdx) : domain;
+  const kwList = keywords.length > 0 ? keywords : [coreLabel];
   const kwDisplay = kwList.map((k) => `"${k}"`).join(', ');
 
-  const systemPrompt =
-    `You are a domain aftermarket analyst. Every suggested company MUST actually contain or directly use the domain keywords (${kwDisplay}) in its name, domain, or core product. Skip unrelated companies. Return ONLY minified valid JSON matching the exact schema requested. No markdown prose, no fabricated private emails.`;
-  const userPrompt = [
-    `Find ${params.batchSize} real companies that actively use the keywords ${kwDisplay} and would benefit from owning ${params.domain} ("${coreLabel}").`,
-    params.nicheHint ? `Niche: ${params.nicheHint}.` : '',
-    params.askPrice ? `Target price: ${params.askPrice}.` : '',
-    params.focusAngle,
-    `In usesName.summary state which keyword(s) from ${kwDisplay} the company uses.`,
-    'Every string under 12 words. Use "Not publicly specified" if uncertain.',
-    'JSON schema (omit suggestedPitch):',
-    '{"executiveSummary":"1 sentence","buyers":[{"companyName":"","currentDomain":"","industry":"","location":"","whyBetterOff":"","usesName":{"score":80,"matchType":"Exact Match (Other TLD)|Modifier / Prefix-Suffix|Partial Brand Match|Product / Feature Name|Keyword / Category User","summary":"","signals":[""]},"affordability":{"score":70,"level":"High|Medium|Low","companyStage":"","estimatedSize":"","summary":"","signals":[""]},"leadership":{"score":65,"summary":"","decisionMakers":[{"name":"","role":"","channelHint":"LinkedIn"}]}}]}',
-  ]
-    .filter(Boolean)
-    .join('\n');
-  return { systemPrompt, userPrompt };
+  const searchLines =
+    context.searchHits.length > 0
+      ? context.searchHits
+          .map(
+            (h, idx) =>
+              `[${idx + 1}] ${h.title} | ${h.url}${h.snippet ? ` — ${h.snippet}` : ''}`,
+          )
+          .join('\n')
+      : 'None returned.';
+
+  const liveTldLines =
+    context.liveTldHits.length > 0
+      ? context.liveTldHits
+          .map(
+            (l) =>
+              `- ${l.domain} (${l.url})${l.pageTitle ? ` — Title: "${l.pageTitle}"` : ''}`,
+          )
+          .join('\n')
+      : 'None active on common exact TLD variants.';
+
+  const suggestionLine =
+    context.suggestions.length > 0 ? context.suggestions.join(', ') : 'None';
+
+  const systemInstruction = [
+    'You are Alfa Name Outbound Buyer Researcher, an expert domain aftermarket analyst.',
+    'Analyze the real Google Search, Google News, Google Autocomplete, and live domain check findings below to identify REAL, active companies and brands that would genuinely be better off owning the target domain.',
+    `STRICT KEYWORD REQUIREMENT: Every prospect MUST actively use the domain keywords (${kwDisplay}) — ideally ALL of them together or at least one core keyword verbatim in its brand name, domain name, product name, or core service. Do NOT include unrelated companies.`,
+    'Prioritize real companies present in the Google Search / Google News / live website findings below, plus well-known verified commercial brands operating on alternative TLDs or modified domains that match the exact keywords. NEVER fabricate private emails or fake URLs.',
+    'Structure every buyer across EXACTLY 3 topics:',
+    '1. usesName — Who uses the name (matching exact keywords on weaker TLDs, modifier domains, brand/product names).',
+    '2. affordability — Who could afford it (company stage, public funding, size, commercial pricing signals).',
+    '3. leadership — Who runs it (real publicly known CEO/Founder/CMO or role to target on LinkedIn).',
+    'Return ONLY a valid JSON object matching the requested schema (no markdown commentary outside JSON).',
+  ].join('\n');
+
+  const prompt = [
+    `Identify and rank up to ${maxResults} real outbound buyer prospects for ${domain} (keywords: ${kwDisplay}).`,
+    '',
+    'LIVE GOOGLE SEARCH & GOOGLE NEWS RESULTS:',
+    searchLines,
+    '',
+    'GOOGLE AUTOCOMPLETE SEARCH ENTITIES:',
+    suggestionLine,
+    '',
+    'LIVE DEVELOPED ALTERNATIVE-TLD / MODIFIER WEBSITES:',
+    liveTldLines,
+    '',
+    'Keep each summary concise (under 25 words) and return ONLY valid JSON matching this exact schema:',
+    '{"executiveSummary":"1-2 sentences","buyers":[{"companyName":"Name","currentDomain":"domain.io","websiteUrl":"https://domain.io","industry":"SaaS","location":"City, Country","whyBetterOff":"1 crisp sentence","usesName":{"score":88,"matchType":"Exact Match (Other TLD)","summary":"Short summary naming matched keywords","signals":["sig1"]},"affordability":{"score":76,"level":"High","companyStage":"Series A","estimatedSize":"25-80","summary":"Short summary","signals":["sig1"]},"leadership":{"score":72,"summary":"Short summary","decisionMakers":[{"name":"Name","role":"CEO","channelHint":"LinkedIn"}]}}]}',
+  ].join('\n');
+
+  return { systemInstruction, prompt };
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+function isQuotaOrRateLimitError(err: unknown): boolean {
+  const status = (err as { status?: number; statusCode?: number })?.status ??
+    (err as { statusCode?: number })?.statusCode;
+  if (status === 429) return true;
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return (
+    msg.includes('429') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('exceeded your current quota') ||
+    msg.includes('rate limit')
+  );
+}
+
+function withTimeout<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number,
+  label: string,
+): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   return Promise.race([
-    promise,
+    run(controller.signal),
     new Promise<T>((_, reject) => {
       timer = setTimeout(() => {
+        controller.abort();
         const err = new Error(`${label} timed out after ${Math.round(timeoutMs / 1000)}s.`) as Error & {
           status?: number;
         };
@@ -415,269 +500,195 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
   });
 }
 
-function summarizeProviderError(err: unknown): string {
+function isNonRetryableAuthError(err: unknown): boolean {
   const status = (err as { status?: number; statusCode?: number })?.status ??
     (err as { statusCode?: number })?.statusCode;
-  if (status === 410) return 'model retired';
-  if (status === 429) return 'rate limit reached';
-  if (status === 503) return 'not configured';
-  if (status === 504) return 'request timed out';
-  const msg = err instanceof Error ? err.message : '';
-  const lower = msg.toLowerCase();
-  if (lower.includes('quota') || msg.includes('429')) return 'quota reached';
-  if (lower.includes('not configured')) return 'not configured';
-  if (lower.includes('timed out')) return 'request timed out';
-  if (lower.includes('json')) return 'invalid JSON response';
-  return 'provider unavailable';
+  if (status === 401 || status === 403 || status === 503) return true;
+  const msg = err instanceof Error ? err.message.toLowerCase() : '';
+  return msg.includes('api_key_invalid') || msg.includes('gemini_api_key is not configured');
 }
 
 export async function runOutboundBuyerResearch(params: {
   getGeminiClient: () => GoogleGenAI;
   domain: string;
   keywords?: string[];
-  nicheHint?: string;
-  askPrice?: string;
   maxResults: number;
   provider?: BuyerProviderChoice;
   // Injectable overrides for deterministic unit tests
   runGeminiOverride?: () => Promise<FindBuyersResponse>;
-  runCloudflareOverride?: () => Promise<FindBuyersResponse>;
   geminiConfiguredOverride?: boolean;
-  cloudflareConfiguredOverride?: boolean;
+  gatherGoogleContextOverride?: (domain: string, keywords: string[]) => Promise<GoogleBuyerContext>;
 }): Promise<FindBuyersResponse> {
-  const choice: BuyerProviderChoice = params.provider ?? 'auto';
   const providedKeywords = normalizeKeywordList(params.keywords);
   const keywords =
     providedKeywords.length > 0 ? providedKeywords : extractDomainKeywords(params.domain);
-  const kwJoined = keywords.join(' + ');
 
   const geminiConfigured =
     params.geminiConfiguredOverride ??
     Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY');
-  const cloudflareConfigured = params.cloudflareConfiguredOverride ?? isCloudflareAiConfigured();
 
-  const runGemini =
+  if (!geminiConfigured) {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.') as Error & {
+      statusCode?: number;
+    };
+    err.statusCode = 503;
+    throw err;
+  }
+
+  const runGoogleSearchResearch =
     params.runGeminiOverride ??
     (async (): Promise<FindBuyersResponse> => {
       const ai = params.getGeminiClient();
-      const { systemInstruction, prompt } = buildBuyerPrompts({
+      const { systemInstruction, prompt } = buildGoogleSearchBuyerPrompts({
         domain: params.domain,
         keywords,
-        nicheHint: params.nicheHint,
-        askPrice: params.askPrice,
         maxResults: params.maxResults,
-        withWebSearch: true,
       });
 
       const modelsToTry = [GROUNDED_PRIMARY_MODEL, GROUNDED_FALLBACK_MODEL];
       let lastError: unknown;
 
+      // Pass 1: Built-in Gemini Google Search grounding tool.
       for (const model of modelsToTry) {
+        const timeoutMs = model === 'gemini-3.5-flash-lite' ? 22000 : 22000;
         try {
           const interaction = await withTimeout(
-            ai.interactions.create({
-              model,
-              input: prompt,
-              system_instruction: systemInstruction,
-              tools: [{ type: 'google_search' }],
-              generation_config: {
-                thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
-              },
-              store: false,
-            }),
-            model === 'gemini-3.5-flash-lite' ? 11000 : 18000,
-            `Gemini (${model})`,
+            (signal) =>
+              ai.interactions.create(
+                {
+                  model,
+                  input: prompt,
+                  system_instruction: systemInstruction,
+                  tools: [{ type: 'google_search' }],
+                  generation_config: {
+                    thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+                  },
+                  store: false,
+                },
+                {
+                  retries: { strategy: 'none' },
+                  timeout_ms: timeoutMs,
+                  fetch_options: { signal },
+                },
+              ),
+            timeoutMs + 500,
+            `Google Search (${model})`,
           );
 
           const outputText = interaction.output_text;
           if (!outputText || !outputText.trim()) {
-            throw new Error('Search research returned an empty response.');
+            throw new Error('Google Search research returned an empty response.');
           }
 
           const parsed = JSON.parse(extractJsonObject(outputText));
           const sources = extractCitationSources(interaction);
+          const searchGrounded = sources.length > 0 || hasGoogleSearchStep(interaction);
           const normalized = normalizeBuyerResponse(parsed, params.domain, sources, params.maxResults, {
             providerUsed: 'gemini',
             fallbackUsed: false,
             keywords,
+            searchGrounded,
           });
 
           if (normalized.buyers.length === 0) {
-            throw new Error('No verified buyer matches were found for this domain.');
+            throw new Error('No verified buyer matches were found in Google Search for this domain.');
           }
           return normalized;
         } catch (error) {
           lastError = error;
-          // If even the fast Gemini model timed out, fail over directly to fast parallel Cloudflare
-          // batches instead of spending another 18s on the heavier model.
-          const errStatus = (error as { status?: number })?.status;
-          if (model === 'gemini-3.5-flash-lite' && errStatus === 504 && cloudflareConfigured) {
+          if (isNonRetryableAuthError(error)) {
+            throw error;
+          }
+          if (isQuotaOrRateLimitError(error)) {
+            // Free-tier Google Search Grounding quota is project-wide; skip directly to Pass 2
+            // (server-side Google Search/News/Suggest + live website probing + Gemini synthesis).
             break;
           }
         }
       }
 
-      throw lastError ?? new Error('Unable to complete buyer research with Gemini.');
-    });
+      // Pass 2: Server-side Google Search/News/Autocomplete + live alternative-TLD probing,
+      // synthesized via Gemini without the rate-limited google_search grounding tool.
+      const context = await (
+        params.gatherGoogleContextOverride ?? gatherGoogleBuyerContext
+      )(params.domain, keywords);
+      const contextPrompts = buildGoogleContextSynthesisPrompts({
+        domain: params.domain,
+        keywords,
+        maxResults: params.maxResults,
+        context,
+      });
 
-  const runCloudflare =
-    params.runCloudflareOverride ??
-    (async (): Promise<FindBuyersResponse> => {
-      // Split larger buyer counts into parallel 2–3 buyer batches so Workers AI returns in ~6–12s
-      // instead of timing out generating 2,000+ sequential tokens.
-      const batchSizes: number[] = [];
-      let remaining = params.maxResults;
-      const chunkMax = params.maxResults <= 4 ? 2 : 3;
-      while (remaining > 0) {
-        const size = Math.min(chunkMax, remaining);
-        batchSizes.push(size);
-        remaining -= size;
-      }
+      for (const model of modelsToTry) {
+        try {
+          const interaction = await withTimeout(
+            (signal) =>
+              ai.interactions.create(
+                {
+                  model,
+                  input: contextPrompts.prompt,
+                  system_instruction: contextPrompts.systemInstruction,
+                  generation_config: {
+                    thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+                  },
+                  store: false,
+                },
+                {
+                  retries: { strategy: 'none' },
+                  timeout_ms: 18000,
+                  fetch_options: { signal },
+                },
+              ),
+            18500,
+            `Google Buyer Synthesis (${model})`,
+          );
 
-      const focusAngles = [
-        `Focus on companies combining ALL domain keywords (${kwJoined}) on alternative TLDs (.io, .co, .net, .ai) or modified domains.`,
-        `Focus on established brands whose name or flagship product uses the exact keywords (${keywords.join(', ')}).`,
-        `Focus on funded startups or commercial leaders whose core service matches the keywords (${keywords.join(', ')}).`,
-      ];
+          const outputText = interaction.output_text;
+          if (!outputText || !outputText.trim()) {
+            throw new Error('Buyer research synthesis returned an empty response.');
+          }
 
-      const batchResults = await Promise.allSettled(
-        batchSizes.map(async (batchSize, idx) => {
-          const { systemPrompt, userPrompt } = buildCompactCloudflarePrompt({
-            domain: params.domain,
-            keywords,
-            nicheHint: params.nicheHint,
-            askPrice: params.askPrice,
-            batchSize,
-            focusAngle: focusAngles[idx % focusAngles.length],
-          });
-          const text = await callCloudflareChatText({
-            systemPrompt,
-            userPrompt,
-            temperature: 0.3 + idx * 0.08,
-            maxTokens: 900,
-            timeoutMs: 25000,
-            retryOnTimeout: false,
-          });
-          const parsed = JSON.parse(extractJsonObject(text)) as {
-            executiveSummary?: string;
-            buyers?: unknown[];
-          };
-          return parsed;
-        }),
-      );
+          const parsed = JSON.parse(extractJsonObject(outputText));
+          const normalized = normalizeBuyerResponse(
+            parsed,
+            params.domain,
+            context.sources,
+            params.maxResults,
+            {
+              providerUsed: 'gemini',
+              fallbackUsed: false,
+              keywords,
+              searchGrounded: context.sources.length > 0,
+            },
+          );
 
-      const combinedBuyers: unknown[] = [];
-      const seenDomains = new Set<string>();
-      const seenNames = new Set<string>();
-      let summary = '';
-      let lastBatchErr: unknown = null;
-
-      for (const res of batchResults) {
-        if (res.status === 'rejected') {
-          lastBatchErr = res.reason;
-          continue;
-        }
-        if (!summary && typeof res.value?.executiveSummary === 'string' && res.value.executiveSummary.trim()) {
-          summary = res.value.executiveSummary.trim();
-        }
-        if (Array.isArray(res.value?.buyers)) {
-          for (const rawBuyer of res.value.buyers) {
-            if (!rawBuyer || typeof rawBuyer !== 'object') continue;
-            const rec = rawBuyer as Record<string, unknown>;
-            const domKey = String(rec.currentDomain ?? '')
-              .trim()
-              .toLowerCase()
-              .replace(/^https?:\/\//, '')
-              .replace(/^www\./, '')
-              .replace(/\/.*$/, '');
-            const nameKey = String(rec.companyName ?? '').trim().toLowerCase();
-            if (!domKey && !nameKey) continue;
-            if ((domKey && seenDomains.has(domKey)) || (nameKey && seenNames.has(nameKey))) continue;
-            if (domKey) seenDomains.add(domKey);
-            if (nameKey) seenNames.add(nameKey);
-            combinedBuyers.push(rawBuyer);
+          if (normalized.buyers.length === 0) {
+            throw new Error('No verified buyer matches were found in Google Search for this domain.');
+          }
+          return normalized;
+        } catch (error) {
+          lastError = error;
+          if (isNonRetryableAuthError(error)) {
+            throw error;
           }
         }
       }
 
-      if (combinedBuyers.length === 0) {
-        throw lastBatchErr ?? new Error('Cloudflare AI returned no buyer prospects for this domain.');
-      }
-
-      const normalized = normalizeBuyerResponse(
-        { executiveSummary: summary, buyers: combinedBuyers },
-        params.domain,
-        [],
-        params.maxResults,
-        {
-          providerUsed: 'cloudflare',
-          fallbackUsed: false,
-          keywords,
-        },
-      );
-
-      if (normalized.buyers.length === 0) {
-        throw new Error('Cloudflare AI returned no valid buyer prospects for this domain.');
-      }
-      return normalized;
+      throw lastError ?? new Error('Unable to complete Google Search buyer research.');
     });
 
-  // Build ordered attempt plan so the page switches cleanly between both APIs.
-  const order: BuyerProviderUsed[] =
-    choice === 'cloudflare' ? ['cloudflare', 'gemini'] : ['gemini', 'cloudflare'];
-
-  let firstFailure: { provider: BuyerProviderUsed; reason: string; error: unknown } | null = null;
-
-  for (const candidate of order) {
-    const isConfigured = candidate === 'gemini' ? geminiConfigured : cloudflareConfigured;
-    if (!isConfigured) {
-      if (!firstFailure) {
-        firstFailure = {
-          provider: candidate,
-          reason: 'not configured',
-          error: new Error(`${candidate} is not configured.`),
-        };
-      }
-      continue;
-    }
-
-    try {
-      const rawResult = candidate === 'gemini' ? await runGemini() : await runCloudflare();
-      const skipLiveCheck = Boolean(params.runGeminiOverride || params.runCloudflareOverride);
-      const result = skipLiveCheck
-        ? rawResult
-        : {
-            ...rawResult,
-            buyers: await attachDevelopedWebsiteStatus(rawResult.buyers),
-          };
-      if (firstFailure && firstFailure.provider !== candidate) {
-        return {
-          ...result,
-          providerUsed: candidate,
-          fallbackUsed: true,
-          fallbackReason: `Switched from ${firstFailure.provider === 'gemini' ? 'Gemini' : 'Cloudflare AI'} (${firstFailure.reason}).`,
-        };
-      }
-      return {
-        ...result,
-        providerUsed: candidate,
-        fallbackUsed: false,
+  const rawResult = await runGoogleSearchResearch();
+  const skipLiveCheck = Boolean(params.runGeminiOverride);
+  const result = skipLiveCheck
+    ? rawResult
+    : {
+        ...rawResult,
+        buyers: await attachDevelopedWebsiteStatus(rawResult.buyers),
       };
-    } catch (err) {
-      const reason = summarizeProviderError(err);
-      console.warn(
-        `[Alfa Name /find-buyers] ${candidate} failed (${reason}), attempting fallback if available.`,
-      );
-      if (!firstFailure) {
-        firstFailure = { provider: candidate, reason, error: err };
-      } else {
-        throw err;
-      }
-    }
-  }
 
-  throw (
-    firstFailure?.error ??
-    new Error('Neither Gemini nor Cloudflare Workers AI is configured on the server.')
-  );
+  return {
+    ...result,
+    providerUsed: 'gemini',
+    fallbackUsed: false,
+  };
 }

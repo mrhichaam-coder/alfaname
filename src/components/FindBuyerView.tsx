@@ -508,8 +508,6 @@ export function FindBuyerView() {
   const [domainInput, setDomainInput] = useState('');
   const [keywordsInput, setKeywordsInput] = useState('');
   const [keywordsEdited, setKeywordsEdited] = useState(false);
-  const [nicheHint, setNicheHint] = useState('');
-  const [askPrice, setAskPrice] = useState('');
   const [maxResults, setMaxResults] = useState<4 | 6 | 8>(6);
 
   const [isSearching, setIsSearching] = useState(false);
@@ -575,8 +573,6 @@ export function FindBuyerView() {
         body: JSON.stringify({
           domain: normalized,
           keywords: activeKeywords.length > 0 ? activeKeywords : undefined,
-          nicheHint: nicheHint.trim() || undefined,
-          askPrice: askPrice.trim() || undefined,
           maxResults,
         }),
       });
@@ -729,7 +725,7 @@ export function FindBuyerView() {
         }}
         className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 dark:border-[#242424] dark:bg-[#0D0D0D]"
       >
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[1.35fr_1fr_0.9fr_0.65fr_0.5fr_auto] md:items-end">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[1.4fr_1.1fr_0.65fr_auto] md:items-end">
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
               Domain to Sell
@@ -755,32 +751,6 @@ export function FindBuyerView() {
                 setKeywordsEdited(Boolean(e.target.value.trim()));
               }}
               placeholder="auto: cold, realty"
-              className="h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 font-[family-name:var(--font-mono)] text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
-            />
-          </label>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-              Niche Hint <span className="font-normal text-neutral-400">(optional)</span>
-            </span>
-            <input
-              type="text"
-              value={nicheHint}
-              onChange={(e) => setNicheHint(e.target.value)}
-              placeholder="e.g. proptech, SaaS"
-              className="h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
-            />
-          </label>
-
-          <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-              Ask Price <span className="font-normal text-neutral-400">(optional)</span>
-            </span>
-            <input
-              type="text"
-              value={askPrice}
-              onChange={(e) => setAskPrice(e.target.value)}
-              placeholder="$2,500"
               className="h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3.5 font-[family-name:var(--font-mono)] text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-black focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
             />
           </label>
@@ -949,7 +919,7 @@ export function FindBuyerView() {
                   {result.grounded && (
                     <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:border-[#E3FF00]/30 dark:bg-[#E3FF00]/10 dark:text-[#E3FF00]">
                       <Sparkles className="h-2.5 w-2.5" />
-                      <span>Web Grounded</span>
+                      <span>Google Search Grounded</span>
                     </span>
                   )}
                 </div>

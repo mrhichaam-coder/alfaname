@@ -157,7 +157,13 @@ function mapApiError(error: unknown): { status: number; message: string } {
       message: 'Gemini API key was rejected or lacks permission. Please verify your key in Settings > Secrets.',
     };
   }
-  if (lower.includes('resource_exhausted') || lower.includes('rate limit') || errObj?.status === 429) {
+  if (
+    lower.includes('resource_exhausted') ||
+    lower.includes('rate limit') ||
+    lower.includes('exceeded your current quota') ||
+    errObj?.status === 429 ||
+    errObj?.statusCode === 429
+  ) {
     return {
       status: 429,
       message: 'API rate limit or free-tier daily quota reached. Please wait a moment or upgrade your API key in Settings > Secrets.',
@@ -183,7 +189,7 @@ function mapApiError(error: unknown): { status: number; message: string } {
   if (errObj?.status === 504 || errObj?.statusCode === 504 || lower.includes('timed out')) {
     return {
       status: 504,
-      message: 'The AI research request timed out. Please try again or switch the API engine.',
+      message: 'The Google Search research request timed out. Please try again.',
     };
   }
   const httpStatus = errObj?.statusCode ?? errObj?.status;
@@ -1850,8 +1856,11 @@ app.get('/api/domains/find-buyers/providers', (_req, res) => {
   const geminiConfigured = Boolean(
     process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY',
   );
-  const cloudflareConfigured = isCloudflareAiConfigured();
-  res.json({ geminiConfigured, cloudflareConfigured });
+  res.json({
+    geminiConfigured,
+    googleSearchOnly: true,
+    cloudflareConfigured: false,
+  });
 });
 
 app.post('/api/domains/find-buyers', async (req, res) => {
@@ -1883,8 +1892,6 @@ app.post('/api/domains/find-buyers', async (req, res) => {
       getGeminiClient,
       domain: normalizedDomain,
       keywords: parsedBody.data.keywords,
-      nicheHint: parsedBody.data.nicheHint,
-      askPrice: parsedBody.data.askPrice,
       maxResults: parsedBody.data.maxResults,
       provider: parsedBody.data.provider,
     });

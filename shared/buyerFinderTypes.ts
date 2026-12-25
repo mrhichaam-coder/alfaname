@@ -3,9 +3,9 @@ import { z } from 'zod';
 export const BUYER_HOSTNAME_REGEX =
   /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/i;
 
-export const BUYER_PROVIDERS = ['auto', 'gemini', 'cloudflare'] as const;
+export const BUYER_PROVIDERS = ['auto', 'gemini'] as const;
 export type BuyerProviderChoice = (typeof BUYER_PROVIDERS)[number];
-export type BuyerProviderUsed = 'gemini' | 'cloudflare';
+export type BuyerProviderUsed = 'gemini';
 
 export const FindBuyersRequestSchema = z.object({
   domain: z
@@ -14,10 +14,8 @@ export const FindBuyersRequestSchema = z.object({
     .min(4, 'Enter a valid domain name like coldrealty.com.')
     .max(120, 'Domain name is too long.'),
   keywords: z.array(z.string().trim().min(2).max(40)).max(6).optional(),
-  nicheHint: z.string().trim().max(120).optional(),
-  askPrice: z.string().trim().max(40).optional(),
   maxResults: z.number().int().min(3).max(8).default(6),
-  provider: z.enum(BUYER_PROVIDERS).default('auto'),
+  provider: z.enum(BUYER_PROVIDERS).default('gemini'),
 });
 
 export type FindBuyersRequest = z.infer<typeof FindBuyersRequestSchema>;

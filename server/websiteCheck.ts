@@ -100,6 +100,9 @@ function extractPageTitle(html: string): string | undefined {
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return undefined;
+  if (/^(request rejected|access denied|attention required!?\s*\|\s*cloudflare|just a moment\.{0,3}|403 forbidden)$/i.test(cleaned)) {
+    return undefined;
+  }
   return cleaned.slice(0, 95);
 }
 
