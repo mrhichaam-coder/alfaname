@@ -8,6 +8,8 @@ interface TurnstileWidgetProps {
   onError: (message: string) => void;
   resetKey: number;
   error: string | null;
+  theme?: 'light' | 'dark' | 'auto';
+  className?: string;
 }
 
 const SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? '').trim();
@@ -20,6 +22,8 @@ export function TurnstileWidget({
   onError,
   resetKey,
   error,
+  theme = 'auto',
+  className = 'mb-2.5 space-y-2',
 }: TurnstileWidgetProps) {
   const turnstileRef = useRef<TurnstileInstance | null>(null);
   const previousResetKeyRef = useRef(resetKey);
@@ -35,7 +39,7 @@ export function TurnstileWidget({
     return (
       <div
         role="alert"
-        className="mb-2.5 flex items-start gap-1.5 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200"
+        className={`${className} flex items-start gap-1.5 rounded-lg border border-amber-300/60 bg-amber-50 px-3 py-2 text-left text-[11px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/35 dark:text-amber-200`}
       >
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <span>
@@ -48,7 +52,7 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="mb-2.5 space-y-2">
+    <div className={className}>
       <div className="flex justify-center overflow-hidden rounded-lg">
         <Turnstile
           ref={turnstileRef}
@@ -57,7 +61,7 @@ export function TurnstileWidget({
           onExpire={onExpire}
           onError={() => onError('Turnstile verification failed. Please try again.')}
           options={{
-            theme: 'dark',
+            theme,
             size: 'flexible',
           }}
         />

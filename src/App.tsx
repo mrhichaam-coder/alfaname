@@ -309,24 +309,12 @@ export default function App() {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileError, setTurnstileError] = useState<string | null>(null);
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
-  );
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
 
   useEffect(() => {
     const onQuotaExceeded = () => setGmpQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktopViewport(e.matches);
-    setIsDesktopViewport(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   const handleTurnstileSuccess = useCallback((token: string) => {
@@ -348,17 +336,6 @@ export default function App() {
     setTurnstileToken(null);
     setTurnstileResetKey((prev) => prev + 1);
   }, []);
-
-  const activeLanguages =
-    form.languages && form.languages.length > 0 ? form.languages : ['English'];
-  const formRequiresTurnstile =
-    form.count === 10 &&
-    activeLanguages.length === 1 &&
-    activeLanguages[0] === 'English' &&
-    !form.prefixWord?.trim() &&
-    !form.suffixWord?.trim() &&
-    !form.allowHyphens &&
-    !form.allowNumbers;
   const [analysisCache, setAnalysisCache] = useState<Record<string, DeepAnalysis>>({});
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -373,25 +350,27 @@ export default function App() {
     });
   }, []);
 
-  // SEO-safe human verification gate: crawlers stay unblocked for indexing/previews,
-  // while human visitors verify once per session and protected APIs enforce the server token.
+  // SEO-safe human verification gate: only prompt on the home page for human visitors
+  // (crawlers and all non-home routes stay unblocked on initial load).
   useEffect(() => {
     let cancelled = false;
     const unsubscribe = subscribeCaptchaRequired(() => {
       setCaptchaOpen(true);
     });
-    if (!isSearchOrSocialCrawler()) {
+    if (activeTab === 'home' && !isSearchOrSocialCrawler()) {
       void checkHumanVerificationStatus().then((verified) => {
         if (!cancelled && !verified) {
           setCaptchaOpen(true);
         }
       });
+    } else if (activeTab !== 'home') {
+      setCaptchaOpen(false);
     }
     return () => {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [activeTab]);
 
   // Abort controllers for async requests
   const generateAbortRef = useRef<AbortController | null>(null);
@@ -776,7 +755,7 @@ export default function App() {
   }, [activeTab]);
 
   const runGenerate = useCallback(
-    async (overrideForm?: GeneratorFormState) => {
+    async (overrideForm?: GeneratorFormState, options?: { useHomeTurnstile?: boolean }) => {
       const activeForm = overrideForm ?? form;
       const trimmedKeyword = activeForm.keyword.trim();
 
@@ -883,15 +862,8 @@ export default function App() {
           activeForm.languages && activeForm.languages.length > 0
             ? activeForm.languages
             : ['English'];
-        const isEnglishOnly =
-          effectiveLanguages.length === 1 && effectiveLanguages[0] === 'English';
-        const useCloudflareRoute =
-          activeForm.count === 10 &&
-          isEnglishOnly &&
-          !activeForm.prefixWord?.trim() &&
-          !activeForm.suffixWord?.trim() &&
-          !activeForm.allowHyphens &&
-          !activeForm.allowNumbers;
+        // Cloudflare Turnstile verification is scoped strictly to the home page hero flow.
+        const useCloudflareRoute = options?.useHomeTurnstile === true;
 
         if (useCloudflareRoute && !turnstileToken) {
           setIsGenerating(false);
@@ -1168,7 +1140,7 @@ export default function App() {
         keyword,
       };
       setForm(nextForm);
-      void runGenerate(nextForm);
+      void runGenerate(nextForm, { useHomeTurnstile: true });
     },
     [form, runGenerate]
   );
@@ -1569,10 +1541,17 @@ export default function App() {
       {activeTab === 'home' ? (
         <div className="bg-white text-neutral-950 dark:bg-black dark:text-white">
           <HomeHeroPage
+            theme={theme}
             onNavigate={navigateToTab}
             onGenerateFromHome={handleGenerateFromHome}
             onCheckDomainFromHome={handleCheckDomainFromHome}
             onOpenBulkMode={handleOpenBulkMode}
+            turnstileToken={turnstileToken}
+            turnstileError={turnstileError}
+            turnstileResetKey={turnstileResetKey}
+            onTurnstileSuccess={handleTurnstileSuccess}
+            onTurnstileExpire={handleTurnstileExpire}
+            onTurnstileError={handleTurnstileError}
           />
           <div className="relative bg-white px-4 py-4 text-neutral-950 sm:px-6 lg:px-8 dark:bg-black dark:text-white">
             <SeoContentSection
@@ -1615,14 +1594,8 @@ export default function App() {
                 lockedMode={leftSidebarMode ?? undefined}
                 isWidePanel={sidebarWidth >= 440}
                 onToggleWidePanel={handleToggleWideSidebar}
-                requiresTurnstile={formRequiresTurnstile}
-                turnstileToken={turnstileToken}
-                turnstileError={turnstileError}
-                turnstileResetKey={turnstileResetKey}
-                renderTurnstile={isDesktopViewport}
-                onTurnstileSuccess={handleTurnstileSuccess}
-                onTurnstileExpire={handleTurnstileExpire}
-                onTurnstileError={handleTurnstileError}
+                requiresTurnstile={false}
+                renderTurnstile={false}
               />
 
               {/* Drag Handle to resize input sidebar wider or narrower */}
@@ -1684,14 +1657,8 @@ export default function App() {
                   onCloseMobile={() => setMobileFiltersOpen(false)}
                   isMobileOverlay
                   lockedMode={leftSidebarMode ?? undefined}
-                  requiresTurnstile={formRequiresTurnstile}
-                  turnstileToken={turnstileToken}
-                  turnstileError={turnstileError}
-                  turnstileResetKey={turnstileResetKey}
-                  renderTurnstile={!isDesktopViewport}
-                  onTurnstileSuccess={handleTurnstileSuccess}
-                  onTurnstileExpire={handleTurnstileExpire}
-                  onTurnstileError={handleTurnstileError}
+                  requiresTurnstile={false}
+                  renderTurnstile={false}
                 />
               </div>
             </div>

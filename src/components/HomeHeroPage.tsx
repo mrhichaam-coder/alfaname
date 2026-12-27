@@ -13,12 +13,20 @@ import {
 } from 'lucide-react';
 import type { WorkspaceTab } from './Header.tsx';
 import { FOR_SALE_DOMAINS } from './ForSaleBanner.tsx';
+import { TurnstileWidget } from './TurnstileWidget.tsx';
 
 interface HomeHeroPageProps {
+  theme: 'light' | 'dark';
   onNavigate: (tab: WorkspaceTab) => void;
   onGenerateFromHome: (keyword: string) => void;
   onCheckDomainFromHome: (query: string) => void;
   onOpenBulkMode: () => void;
+  turnstileToken: string | null;
+  turnstileError: string | null;
+  turnstileResetKey: number;
+  onTurnstileSuccess: (token: string) => void;
+  onTurnstileExpire: () => void;
+  onTurnstileError: (message: string) => void;
 }
 
 type StudioShowcaseId = 'two-words' | 'geo' | 'checker' | 'appraisal';
@@ -145,10 +153,17 @@ const ALFA_STUDIO_SHOWCASES: Array<{
 ];
 
 export function HomeHeroPage({
+  theme,
   onNavigate,
   onGenerateFromHome,
   onCheckDomainFromHome,
   onOpenBulkMode,
+  turnstileToken,
+  turnstileError,
+  turnstileResetKey,
+  onTurnstileSuccess,
+  onTurnstileExpire,
+  onTurnstileError,
 }: HomeHeroPageProps) {
   const [heroMode, setHeroMode] = useState<'generate' | 'check'>('generate');
   const [query, setQuery] = useState('');
@@ -193,6 +208,10 @@ export function HomeHeroPage({
 
     if (!trimmed) {
       onNavigate('description');
+      return;
+    }
+    if (!turnstileToken) {
+      onTurnstileError('Please complete the verification check before generating domains.');
       return;
     }
     onGenerateFromHome(trimmed);
@@ -311,6 +330,19 @@ export function HomeHeroPage({
             Search
           </button>
         </form>
+
+        {/* Cloudflare Turnstile (Home Page Only) */}
+        {heroMode === 'generate' && (
+          <TurnstileWidget
+            theme={theme}
+            onSuccess={onTurnstileSuccess}
+            onExpire={onTurnstileExpire}
+            onError={onTurnstileError}
+            resetKey={turnstileResetKey}
+            error={turnstileError}
+            className="mt-4 w-full max-w-[360px] space-y-2"
+          />
+        )}
 
         {/* Dedicated Generator Quick Actions */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
