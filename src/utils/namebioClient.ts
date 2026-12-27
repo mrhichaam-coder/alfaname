@@ -118,7 +118,7 @@ export async function fetchRetailStats(
       const serverMsg =
         parsed.ok && parsed.data && typeof parsed.data.error === 'string'
           ? parsed.data.error
-          : 'Live NameBio stats require the AlfaName server backend.';
+          : 'Live market stats require the AlfaName server backend.';
       throw new Error(serverMsg);
     }
 
@@ -163,7 +163,7 @@ export async function fetchTldStats(
       const serverMsg =
         parsed.ok && parsed.data && typeof parsed.data.error === 'string'
           ? parsed.data.error
-          : 'Live NameBio stats require the AlfaName server backend.';
+          : 'Live market stats require the AlfaName server backend.';
       throw new Error(serverMsg);
     }
 

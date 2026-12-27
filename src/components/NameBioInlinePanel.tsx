@@ -15,7 +15,6 @@ import {
   getCachedTldStats,
   subscribeNameBioCache,
 } from '../utils/namebioClient.ts';
-import { NameBioAttribution } from './NameBioMarketBar.tsx';
 
 export interface NameBioPanelSnapshot {
   keyword: string;
@@ -40,7 +39,7 @@ export function NameBioInlinePanel({
   keyword,
   keywords,
   tld,
-  title = 'NameBio Historical Market Data',
+  title = 'Historical Market Data',
   compareWithCom = true,
   initialRetailByKeyword,
   initialTldStats,
@@ -205,7 +204,6 @@ export function NameBioInlinePanel({
           <BarChart3 className="h-4 w-4 text-black dark:text-[#E3FF00]" />
           <h3 className="text-sm font-semibold text-black dark:text-white">{title}</h3>
         </div>
-        <NameBioAttribution className="text-[11px]" />
       </div>
 
       <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -292,7 +290,7 @@ export function NameBioInlinePanel({
               </div>
             ) : (
               <p className="mt-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-                Load real NameBio retail averages for <span className="font-mono font-medium">{cleanKeyword}</span> to calibrate the appraisal value live.
+                Load live retail averages for <span className="font-mono font-medium">{cleanKeyword}</span> to calibrate the appraisal value live.
               </p>
             )}
           </div>
@@ -386,7 +384,7 @@ export function NameBioInlinePanel({
       {loadingKind && (
         <p className="mt-2 flex items-center gap-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
           <Loader2 className="h-3 w-3 animate-spin" />
-          <span>Queued to respect NameBio&apos;s 4 req/min limit (24h cached).</span>
+          <span>Queued to respect rate limits (24h cached).</span>
         </p>
       )}
 

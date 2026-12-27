@@ -62,10 +62,7 @@ import {
   buildNonJsonErrorMessage,
   readJsonSafely,
 } from './utils/safeJson.ts';
-import {
-  NameBioAttribution,
-  NameBioMarketBar,
-} from './components/NameBioMarketBar.tsx';
+import { NameBioMarketBar } from './components/NameBioMarketBar.tsx';
 import {
   getAllCachedTldStats,
   subscribeNameBioCache,
@@ -1972,11 +1969,8 @@ export default function App() {
                   </div>
                 )}
 
-                <p className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  <span>
-                    Availability checks query live RDAP and DNS records as a best-effort filter; confirm final registration status and pricing at a registrar before purchase.
-                  </span>
-                  <NameBioAttribution className="text-[11px]" />
+                <p className="mt-4 text-[11px] text-neutral-500 dark:text-neutral-400">
+                  Availability checks query live RDAP and DNS records as a best-effort filter; confirm final registration status and pricing at a registrar before purchase.
                 </p>
               </section>
             </div>

@@ -667,7 +667,7 @@ function computeKeywordSignalFromNameBio(
         keywordUsed: kw,
         keywordAvg: primaryBucketAvg,
         totalSales,
-        summaryNote: `"${kw}" ${primaryBucketLabel} avg ${formatUsdPlain(primaryBucketAvg)} across ${totalSales.toLocaleString('en-US')} NameBio sales`,
+        summaryNote: `"${kw}" ${primaryBucketLabel} avg ${formatUsdPlain(primaryBucketAvg)} across ${totalSales.toLocaleString('en-US')} reported sales`,
       };
     }
   }
@@ -956,10 +956,10 @@ export function computeMarketCalibratedAppraisal(
   if (keywordSignal.estimate !== null && keywordSignal.weight > 0) {
     blendComponents.push({
       id: 'namebio-keyword',
-      label: `NameBio Keyword ("${keywordSignal.keywordUsed}")`,
+      label: `Keyword Retail Stats ("${keywordSignal.keywordUsed}")`,
       estimate: keywordSignal.estimate,
       weight: keywordSignal.weight,
-      detail: keywordSignal.summaryNote ?? `NameBio keyword retail sales signal`,
+      detail: keywordSignal.summaryNote ?? `Historical keyword retail sales signal`,
       source: 'namebio-keyword',
     });
   }
@@ -971,7 +971,7 @@ export function computeMarketCalibratedAppraisal(
     label: 'Structural Quality & Length',
     estimate: baselineEstimate,
     weight: baselineWeight,
-    detail: `${metrics.pattern} on ${metrics.tld} (${calibratedTld.usedLiveTld ? 'NameBio TLD-calibrated' : 'baseline TLD ratio'})`,
+    detail: `${metrics.pattern} on ${metrics.tld} (${calibratedTld.usedLiveTld ? 'live TLD-calibrated' : 'baseline TLD ratio'})`,
     source: 'structural-baseline',
   });
 
@@ -1044,7 +1044,7 @@ export function computeMarketCalibratedAppraisal(
   if (calibratedTld.usedLiveTld && calibratedTld.tldAvg) {
     rawFactors.push({
       id: 'namebio-tld',
-      label: `NameBio Extension (${metrics.tld})`,
+      label: `Extension Market Avg (${metrics.tld})`,
       valueLabel: `${formatUsdPlain(calibratedTld.tldAvg)} avg`,
       weightPct: 0,
       detail: `Calibrated ${metrics.tld} multiplier to ${Math.round(effectiveTldMult * 100)}% of .com${
@@ -1158,11 +1158,11 @@ export function computeMarketCalibratedAppraisal(
   }
   if (keywordSignal.keywordUsed && keywordSignal.keywordAvg) {
     summaryParts.push(
-      `NameBio records ${keywordSignal.totalSales.toLocaleString('en-US')} retail sales for "${keywordSignal.keywordUsed}" (${formatUsdPlain(keywordSignal.keywordAvg)} avg).`,
+      `Market data records ${keywordSignal.totalSales.toLocaleString('en-US')} retail sales for "${keywordSignal.keywordUsed}" (${formatUsdPlain(keywordSignal.keywordAvg)} avg).`,
     );
   } else if (calibratedTld.usedLiveTld && calibratedTld.tldAvg) {
     summaryParts.push(
-      `Extension ratio calibrated to live ${metrics.tld} NameBio retail avg (${formatUsdPlain(calibratedTld.tldAvg)}).`,
+      `Extension ratio calibrated to live ${metrics.tld} retail avg (${formatUsdPlain(calibratedTld.tldAvg)}).`,
     );
   } else if (metrics.hasHyphen || (metrics.hasNumber && !isPureNumeric)) {
     summaryParts.push(
@@ -1182,7 +1182,7 @@ export function computeMarketCalibratedAppraisal(
       ? [`${benchmark.sampleCount} comparable sale${benchmark.sampleCount === 1 ? '' : 's'} (median ${formatUsdPlain(benchmark.medianPrice)})`]
       : [tldInfo.label]),
     ...(keywordSignal.keywordUsed && keywordSignal.totalSales > 0
-      ? [`NameBio liquidity for "${keywordSignal.keywordUsed}" (${keywordSignal.totalSales.toLocaleString('en-US')} sales)`]
+      ? [`Historical liquidity for "${keywordSignal.keywordUsed}" (${keywordSignal.totalSales.toLocaleString('en-US')} sales)`]
       : []),
   ].slice(0, 5);
 

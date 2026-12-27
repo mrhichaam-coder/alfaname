@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BarChart3,
-  ExternalLink,
   Loader2,
   Search,
 } from 'lucide-react';
@@ -10,7 +9,6 @@ import {
   extractPrimaryKeyword,
   formatCompactUsd,
   formatCount,
-  NAMEBIO_ATTRIBUTION_URL,
   normalizeNameBioExtension,
   normalizeNameBioKeyword,
   type RetailStatsResponse,
@@ -23,23 +21,6 @@ import {
   getCachedTldStats,
   subscribeNameBioCache,
 } from '../utils/namebioClient.ts';
-
-export function NameBioAttribution({ className = '' }: { className?: string }) {
-  return (
-    <span className={`inline-flex items-center gap-1 text-xs text-neutral-500 dark:text-neutral-400 ${className}`}>
-      <span>Sales data powered by</span>
-      <a
-        href={NAMEBIO_ATTRIBUTION_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-0.5 font-medium underline decoration-neutral-400/70 underline-offset-2 transition-colors hover:text-black hover:decoration-[#E3FF00] dark:hover:text-[#E3FF00]"
-      >
-        <span>NameBio</span>
-        <ExternalLink className="h-3 w-3 opacity-70" />
-      </a>
-    </span>
-  );
-}
 
 interface NameBioMarketBarProps {
   availableTlds: string[];
@@ -177,7 +158,7 @@ export function NameBioMarketBar({
 
       if (extB !== extA) {
         if (needA && needB) {
-          setStatusNote(`Loading ${rightTld} next (~16s gap for NameBio free tier)...`);
+          setStatusNote(`Loading ${rightTld} next (~16s rate-limit cooldown)...`);
         }
         const dataB = await fetchTldStats(extB, controller.signal);
         setRightStats(dataB);
@@ -228,7 +209,7 @@ export function NameBioMarketBar({
 
   return (
     <section
-      aria-label="NameBio market strength comparison"
+      aria-label="Market strength comparison"
       className="rounded-xl border border-neutral-200 bg-white p-4 dark:border-[#262626] dark:bg-[#0D0D0D]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -241,7 +222,6 @@ export function NameBioMarketBar({
             · 24h server cache
           </span>
         </div>
-        <NameBioAttribution className="text-[11px]" />
       </div>
 
       <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -336,7 +316,7 @@ export function NameBioMarketBar({
             </div>
           ) : (
             <p className="mt-2.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-              Load live NameBio retail averages, 1-year sales volume, and top sale prices to compare extensions side by side.
+              Load live retail averages, 1-year sales volume, and top sale prices to compare extensions side by side.
             </p>
           )}
         </div>
@@ -351,7 +331,7 @@ export function NameBioMarketBar({
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
                 placeholder="Single keyword (e.g. cloud, ai)"
-                aria-label="Lookup NameBio keyword retail stats"
+                aria-label="Lookup keyword retail stats"
                 className="h-8 w-full rounded-md border border-neutral-300 bg-white pl-8 pr-2.5 font-mono text-xs text-black placeholder:font-sans placeholder:text-neutral-400 focus:border-black focus:outline-none dark:border-[#333333] dark:bg-[#1A1A1A] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
               />
             </div>

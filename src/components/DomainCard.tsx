@@ -153,7 +153,7 @@ export function DomainCard({
               <span aria-hidden="true">·</span>
               <span
                 className="font-mono tabular-nums text-neutral-700 dark:text-[#E3FF00]/85"
-                title={`NameBio ${idea.tld} all-time retail average (${tldStats.data.all_retail.sale_count.toLocaleString()} sales)`}
+                title={`${idea.tld} all-time retail average (${tldStats.data.all_retail.sale_count.toLocaleString()} sales)`}
               >
                 {idea.tld} avg {formatCompactUsd(tldStats.data.all_retail.price_avg)}
               </span>

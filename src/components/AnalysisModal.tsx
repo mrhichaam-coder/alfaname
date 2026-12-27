@@ -463,7 +463,7 @@ export function AnalysisModal({
                 <NameBioInlinePanel
                   keyword={idea.name}
                   tld={idea.tld}
-                  title={`NameBio Market Data for ${idea.domain}`}
+                  title={`Market Data for ${idea.domain}`}
                 />
               </div>
               {isLoading && (

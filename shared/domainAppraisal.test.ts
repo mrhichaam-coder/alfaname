@@ -160,7 +160,7 @@ describe('computeMarketCalibratedAppraisal (non-AI)', () => {
     expect(strong.valuationBreakdown.namebioKeywordUsed).toBe('club');
     expect(strong.valuationBreakdown.sourcesUsed).toContain('namebio-keyword');
     expect(strong.appraisal.estimatedValueMid).toBeGreaterThan(weak.appraisal.estimatedValueMid);
-    expect(strong.appraisal.valuationSummary).toContain('NameBio');
+    expect(strong.appraisal.valuationSummary).toContain('Market data records');
   });
 
   it('dynamically adjusts extension multiplier from NameBio TLDStats vs .com', () => {

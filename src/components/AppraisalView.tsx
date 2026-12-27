@@ -350,7 +350,7 @@ export function AppraisalView({
           Domain Name Appraisal
         </h1>
         <p className="max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
-          Transparent formula grounded in recent comparable niche sales, live NameBio keyword retail stats, and extension ratios — zero AI guesswork.
+          Transparent formula grounded in recent comparable niche sales, live keyword retail stats, and extension ratios — zero AI guesswork.
         </p>
       </div>
 
@@ -675,12 +675,12 @@ export function AppraisalView({
             </div>
           </div>
 
-          {/* Live NameBio Market Stats (updates appraisal live when loaded) */}
+          {/* Live Market Stats (updates appraisal live when loaded) */}
           <NameBioInlinePanel
             keyword={extractedKeywordInfo.primary || currentRecord.metrics.root}
             keywords={extractedKeywordInfo.keywords}
             tld={currentRecord.metrics.tld}
-            title={`Live NameBio Stats · ${extractedKeywordInfo.primary || currentRecord.metrics.root} & ${currentRecord.metrics.tld}`}
+            title={`Live Market Stats · ${extractedKeywordInfo.primary || currentRecord.metrics.root} & ${currentRecord.metrics.tld}`}
             initialRetailByKeyword={currentRecord.namebioSnapshot?.retailByKeyword}
             initialTldStats={currentRecord.namebioSnapshot?.tldStats}
             initialComStats={currentRecord.namebioSnapshot?.comStats}
