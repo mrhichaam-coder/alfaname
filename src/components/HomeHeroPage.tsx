@@ -197,21 +197,20 @@ export function HomeHeroPage({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = query.trim();
-    if (heroMode === 'check') {
-      if (!trimmed) {
-        onNavigate('checker');
-        return;
-      }
-      onCheckDomainFromHome(trimmed);
-      return;
-    }
-
     if (!trimmed) {
-      onNavigate('description');
+      onNavigate(heroMode === 'check' ? 'checker' : 'description');
       return;
     }
     if (!turnstileToken) {
-      onTurnstileError('Please complete the verification check before generating domains.');
+      onTurnstileError(
+        heroMode === 'check'
+          ? 'Please complete the verification check before checking domains.'
+          : 'Please complete the verification check before generating domains.',
+      );
+      return;
+    }
+    if (heroMode === 'check') {
+      onCheckDomainFromHome(trimmed);
       return;
     }
     onGenerateFromHome(trimmed);
@@ -325,24 +324,28 @@ export function HomeHeroPage({
 
           <button
             type="submit"
-            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#E3FF00] px-4 text-xs font-bold text-black shadow-xs transition-colors hover:bg-[#d2ec00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:px-6 dark:focus-visible:outline-[#E3FF00]"
+            disabled={query.trim().length > 0 && !turnstileToken}
+            title={
+              query.trim().length > 0 && !turnstileToken
+                ? 'Complete the verification check below first'
+                : undefined
+            }
+            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-[#E3FF00] px-4 text-xs font-bold text-black shadow-xs transition-colors hover:bg-[#d2ec00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-55 sm:px-6 dark:focus-visible:outline-[#E3FF00]"
           >
             Search
           </button>
         </form>
 
-        {/* Cloudflare Turnstile (Home Page Only) */}
-        {heroMode === 'generate' && (
-          <TurnstileWidget
-            theme={theme}
-            onSuccess={onTurnstileSuccess}
-            onExpire={onTurnstileExpire}
-            onError={onTurnstileError}
-            resetKey={turnstileResetKey}
-            error={turnstileError}
-            className="mt-4 w-full max-w-[360px] space-y-2"
-          />
-        )}
+        {/* Cloudflare Turnstile (Home Page Only — Required for Generate & Check Domain) */}
+        <TurnstileWidget
+          theme={theme}
+          onSuccess={onTurnstileSuccess}
+          onExpire={onTurnstileExpire}
+          onError={onTurnstileError}
+          resetKey={turnstileResetKey}
+          error={turnstileError}
+          className="mt-4 w-full max-w-[360px] space-y-2"
+        />
 
         {/* Dedicated Generator Quick Actions */}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">

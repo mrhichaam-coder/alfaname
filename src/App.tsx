@@ -1147,6 +1147,10 @@ export default function App() {
 
   const handleCheckDomainFromHome = useCallback(
     (rawQuery: string) => {
+      if (!turnstileToken) {
+        setTurnstileError('Please complete the verification check before checking domains.');
+        return;
+      }
       const cleaned = rawQuery
         .trim()
         .toLowerCase()
@@ -1160,9 +1164,10 @@ export default function App() {
           setBulkSeedDomains(TLDS.map((tld) => `${root}${tld}`));
         }
       }
+      resetTurnstile();
       navigateToTab('checker');
     },
-    [navigateToTab]
+    [navigateToTab, resetTurnstile, turnstileToken]
   );
 
   const handleOpenBulkMode = useCallback(() => {
