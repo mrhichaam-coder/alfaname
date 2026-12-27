@@ -19,6 +19,7 @@ export type WorkspaceTab =
   | 'checker'
   | 'find-buyer'
   | 'appraisal'
+  | 'ideas'
   | 'articles'
   | 'privacy'
   | 'terms'

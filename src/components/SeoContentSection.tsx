@@ -7,6 +7,10 @@ import {
   SEO_FAQ_ITEMS,
   type NicheSeoPreset,
 } from '../data/seoPresets.ts';
+import {
+  SEO_IDEA_CATEGORIES,
+  getSeoIdeasByCategory,
+} from '../data/seoIdeas.ts';
 import { SponsorsBar } from './SponsorsBar.tsx';
 import type { WorkspaceTab } from './Header.tsx';
 
@@ -14,16 +18,22 @@ interface SeoContentSectionProps {
   activeSlug: string | null;
   activePage?: WorkspaceTab;
   articleSlug?: string | null;
+  seoIdeaSlug?: string | null;
   onSelectPreset: (preset: NicheSeoPreset | null) => void;
   onSelectPage?: (tab: WorkspaceTab) => void;
+  onSelectSeoIdea?: (slug: string | null) => void;
 }
 
 const FOOTER_INFO_PAGES: Array<{
-  id: Extract<WorkspaceTab, 'find-buyer' | 'articles' | 'privacy' | 'terms' | 'about' | 'contact'>;
+  id: Extract<
+    WorkspaceTab,
+    'find-buyer' | 'ideas' | 'articles' | 'privacy' | 'terms' | 'about' | 'contact'
+  >;
   label: string;
   href: string;
 }> = [
   { id: 'find-buyer', label: 'Find a Buyer', href: '/find-buyer' },
+  { id: 'ideas', label: 'Name Ideas', href: '/ideas' },
   { id: 'articles', label: 'Articles', href: '/articles' },
   { id: 'about', label: 'About Us', href: '/about' },
   { id: 'contact', label: 'Contact Us', href: '/contact' },
@@ -43,7 +53,10 @@ function getRoutePathFromProps(
   activeSlug: string | null,
   activePage?: WorkspaceTab,
   articleSlug?: string | null,
+  seoIdeaSlug?: string | null,
 ): string {
+  if (activePage === 'ideas' && seoIdeaSlug) return `/ideas/${seoIdeaSlug}`;
+  if (activePage === 'ideas') return '/ideas';
   if (activePage === 'articles' && articleSlug) return `/articles/${articleSlug}`;
   if (
     activeSlug &&
@@ -59,14 +72,18 @@ export function SeoContentSection({
   activeSlug,
   activePage,
   articleSlug,
+  seoIdeaSlug,
   onSelectPreset,
   onSelectPage,
+  onSelectSeoIdea,
 }: SeoContentSectionProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const isSingleArticleDetail = activePage === 'articles' && Boolean(articleSlug);
-  const currentPathname = getRoutePathFromProps(activeSlug, activePage, articleSlug);
+  const isSingleSeoIdeaDetail = activePage === 'ideas' && Boolean(seoIdeaSlug);
+  const hideDuplicateFaq = isSingleArticleDetail || isSingleSeoIdeaDetail;
+  const currentPathname = getRoutePathFromProps(activeSlug, activePage, articleSlug, seoIdeaSlug);
   const activeSeo = resolveRouteSeo(currentPathname, SITE_ORIGIN);
   const visibleFaqs = activeSeo.faq.length > 0 ? activeSeo.faq : SEO_FAQ_ITEMS;
 
@@ -111,41 +128,43 @@ export function SeoContentSection({
   return (
     <div className="mx-auto mt-10 max-w-6xl border-t border-neutral-200 pt-10 dark:border-[#262626]">
       {/* Guide: How to Choose a Brandable Domain Name */}
-      <section aria-labelledby="guide-heading" className="mx-auto max-w-5xl">
-        <div className="text-center">
-          <h2
-            id="guide-heading"
-            className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-black dark:text-white"
-          >
-            How to Choose a Brandable Domain Name
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-            Strong domain names reduce friction across search, ads, and word-of-mouth referrals. Focus on these three fundamentals before registering your next name.
-          </p>
-        </div>
-
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {BRANDABLE_GUIDE_TIPS.map((tip) => (
-            <article
-              key={tip.number}
-              className="rounded-xl border border-neutral-200 bg-white p-5 text-center dark:border-[#262626] dark:bg-[#0D0D0D]"
+      {!isSingleSeoIdeaDetail && (
+        <section aria-labelledby="guide-heading" className="mx-auto max-w-5xl">
+          <div className="text-center">
+            <h2
+              id="guide-heading"
+              className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-black dark:text-white"
             >
-              <p className="font-mono text-xs font-semibold tabular-nums text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
-                {tip.number}
-              </p>
-              <h3 className="mt-3 font-[family-name:var(--font-display)] text-base font-semibold text-black dark:text-white">
-                {tip.title}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-                {tip.description}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
+              How to Choose a Brandable Domain Name
+            </h2>
+            <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+              Strong domain names reduce friction across search, ads, and word-of-mouth referrals. Focus on these three fundamentals before registering your next name.
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {BRANDABLE_GUIDE_TIPS.map((tip) => (
+              <article
+                key={tip.number}
+                className="rounded-xl border border-neutral-200 bg-white p-5 text-center dark:border-[#262626] dark:bg-[#0D0D0D]"
+              >
+                <p className="font-mono text-xs font-semibold tabular-nums text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
+                  {tip.number}
+                </p>
+                <h3 className="mt-3 font-[family-name:var(--font-display)] text-base font-semibold text-black dark:text-white">
+                  {tip.title}
+                </h3>
+                <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                  {tip.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Route-Matched Frequently Asked Questions (aligned with FAQPage JSON-LD) */}
-      {!isSingleArticleDetail && (
+      {!hideDuplicateFaq && (
         <section aria-labelledby="faq-heading" className="mx-auto mt-12 max-w-3xl">
           <h2
             id="faq-heading"
@@ -380,6 +399,75 @@ export function SeoContentSection({
                 </li>
               ))}
             </ul>
+          </nav>
+
+          <nav aria-label="Browse name ideas by category" className="w-full max-w-5xl border-t border-neutral-200 pt-6 dark:border-[#262626]">
+            <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1">
+              <h2 className="text-xs font-semibold text-black dark:text-white">
+                Browse Name Ideas
+              </h2>
+              <a
+                href="/ideas"
+                onClick={(e) => {
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                  e.preventDefault();
+                  if (onSelectSeoIdea) {
+                    onSelectSeoIdea(null);
+                  } else {
+                    onSelectPage?.('ideas');
+                  }
+                }}
+                className="text-xs font-medium text-neutral-600 underline decoration-[#E3FF00] decoration-2 underline-offset-4 transition-colors hover:text-black dark:text-[#E3FF00] dark:no-underline dark:hover:underline"
+              >
+                All Categories
+              </a>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 text-left sm:grid-cols-4">
+              {SEO_IDEA_CATEGORIES.map((category) => {
+                const pages = getSeoIdeasByCategory(category);
+                if (pages.length === 0) return null;
+                return (
+                  <div key={category} className="space-y-1.5">
+                    <h3 className="text-[11px] font-semibold text-black dark:text-white">
+                      {category}
+                    </h3>
+                    <ul className="space-y-1 text-xs">
+                      {pages.map((page) => {
+                        const isActiveIdea = activePage === 'ideas' && seoIdeaSlug === page.slug;
+                        return (
+                          <li key={page.slug}>
+                            <a
+                              href={`/ideas/${page.slug}`}
+                              onClick={(e) => {
+                                if (
+                                  e.metaKey ||
+                                  e.ctrlKey ||
+                                  e.shiftKey ||
+                                  e.altKey ||
+                                  e.button !== 0
+                                ) {
+                                  return;
+                                }
+                                e.preventDefault();
+                                onSelectSeoIdea?.(page.slug);
+                              }}
+                              aria-current={isActiveIdea ? 'page' : undefined}
+                              className={`transition-colors hover:text-black hover:underline dark:hover:text-[#E3FF00] ${
+                                isActiveIdea
+                                  ? 'font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00]'
+                                  : 'text-neutral-600 dark:text-neutral-400'
+                              }`}
+                            >
+                              {page.title}
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </nav>
 
           <nav aria-label="Resources and legal">

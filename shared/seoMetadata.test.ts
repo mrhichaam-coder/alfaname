@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DOMAIN_ARTICLES } from '../src/data/domainArticles.ts';
+import {
+  IDEA_STYLE_GROUPS,
+  SEO_IDEA_PAGES,
+  getDeduplicatedIdeas,
+  getSeoIdeasStaticParams,
+} from '../src/data/seoIdeas.ts';
 import { NICHE_PRESETS } from '../src/data/seoPresets.ts';
 import {
   CORE_PAGE_SEO,
@@ -84,7 +90,7 @@ describe('Article keyword & off-page SEO completeness', () => {
   });
 
   it('covers all core and niche pages with head/long-tail keywords, FAQs, share text, and Schema.org graph', () => {
-    expect(CORE_PAGE_SEO.length).toBe(12);
+    expect(CORE_PAGE_SEO.length).toBe(13);
     expect(NICHE_PRESETS.length).toBe(4);
 
     const toolPaths = new Set([
@@ -152,13 +158,85 @@ describe('Article keyword & off-page SEO completeness', () => {
     for (const preset of NICHE_PRESETS) {
       expect(sitemap).toContain(`<loc>${SITE_ORIGIN}${preset.path}</loc>`);
     }
+    for (const ideaPage of SEO_IDEA_PAGES) {
+      expect(sitemap).toContain(`<loc>${SITE_ORIGIN}/ideas/${ideaPage.slug}</loc>`);
+    }
     const imageTagCount = (sitemap.match(/<image:image>/g) ?? []).length;
-    expect(imageTagCount).toBe(CORE_PAGE_SEO.length + NICHE_PRESETS.length + DOMAIN_ARTICLES.length);
+    expect(imageTagCount).toBe(
+      CORE_PAGE_SEO.length +
+        NICHE_PRESETS.length +
+        SEO_IDEA_PAGES.length +
+        DOMAIN_ARTICLES.length,
+    );
 
     const robots = generateRobotsTxt(SITE_ORIGIN);
     expect(robots).toContain('Allow: /rss.xml');
     expect(robots).toContain('Allow: /feed.xml');
+    expect(robots).toContain('Allow: /ideas');
+    expect(robots).toContain('Allow: /ideas/');
     expect(robots).not.toMatch(/^\/niche\/$/m);
+  });
+
+  it('generates valid programmatic SEO pages for /ideas and every /ideas/[slug] entry', () => {
+    expect(SEO_IDEA_PAGES.length).toBe(12);
+    expect(getSeoIdeasStaticParams().length).toBe(SEO_IDEA_PAGES.length);
+
+    const slugs = new Set(SEO_IDEA_PAGES.map((p) => p.slug));
+    const seenTitles = new Set<string>();
+    const seenDescriptions = new Set<string>();
+
+    const hubSeo = resolveRouteSeo('/ideas', SITE_ORIGIN);
+    expect(hubSeo.statusCode).toBe(200);
+    const hubGraph = (hubSeo.jsonLd['@graph'] ?? []) as Array<Record<string, unknown>>;
+    expect(hubGraph.find((n) => n['@type'] === 'CollectionPage')).toBeDefined();
+    expect(hubGraph.find((n) => n['@type'] === 'BreadcrumbList')).toBeDefined();
+    expect(hubGraph.find((n) => n['@type'] === 'FAQPage')).toBeDefined();
+
+    for (const page of SEO_IDEA_PAGES) {
+      expect(seenTitles.has(page.metaTitle)).toBe(false);
+      expect(seenDescriptions.has(page.metaDescription)).toBe(false);
+      seenTitles.add(page.metaTitle);
+      seenDescriptions.add(page.metaDescription);
+
+      expect(page.metaTitle.length).toBeGreaterThan(20);
+      expect(page.metaTitle.length).toBeLessThanOrEqual(70);
+      expect(page.metaDescription.length).toBeGreaterThanOrEqual(115);
+      expect(page.metaDescription.length).toBeLessThanOrEqual(170);
+
+      const deduped = getDeduplicatedIdeas(page);
+      expect(deduped.length).toBe(24);
+      expect(deduped.length).toBe(page.ideas.length);
+      for (const group of IDEA_STYLE_GROUPS) {
+        expect(deduped.filter((i) => i.styleGroup === group).length).toBe(8);
+      }
+
+      expect(page.namingTips.length).toBeGreaterThanOrEqual(3);
+      expect(page.faq.length).toBeGreaterThanOrEqual(3);
+      expect(page.relatedSlugs.length).toBeGreaterThanOrEqual(6);
+      for (const rel of page.relatedSlugs) {
+        expect(slugs.has(rel)).toBe(true);
+      }
+
+      const seo = resolveRouteSeo(`/ideas/${page.slug}`, SITE_ORIGIN);
+      expect(seo.statusCode).toBe(200);
+      expect(seo.canonicalUrl).toBe(`${SITE_ORIGIN}/ideas/${page.slug}`);
+
+      const graph = (seo.jsonLd['@graph'] ?? []) as Array<Record<string, unknown>>;
+      const collection = graph.find((n) => n['@type'] === 'CollectionPage');
+      const breadcrumbs = graph.find((n) => n['@type'] === 'BreadcrumbList') as
+        | { itemListElement?: Array<{ name: string }> }
+        | undefined;
+      const faq = graph.find((n) => n['@type'] === 'FAQPage');
+      expect(collection).toBeDefined();
+      expect((breadcrumbs?.itemListElement ?? []).length).toBe(4);
+      expect(faq).toBeDefined();
+
+      for (const item of deduped) {
+        expect(seo.noscriptHtml).toContain(item.domain);
+      }
+    }
+
+    expect(resolveRouteSeo('/ideas/does-not-exist', SITE_ORIGIN).statusCode).toBe(404);
   });
 });
 

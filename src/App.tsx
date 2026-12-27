@@ -43,6 +43,7 @@ import { FindBuyerView } from './components/FindBuyerView.tsx';
 import { AppraisalView } from './components/AppraisalView.tsx';
 import { InfoPagesView, type InfoPageTab } from './components/InfoPagesView.tsx';
 import { ArticlesView } from './components/ArticlesView.tsx';
+import { SeoIdeasView } from './components/SeoIdeasView.tsx';
 import { AnalysisModal } from './components/AnalysisModal.tsx';
 import { SeoContentSection } from './components/SeoContentSection.tsx';
 import {
@@ -50,6 +51,9 @@ import {
   getNichePresetFromHash,
   type NicheSeoPreset,
 } from './data/seoPresets.ts';
+import type { SeoIdeaGeneratorLaunch } from './data/seoIdeas.ts';
+import type { CompoundWordsGeneratorState } from './types/compoundWords.ts';
+import type { GeoDomainsGeneratorState } from './types/geoDomains.ts';
 import { resolveRouteSeo, SITE_ORIGIN } from '../shared/seoMetadata.ts';
 import { HumanVerifyModal } from './components/HumanVerifyModal.tsx';
 import {
@@ -192,6 +196,7 @@ function getInitialTabFromHash(): WorkspaceTab {
   if (r === '/checker') return 'checker';
   if (r === '/find-buyer') return 'find-buyer';
   if (r === '/appraisal') return 'appraisal';
+  if (r === '/ideas' || r.startsWith('/ideas/')) return 'ideas';
   if (r === '/articles' || r.startsWith('/articles/')) return 'articles';
   if (r === '/privacy') return 'privacy';
   if (r === '/terms') return 'terms';
@@ -210,6 +215,13 @@ function getInitialArticleSlugFromHash(): string | null {
   if (typeof window === 'undefined') return null;
   const r = getCurrentRouteString();
   const match = r.match(/^\/articles\/([a-z0-9-]+)$/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+function getInitialSeoIdeaSlugFromHash(): string | null {
+  if (typeof window === 'undefined') return null;
+  const r = getCurrentRouteString();
+  const match = r.match(/^\/ideas\/([a-z0-9-]+)$/i);
   return match ? match[1].toLowerCase() : null;
 }
 
@@ -240,6 +252,15 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(getInitialTabFromHash);
   const [articleSlug, setArticleSlug] = useState<string | null>(getInitialArticleSlugFromHash);
+  const [seoIdeaSlug, setSeoIdeaSlug] = useState<string | null>(getInitialSeoIdeaSlugFromHash);
+  const [compoundSeed, setCompoundSeed] = useState<{
+    key: number;
+    state: Partial<CompoundWordsGeneratorState>;
+  } | null>(null);
+  const [geoSeed, setGeoSeed] = useState<{
+    key: number;
+    state: Partial<GeoDomainsGeneratorState>;
+  } | null>(null);
   const [viewMode, setViewMode] = useState<ResultsViewMode>('grid');
   const [bulkSeedDomains, setBulkSeedDomains] = useState<string[] | undefined>(undefined);
   const [bulkInitialMode, setBulkInitialMode] = useState<'root' | 'bulk' | undefined>(undefined);
@@ -447,6 +468,9 @@ export default function App() {
     if (tab === 'articles') {
       setArticleSlug(null);
     }
+    if (tab === 'ideas') {
+      setSeoIdeaSlug(null);
+    }
     setMobileFiltersOpen(false);
     setValidationError(null);
     const nextMode = tabToMode(tab);
@@ -467,6 +491,73 @@ export default function App() {
     setMobileFiltersOpen(false);
     if (typeof window !== 'undefined') {
       pushCleanPath(slug ? `/articles/${slug}` : '/articles');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleSelectSeoIdea = useCallback((slug: string | null) => {
+    setActiveTab('ideas');
+    setSeoIdeaSlug(slug);
+    setMobileFiltersOpen(false);
+    if (typeof window !== 'undefined') {
+      pushCleanPath(slug ? `/ideas/${slug}` : '/ideas');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleLaunchFromSeoIdea = useCallback((launch: SeoIdeaGeneratorLaunch) => {
+    setActivePreset(null);
+    setValidationError(null);
+    setGenerateError(null);
+    setVariationError(null);
+    setMobileFiltersOpen(false);
+    if (launch.targetTab === 'two-words') {
+      setCompoundSeed({
+        key: Date.now(),
+        state: launch.compoundInitialState ?? {},
+      });
+      setActiveTab('two-words');
+      pushCleanPath('/two-words');
+    } else if (launch.targetTab === 'geo') {
+      setGeoSeed({
+        key: Date.now(),
+        state: launch.geoInitialState ?? {},
+      });
+      setActiveTab('geo');
+      pushCleanPath('/geo');
+    } else {
+      setForm({
+        ...INITIAL_FORM,
+        ...launch.descriptionFormPatch,
+        mode: 'description',
+      });
+      setResults([]);
+      setAvailabilityStats({ checkedCount: 0, takenCount: 0, hasGenerated: false });
+      setVariations([]);
+      setVariationSeed(null);
+      setVariationTakenCount(0);
+      setActiveTab('description');
+      pushCleanPath('/description');
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleBulkCheckDomains = useCallback((domains: string[]) => {
+    const cleaned = Array.from(
+      new Set(
+        domains
+          .map((d) => d.trim().toLowerCase())
+          .filter((d) => d.includes('.') && d.length >= 4),
+      ),
+    ).slice(0, 50);
+    if (cleaned.length === 0) return;
+    setBulkInitialMode('bulk');
+    setBulkSeedDomains(cleaned);
+    setActiveTab('checker');
+    pushCleanPath('/checker');
+    if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
@@ -511,6 +602,7 @@ export default function App() {
       const nextTab = getInitialTabFromHash();
       setActiveTab(nextTab);
       setArticleSlug(getInitialArticleSlugFromHash());
+      setSeoIdeaSlug(getInitialSeoIdeaSlugFromHash());
       const nextMode = tabToMode(nextTab);
       if (nextMode) {
         setForm((prev) => (prev.mode === nextMode ? prev : { ...prev, mode: nextMode }));
@@ -547,11 +639,13 @@ export default function App() {
       (activeTab === 'description' || activeTab === 'two-words' || activeTab === 'geo');
 
     const pathname =
-      activeTab === 'articles' && articleSlug
-        ? `/articles/${articleSlug}`
-        : isPresetActive
-          ? `/niche/${activePreset!.slug}`
-          : tabToPath(activeTab);
+      activeTab === 'ideas' && seoIdeaSlug
+        ? `/ideas/${seoIdeaSlug}`
+        : activeTab === 'articles' && articleSlug
+          ? `/articles/${articleSlug}`
+          : isPresetActive
+            ? `/niche/${activePreset!.slug}`
+            : tabToPath(activeTab);
 
     const seo = resolveRouteSeo(pathname, SITE_ORIGIN);
     document.title = seo.title;
@@ -672,7 +766,7 @@ export default function App() {
       script.textContent = serializedLd;
       document.head.appendChild(script);
     }
-  }, [activePreset, activeTab, articleSlug]);
+  }, [activePreset, activeTab, articleSlug, seoIdeaSlug]);
 
   const handleResetForm = useCallback(() => {
     const locked = tabToMode(activeTab);
@@ -1484,8 +1578,10 @@ export default function App() {
             <SeoContentSection
               activeSlug={activePreset?.slug ?? null}
               activePage={activeTab}
+              seoIdeaSlug={seoIdeaSlug}
               onSelectPreset={(preset) => applyPreset(preset, true)}
               onSelectPage={(tab) => navigateToTab(tab)}
+              onSelectSeoIdea={handleSelectSeoIdea}
             />
           </div>
         </div>
@@ -1621,6 +1717,17 @@ export default function App() {
               <AppraisalView />
             )}
 
+            {activeTab === 'ideas' && (
+              <SeoIdeasView
+                selectedSlug={seoIdeaSlug}
+                onSelectSlug={handleSelectSeoIdea}
+                onGoHome={() => navigateToTab('home')}
+                onNavigateTab={(tab) => navigateToTab(tab)}
+                onLaunchGenerator={handleLaunchFromSeoIdea}
+                onBulkCheckDomains={handleBulkCheckDomains}
+              />
+            )}
+
             {activeTab === 'articles' && (
               <ArticlesView
                 selectedSlug={articleSlug}
@@ -1638,6 +1745,8 @@ export default function App() {
 
             {activeTab === 'two-words' && (
               <CompoundWordsGenerator
+                key={compoundSeed ? `compound-${compoundSeed.key}` : 'compound-default'}
+                initialState={compoundSeed?.state}
                 mode="two-word"
                 onModeChange={(nextMode) => {
                   if (nextMode === 'description') navigateToTab('description');
@@ -1650,6 +1759,8 @@ export default function App() {
 
             {activeTab === 'geo' && (
               <GeoDomainsGenerator
+                key={geoSeed ? `geo-${geoSeed.key}` : 'geo-default'}
+                initialState={geoSeed?.state}
                 mode="geo"
                 onModeChange={(nextMode) => {
                   if (nextMode === 'description') navigateToTab('description');
@@ -1983,8 +2094,10 @@ export default function App() {
             activeSlug={activePreset?.slug ?? null}
             activePage={activeTab}
             articleSlug={articleSlug}
+            seoIdeaSlug={seoIdeaSlug}
             onSelectPreset={(preset) => applyPreset(preset, true)}
             onSelectPage={(tab) => navigateToTab(tab)}
+            onSelectSeoIdea={handleSelectSeoIdea}
           />
           </main>
         </div>

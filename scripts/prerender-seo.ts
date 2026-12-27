@@ -10,6 +10,7 @@ import {
   SITE_ORIGIN,
 } from '../shared/seoMetadata.ts';
 import { DOMAIN_ARTICLES } from '../src/data/domainArticles.ts';
+import { getSeoIdeasStaticParams } from '../src/data/seoIdeas.ts';
 import { NICHE_PRESETS } from '../src/data/seoPresets.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -27,6 +28,7 @@ const templateHtml = fs.readFileSync(templatePath, 'utf-8');
 const routes: string[] = [
   ...CORE_PAGE_SEO.map((p) => p.path),
   ...NICHE_PRESETS.map((p) => `/niche/${p.slug}`),
+  ...getSeoIdeasStaticParams().map((p) => `/ideas/${p.slug}`),
   ...DOMAIN_ARTICLES.map((a) => `/articles/${a.slug}`),
 ];
 

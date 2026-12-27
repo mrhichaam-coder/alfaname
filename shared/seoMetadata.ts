@@ -6,6 +6,16 @@ import {
   type FaqItem,
   type NicheSeoPreset,
 } from '../src/data/seoPresets.ts';
+import {
+  IDEA_STYLE_GROUPS,
+  SEO_IDEAS_HUB_META,
+  SEO_IDEA_CATEGORIES,
+  SEO_IDEA_PAGES,
+  getDeduplicatedIdeas,
+  getSeoIdeaBySlug,
+  getSeoIdeasByCategory,
+  type SeoIdeaPage,
+} from '../src/data/seoIdeas.ts';
 
 export const SITE_ORIGIN = 'https://alfaname.com';
 export const DEFAULT_OG_IMAGE_PATH = '/assets/alfaname-share-banner.jpg';
@@ -300,6 +310,32 @@ export const CORE_PAGE_SEO: CorePageSeo[] = [
     lastmod: '2026-12-25',
   },
   {
+    path: '/ideas',
+    title: SEO_IDEAS_HUB_META.title,
+    description: SEO_IDEAS_HUB_META.description,
+    primaryKeyword: SEO_IDEAS_HUB_META.primaryKeyword,
+    longTailKeywords: SEO_IDEAS_HUB_META.longTailKeywords,
+    socialShareText: SEO_IDEAS_HUB_META.socialShareText,
+    keywords: `${SEO_IDEAS_HUB_META.primaryKeyword}, ${SEO_IDEAS_HUB_META.longTailKeywords.join(', ')}, Alfa Name`,
+    faq: [
+      {
+        question: 'How are Alfa Name idea guides organized?',
+        answer:
+          'Every topic guide groups 24 deduplicated domain examples across Short & Brandable, Two-Word / Compound, and Keyword / Descriptive styles alongside tailored naming tips and FAQs.',
+      },
+      {
+        question: 'Can I launch the generator directly from a category page?',
+        answer:
+          'Yes. Each /ideas guide includes a pre-filled generator button that seeds Alfa Name with matching industry, keyword, or geo settings in one click.',
+      },
+    ],
+    h1: SEO_IDEAS_HUB_META.h1,
+    lead: SEO_IDEAS_HUB_META.intro,
+    changefreq: 'weekly',
+    priority: '0.9',
+    lastmod: SEO_IDEAS_HUB_META.lastModified,
+  },
+  {
     path: '/about',
     title: 'About Alfa Name — Free AI Domain Tools | Alfa Name',
     description:
@@ -446,6 +482,7 @@ export interface ResolvedRouteSeo {
   imageAlt: string;
   article?: DomainArticle;
   preset?: NicheSeoPreset;
+  seoIdeaPage?: SeoIdeaPage;
   jsonLd: Record<string, unknown>;
   noscriptHtml: string;
 }
@@ -493,6 +530,7 @@ function buildFooterLinksHtml(): string {
     { href: '/checker', label: 'Bulk Availability Checker' },
     { href: '/find-buyer', label: 'Find a Buyer' },
     { href: '/appraisal', label: 'Domain Appraisal' },
+    { href: '/ideas', label: 'Domain Name Ideas' },
     { href: '/articles', label: 'Articles' },
     { href: '/about', label: 'About' },
     { href: '/contact', label: 'Contact' },
@@ -833,6 +871,270 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
     };
   }
 
+  // 2b. Programmatic SEO Ideas detail route: /ideas/<slug>
+  if (pathname.startsWith('/ideas/')) {
+    const slug = pathname.slice('/ideas/'.length);
+    const ideaPage = getSeoIdeaBySlug(slug);
+    if (ideaPage) {
+      const canonicalUrl = `${normalizedOrigin}/ideas/${ideaPage.slug}`;
+      const img = makeImage(undefined, `${ideaPage.h1} — Alfa Name`);
+      const dedupedIdeas = getDeduplicatedIdeas(ideaPage);
+      const combinedKeywords = Array.from(
+        new Set(
+          [
+            ideaPage.primaryKeyword,
+            ...ideaPage.longTailKeywords,
+            ideaPage.category,
+            ideaPage.title,
+            'Alfa Name',
+          ].filter(Boolean),
+        ),
+      ).join(', ');
+
+      const jsonLd: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'CollectionPage',
+            '@id': `${canonicalUrl}#webpage`,
+            name: ideaPage.metaTitle,
+            headline: ideaPage.h1,
+            description: ideaPage.metaDescription,
+            url: canonicalUrl,
+            inLanguage: 'en-US',
+            dateModified: ideaPage.lastModified,
+            keywords: combinedKeywords,
+            about: [ideaPage.primaryKeyword, ...ideaPage.longTailKeywords.slice(0, 3)].map(
+              (topic) => ({
+                '@type': 'Thing',
+                name: topic,
+              }),
+            ),
+            mainEntity: {
+              '@type': 'ItemList',
+              numberOfItems: dedupedIdeas.length,
+              itemListElement: dedupedIdeas.map((item, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                name: item.domain,
+                description: `${item.styleGroup}: ${item.note}`,
+              })),
+            },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
+              { '@type': 'ListItem', position: 2, name: 'Ideas', item: `${normalizedOrigin}/ideas` },
+              {
+                '@type': 'ListItem',
+                position: 3,
+                name: ideaPage.category,
+                item: `${normalizedOrigin}/ideas`,
+              },
+              { '@type': 'ListItem', position: 4, name: ideaPage.title, item: canonicalUrl },
+            ],
+          },
+          {
+            '@type': 'FAQPage',
+            '@id': `${canonicalUrl}#faq`,
+            mainEntity: ideaPage.faq.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: {
+                '@type': 'Answer',
+                text: item.answer,
+              },
+            })),
+          },
+        ],
+      };
+
+      const styleSectionsHtml = IDEA_STYLE_GROUPS.map((group) => {
+        const items = dedupedIdeas.filter((item) => item.styleGroup === group);
+        if (items.length === 0) return '';
+        const listItems = items
+          .map(
+            (item) =>
+              `<li><strong>${escapeHtml(item.domain)}</strong> (${escapeHtml(item.tld)}) — ${escapeHtml(item.note)}</li>`,
+          )
+          .join('');
+        return `<section><h3>${escapeHtml(group)}</h3><ul>${listItems}</ul></section>`;
+      }).join('');
+
+      const tipsHtml = `<section><h2>Naming Tips &amp; Formula</h2><ul>${ideaPage.namingTips
+        .map(
+          (tip) =>
+            `<li><strong>${escapeHtml(tip.title)}:</strong> ${escapeHtml(tip.description)}</li>`,
+        )
+        .join('')}</ul></section>`;
+
+      const faqHtml = `<section><h2>Frequently Asked Questions</h2>${ideaPage.faq
+        .map(
+          (item) =>
+            `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+        )
+        .join('')}</section>`;
+
+      const relatedPages = ideaPage.relatedSlugs
+        .map((relSlug) => getSeoIdeaBySlug(relSlug))
+        .filter((p): p is SeoIdeaPage => p !== null);
+      const relatedHtml = `<section><h2>Related Categories</h2><ul>${relatedPages
+        .map(
+          (p) =>
+            `<li><a href="/ideas/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`,
+        )
+        .join('')}<li><a href="/two-words">Two-Word Domain Generator</a></li><li><a href="/description">Description Domain Generator</a></li><li><a href="/geo">Geo Domain Generator</a></li></ul></section>`;
+
+      const generatorHref =
+        ideaPage.generatorLaunch.targetTab === 'two-words'
+          ? '/two-words'
+          : ideaPage.generatorLaunch.targetTab === 'geo'
+            ? '/geo'
+            : '/description';
+
+      const noscriptHtml = `<main><nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/ideas">Ideas</a> / ${escapeHtml(ideaPage.category)} / ${escapeHtml(ideaPage.title)}</nav><h1>${escapeHtml(ideaPage.h1)}</h1><p>${escapeHtml(ideaPage.intro)}</p><p><a href="${generatorHref}">${escapeHtml(ideaPage.generatorLaunch.ctaLabel)}</a></p><section><h2>Curated ${escapeHtml(ideaPage.title)}</h2>${styleSectionsHtml}</section>${tipsHtml}${faqHtml}${relatedHtml}${buildFooterLinksHtml()}</main>`;
+
+      return {
+        statusCode: 200,
+        path: `/ideas/${ideaPage.slug}`,
+        canonicalUrl,
+        title: ideaPage.metaTitle,
+        description: ideaPage.metaDescription,
+        keywords: combinedKeywords,
+        primaryKeyword: ideaPage.primaryKeyword,
+        longTailKeywords: ideaPage.longTailKeywords,
+        socialShareText: ideaPage.socialShareText,
+        faq: ideaPage.faq,
+        robots: robotsIndex,
+        ogType: 'website',
+        ...img,
+        seoIdeaPage: ideaPage,
+        jsonLd,
+        noscriptHtml,
+      };
+    }
+
+    return {
+      statusCode: 404,
+      path: pathname,
+      canonicalUrl: `${normalizedOrigin}/ideas`,
+      title: 'Topic Not Found | Alfa Name',
+      description: 'The requested domain ideas guide could not be found. Browse all naming categories.',
+      keywords: DEFAULT_KEYWORDS,
+      primaryKeyword: SEO_IDEAS_HUB_META.primaryKeyword,
+      longTailKeywords: [],
+      socialShareText: SEO_IDEAS_HUB_META.socialShareText,
+      faq: [],
+      robots: robotsNoIndex,
+      ogType: 'website',
+      ...makeImage(undefined, undefined),
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        name: 'Topic Not Found | Alfa Name',
+      },
+      noscriptHtml: `<main><h1>Topic Not Found</h1><p><a href="/ideas">Browse all domain name ideas</a>.</p>${buildFooterLinksHtml()}</main>`,
+    };
+  }
+
+  // 2c. Programmatic SEO Ideas hub page: /ideas
+  if (pathname === '/ideas') {
+    const core = CORE_PAGE_SEO.find((p) => p.path === '/ideas')!;
+    const canonicalUrl = `${normalizedOrigin}/ideas`;
+    const img = makeImage(undefined, `${core.h1} — Alfa Name`);
+    const combinedKeywords = Array.from(
+      new Set(
+        [
+          core.primaryKeyword,
+          ...core.longTailKeywords,
+          ...SEO_IDEA_CATEGORIES,
+          'Alfa Name',
+        ].filter(Boolean),
+      ),
+    ).join(', ');
+
+    const jsonLd: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'CollectionPage',
+          '@id': `${canonicalUrl}#webpage`,
+          name: core.title,
+          description: core.description,
+          url: canonicalUrl,
+          inLanguage: 'en-US',
+          keywords: combinedKeywords,
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: SEO_IDEA_PAGES.length,
+            itemListElement: SEO_IDEA_PAGES.map((page, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              url: `${normalizedOrigin}/ideas/${page.slug}`,
+              name: page.title,
+            })),
+          },
+        },
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${normalizedOrigin}/` },
+            { '@type': 'ListItem', position: 2, name: 'Ideas', item: canonicalUrl },
+          ],
+        },
+        {
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          mainEntity: core.faq.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        },
+      ],
+    };
+
+    const categoriesHtml = SEO_IDEA_CATEGORIES.map((category) => {
+      const pages = getSeoIdeasByCategory(category);
+      if (pages.length === 0) return '';
+      return `<section><h2>${escapeHtml(category)}</h2><ul>${pages
+        .map(
+          (page) =>
+            `<li><a href="/ideas/${escapeHtml(page.slug)}">${escapeHtml(page.title)}</a> — ${escapeHtml(page.metaDescription)}</li>`,
+        )
+        .join('')}</ul></section>`;
+    }).join('');
+
+    const faqHtml = `<section><h2>Frequently Asked Questions</h2>${core.faq
+      .map(
+        (item) =>
+          `<div><h3>${escapeHtml(item.question)}</h3><p>${escapeHtml(item.answer)}</p></div>`,
+      )
+      .join('')}</section>`;
+
+    return {
+      statusCode: 200,
+      path: '/ideas',
+      canonicalUrl,
+      title: core.title,
+      description: core.description,
+      keywords: combinedKeywords,
+      primaryKeyword: core.primaryKeyword,
+      longTailKeywords: core.longTailKeywords,
+      socialShareText: core.socialShareText,
+      faq: core.faq,
+      robots: robotsIndex,
+      ogType: 'website',
+      ...img,
+      jsonLd,
+      noscriptHtml: `<main><nav aria-label="Breadcrumb"><a href="/">Home</a> / Ideas</nav><h1>${escapeHtml(core.h1)}</h1><p>${escapeHtml(core.lead)}</p>${categoriesHtml}${faqHtml}${buildFooterLinksHtml()}</main>`,
+    };
+  }
+
   // 3. Niche preset routes: /niche/<slug>
   if (pathname.startsWith('/niche/')) {
     const slug = pathname.slice('/niche/'.length);
@@ -1072,7 +1374,12 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
 
     const extraLinks =
       corePage.path === '/'
-        ? `<section><h2>Latest Domain Guides & Reports</h2><ul>${DOMAIN_ARTICLES.slice(0, 6)
+        ? `<section><h2>Browse Name Ideas by Category</h2><ul>${SEO_IDEA_PAGES.slice(0, 8)
+            .map(
+              (p) =>
+                `<li><a href="/ideas/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`,
+            )
+            .join('')}<li><a href="/ideas">View All Name Idea Categories</a></li></ul></section><section><h2>Latest Domain Guides & Reports</h2><ul>${DOMAIN_ARTICLES.slice(0, 6)
             .map(
               (a) =>
                 `<li><a href="/articles/${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a></li>`,
@@ -1331,6 +1638,13 @@ export function generateSitemapXml(origin = SITE_ORIGIN): string {
     );
   }
 
+  for (const ideaPage of SEO_IDEA_PAGES) {
+    const imageXml = `\n    <image:image>\n      <image:loc>${defaultImgAbs}</image:loc>\n      <image:title>${escapeXml(`${ideaPage.h1} — Alfa Name`)}</image:title>\n    </image:image>`;
+    entries.push(
+      `  <url>\n    <loc>${escapeXml(`${cleanOrigin}/ideas/${ideaPage.slug}`)}</loc>\n    <lastmod>${ideaPage.lastModified}</lastmod>\n    <changefreq>${ideaPage.changeFrequency}</changefreq>\n    <priority>${ideaPage.priority}</priority>${imageXml}\n  </url>`,
+    );
+  }
+
   for (const article of DOMAIN_ARTICLES) {
     const lastmod = article.isoDate ?? '2026-12-20';
     const imageLoc = article.featuredImage
@@ -1409,6 +1723,7 @@ ${itemsXml}
 export function generateRobotsTxt(origin = SITE_ORIGIN): string {
   const cleanOrigin = origin.replace(/\/+$/, '');
   const articleAllows = DOMAIN_ARTICLES.map((a) => `Allow: /articles/${a.slug}`).join('\n');
+  const ideaAllows = SEO_IDEA_PAGES.map((p) => `Allow: /ideas/${p.slug}`).join('\n');
   const nicheAllows = NICHE_PRESETS.map((p) => `Allow: /niche/${p.slug}`).join('\n');
 
   return `User-agent: *
@@ -1424,6 +1739,9 @@ Allow: /contact
 Allow: /privacy
 Allow: /terms
 ${nicheAllows}
+Allow: /ideas
+Allow: /ideas/
+${ideaAllows}
 Allow: /articles
 ${articleAllows}
 Allow: /assets/
@@ -1445,6 +1763,8 @@ Allow: /contact
 Allow: /privacy
 Allow: /terms
 Allow: /niche/
+Allow: /ideas
+Allow: /ideas/
 Allow: /articles
 Allow: /articles/
 Allow: /assets/
