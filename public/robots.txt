@@ -23,7 +23,7 @@ Allow: /ideas/agency-names
 Allow: /ideas/consulting-business-names
 Allow: /ideas/online-course-names
 Allow: /ideas/plumbing-business-names
-Allow: /ideas/dallas-roofer-names
+Allow: /ideas/roofer-names
 Allow: /ideas/coffee-shop-names
 Allow: /ideas/podcast-names
 Allow: /ideas/ecommerce-store-names
