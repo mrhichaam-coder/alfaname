@@ -104,6 +104,136 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'ai-startup-name-ideas-and-available-domains',
+    title: 'AI Startup Name Ideas and Available Domains (RDAP-Checked .com, .ai & .io)',
+    category: 'Branding',
+    readTime: '7 min read',
+    publishedAt: 'December 27, 2026',
+    isoDate: '2026-12-27',
+    primaryKeyword: 'AI startup name ideas',
+    longTailKeywords: [
+      'available AI startup domain names .com and .ai',
+      'brandable AI company name ideas for agents and SaaS',
+      'unregistered .ai domain names verified via RDAP',
+      'short two-word AI startup names that pass the radio test',
+      'how to choose between .com and .ai for an AI startup',
+    ],
+    excerpt:
+      'A curated directory of punchy AI startup name ideas paired with RDAP-checked unregistered .com, .ai, and .io domains across AI agents, model evaluation, developer tools, and vertical SaaS.',
+    metaTitle: 'AI Startup Name Ideas & Available Domains (2026 Guide) | Alfa Name',
+    metaDescription:
+      'Browse curated AI startup name ideas paired with RDAP-checked available .com, .ai, and .io domains across agents, devtools, RAG, and vertical SaaS.',
+    metaKeywords:
+      'AI startup name ideas, available AI domains, .ai domain ideas, AI company names, unregistered .com AI domains, AI agent startup names, Alfa Name',
+    xSharePost:
+      'Launching an AI product? Here are brandable AI startup name ideas paired with RDAP-checked unregistered .com, .ai, and .io domains across agents, evals, and devtools.',
+    featuredImage: '/assets/aistudio/Gemini_Generated_Image_6a6e1b97612a7ab6_1a8a7028.jpeg',
+    featuredImageAlt:
+      'Dark blue neural network grid illustrating a glowing glass domain search bar marked Available connected to verified domain result cards',
+    featuredImageCaption:
+      'Every domain listed below was checked against public RDAP registries at publication time (December 27, 2026). Always verify live status before registering.',
+    featuredImageWidth: 1344,
+    featuredImageHeight: 756,
+    marketMetrics: [
+      { label: 'Checked Available', value: '24+ names', detail: 'RDAP 404 at publication time' },
+      { label: 'Extensions Covered', value: '.com, .ai, .io', detail: 'Clean commercial & dev TLDs' },
+      { label: 'Length Sweet Spot', value: '9–13 chars', detail: 'Easy to pronounce & recall' },
+      { label: 'Categories', value: '4 AI tracks', detail: 'Agents, Evals, Infra, Brandable' },
+    ],
+    comparisonTable: {
+      title: 'RDAP-Checked Available AI Startup Domains (Dec 27, 2026)',
+      headers: ['Domain', 'Extension', 'Best Fit / Track', 'Why It Works'],
+      rows: [
+        ['SynthCraft.ai', '.ai', 'AI Product & Creative', 'Clean two-word blend suggesting hands-on generation'],
+        ['VectorMint.ai', '.ai', 'Embeddings & RAG', 'Crisp fintech-grade trust paired with vector search'],
+        ['EvalDrift.ai', '.ai', 'LLM Evals & Monitoring', 'Instantly describes model drift and quality tracking'],
+        ['GraphQuill.ai', '.ai', 'Knowledge Graphs & Writing', 'Sharp visual pairing for structured AI drafting'],
+        ['LogicLoft.ai', '.ai', 'Reasoning & Agents', 'Warm, alliterative 9-letter studio or platform name'],
+        ['OpsBeacon.ai', '.ai', 'AIOps & Observability', 'Clear alerting and production reliability positioning'],
+        ['EvalHarbor.ai', '.ai', 'AI Safety & Benchmarking', 'Trustworthy metaphor for testing and sandboxing'],
+        ['TensorCrest.ai', '.ai', 'ML Infrastructure', 'Executive-feeling root for compute or inference teams'],
+        ['LatentCraft.ai', '.ai', 'Generative Media Lab', 'Speaks directly to technical ML founders and creators'],
+        ['AgentVerve.ai', '.ai', 'Autonomous Agents', 'Energetic 10-letter name built for GTM & ops agents'],
+        ['SynthLedger.ai', '.ai', 'AI Finance & Audit', 'Ideal for automated bookkeeping or compliance agents'],
+        ['OpsKernel.ai', '.ai', 'Agent Runtime & Orchestration', 'Low-level developer authority in 9 characters'],
+        ['PromptCove.ai', '.ai', 'Prompt Libraries & Workflows', 'Approachable, memorable community or SaaS brand'],
+        ['SynthSail.com', '.com', 'AI Automation SaaS', 'Short 9-letter alliterative .com that passes the radio test'],
+        ['EvalVerve.com', '.com', 'AI QA & Testing', 'Modern commercial .com for fast-moving eval platforms'],
+        ['ModelPlume.com', '.com', 'Hosted Models & Inference', 'Soft, distinctive visual metaphor on legacy .com'],
+        ['PromptPlume.com', '.com', 'AI Writing & Content', 'Editorial flair ideal for marketing or writing tools'],
+        ['TokenPlume.com', '.com', 'Cost Tracking & Gateways', 'Clean 10-letter .com for token metering and routing'],
+        ['NeuralBrim.com', '.com', 'Wearables & Edge AI', 'Compact 10-letter compound with hardware appeal'],
+        ['SignalCairn.com', '.com', 'Research & Market Intel', 'Suggests reliable markers in noisy AI data streams'],
+        ['EvalMeridian.com', '.com', 'Enterprise AI Benchmarks', 'Authoritative B2B positioning for compliance buyers'],
+        ['QueryTrellis.com', '.com', 'Enterprise Search & RAG', 'Structured metaphor for retrieval pipelines'],
+        ['LatentBay.io', '.io', 'Developer API & Sandbox', 'Tight 9-letter .io tailored to technical builders'],
+        ['TokenAnvil.io', '.io', 'Fine-Tuning & Optimization', 'Rugged forge imagery for serious LLM tooling'],
+      ],
+    },
+    keyTakeaways: [
+      'Two-word compounds pairing a concrete AI term (Vector, Eval, Agent, Ops, Token) with a crisp physical noun (Mint, Beacon, Harbor, Craft, Plume) still offer strong unregistered .com and .ai inventory.',
+      'All 24 domains in the table above returned unregistered (HTTP 404) from public RDAP registries on December 27, 2026 — always re-verify live status before buying.',
+      'Choose .com if you sell to non-technical enterprise buyers, or .ai if your product is AI-native and you want instant category positioning at launch.',
+      'Avoid cramming "GPT" or "LLM" into your flagship brand so your name stays resilient as underlying model architectures evolve.',
+    ],
+    sections: [
+      {
+        heading: 'Why two-word AI compounds outperform generic buzzword names',
+        paragraphs: [
+          'The fastest path to blending into a crowded AI launch feed is naming your product with a forgettable prefix plus "AI" or tying it directly to a passing model acronym. Strong AI startup names borrow the same formula behind enduring software brands: one clear technical or outcome cue paired with a tangible, easy-to-spell metaphor.',
+          'Pairing words like Vector, Eval, Ops, Signal, or Agent with grounded nouns such as Craft, Harbor, Mint, Beacon, or Ledger creates brands that pass the radio test on podcasts, look balanced in logos, and still leave room to expand your product line without sounding dated two years later.',
+        ],
+      },
+      {
+        heading: 'AI Agent, Workflow & Automation name ideas',
+        paragraphs: [
+          'Autonomous workflow products perform best with names that evoke motion, judgment, or precision without promising magic. From our live RDAP sweep, standouts include AgentVerve.ai, OpsKernel.ai, OpsBeacon.ai, SynthSail.com, and PromptCove.ai.',
+          'If you are brainstorming beyond these exact matches, test pairing action roots (Run, Pilot, Route, Dispatch, Sync) with clean nouns (Cove, Deck, Forge, Relay, Loom). Keep the full root between 8 and 13 characters so it stays readable in email headers and browser tabs.',
+        ],
+      },
+      {
+        heading: 'Model Evaluation, RAG & Developer Tooling names',
+        paragraphs: [
+          'Technical buyers reward names that sound engineered rather than hyped. Strong unregistered picks verified on December 27, 2026 include EvalDrift.ai, EvalHarbor.ai, EvalVerve.com, EvalMeridian.com, VectorMint.ai, QueryTrellis.com, TensorCrest.ai, TokenPlume.com, LatentBay.io, and TokenAnvil.io.',
+          'Developer infrastructure startups frequently launch on .ai or .io first, then acquire the matching .com once Series A or B revenue validates the brand. Just check that the .com owner is not a direct competitor operating in the exact same category.',
+        ],
+      },
+      {
+        heading: 'Vertical AI & Creative Brandables',
+        paragraphs: [
+          'For vertical SaaS — fintech, legal, healthcare, or content tools — credibility matters more than sounding futuristic. SynthLedger.ai fits automated finance and compliance, GraphQuill.ai suits structured writing and research workflows, LogicLoft.ai works cleanly as a boutique AI product studio, and ModelPlume.com or PromptPlume.com give creative tools a memorable editorial identity.',
+          'Before locking any name, run a quick trademark search in your target markets (USPTO, EUIPO), check matching GitHub and X handles, and verify clean live RDAP/DNS status in the Alfa Name Domain Checker.',
+        ],
+      },
+      {
+        heading: '.com vs. .ai vs. .io: Which extension fits your launch?',
+        paragraphs: [
+          'If you sell to traditional enterprise procurement teams, healthcare networks, or local businesses, .com remains the safest trust signal and eliminates misdirected emails. If you sell developer APIs, research tools, or AI-native SaaS to technical early adopters, .ai carries strong instant recognition — just factor in its higher biennial renewal fee compared with .com.',
+          'Use .io when targeting developer sandboxes, CLI utilities, or open-source tooling where builders expect concise, modern URLs. Whichever extension you pick, skip hyphens and numbers so your brand feels established from day one.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'Are the AI startup domains in this article actually available right now?',
+        answer:
+          'Every domain listed in the comparison table returned unregistered (HTTP 404) from public RDAP registries when checked on December 27, 2026. Because good names get registered quickly, always re-check live availability with the Domain Checker or your registrar before finalizing a brand.',
+      },
+      {
+        question: 'Should an AI startup choose a .com or a .ai domain?',
+        answer:
+          'Choose .com if you want universal trust across enterprise and mainstream buyers plus lower annual renewal costs. Choose .ai if your product is AI-native, you target tech-forward buyers, and the exact .com is unavailable or priced above your launch budget.',
+      },
+      {
+        question: 'What makes an AI startup name future-proof?',
+        answer:
+          'Avoid tying your brand to ephemeral model acronyms like "GPT" or "LLM." Pairing an enduring capability word (Signal, Logic, Eval, Agent, Ops) with a vivid physical noun (Harbor, Mint, Craft, Beacon) keeps your identity strong as AI technology evolves.',
+      },
+    ],
+    ctaLabel: 'Check More AI Domains Live',
+    ctaTarget: 'checker',
+  },
+  {
     slug: 'yesterday-domain-sales-openclub-revalued-aquarian-health',
     title: 'Yesterday Domain Sales Report: OpenClub.com Leads at $19,800 Alongside Revalued.com and AquarianHealth.com',
     category: 'Sales Reports',

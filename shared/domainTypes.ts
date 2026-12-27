@@ -946,10 +946,20 @@ export const APPRAISAL_TIERS = [
 export const AppraisalTierSchema = z.enum(APPRAISAL_TIERS);
 export type AppraisalTier = z.infer<typeof AppraisalTierSchema>;
 
+export const AppraisalCompInputSchema = z.object({
+  domain: z.string().trim().min(3).max(253),
+  price: z.coerce.number().finite().positive().max(1_000_000_000),
+  date: z.string().trim().max(32).default('Imported'),
+  venue: z.string().trim().max(64).default('NameBio CSV'),
+});
+
+export type AppraisalCompInput = z.infer<typeof AppraisalCompInputSchema>;
+
 export const AppraiseRequestSchema = z.object({
   domain: z.string().trim().min(3, 'Enter a valid domain name like example.com.').max(253),
   industry: z.string().trim().max(60).optional(),
   context: z.string().trim().max(400).optional(),
+  importedComps: z.array(AppraisalCompInputSchema).max(500).optional(),
 });
 
 export type AppraiseRequest = z.infer<typeof AppraiseRequestSchema>;
@@ -995,12 +1005,63 @@ export interface AppraisalMetrics {
   tldTier: string;
 }
 
+export type ValuationConfidence = 'High' | 'Medium' | 'Low';
+
+export type ValuationSourceTag =
+  | 'exact-sale'
+  | 'niche-comps'
+  | 'namebio-csv'
+  | 'namebio-keyword'
+  | 'namebio-tld'
+  | 'structural-baseline';
+
+export interface ValuationFactor {
+  id: string;
+  label: string;
+  valueLabel: string;
+  weightPct: number;
+  detail: string;
+  source: ValuationSourceTag;
+}
+
+export interface ValuationBreakdown {
+  method: 'market-calibrated';
+  confidenceLevel: ValuationConfidence;
+  wholesaleFloor: number;
+  retailLow: number;
+  retailMid: number;
+  retailHigh: number;
+  detectedNiche: string;
+  searchedKeywords: string[];
+  primaryKeyword: string;
+  sourcesUsed: ValuationSourceTag[];
+  compCount: number;
+  compMedianPrice: number | null;
+  exactSalePrice: number | null;
+  namebioKeywordUsed: string | null;
+  namebioKeywordAvg: number | null;
+  namebioKeywordSales: number;
+  namebioTldAvg: number | null;
+  namebioTldWholesaleAvg: number | null;
+  namebioTld1ySales: number | null;
+  tldMultiplierApplied: number;
+  factors: ValuationFactor[];
+}
+
+export interface AppraisalNameBioSnapshot {
+  retailByKeyword: Record<string, import('./namebioTypes.ts').RetailStatsResponse>;
+  tldStats: import('./namebioTypes.ts').TldStatsResponse | null;
+  comStats: import('./namebioTypes.ts').TldStatsResponse | null;
+}
+
 export interface AppraisalRecord {
   appraisal: DomainAppraisal;
   availabilityStatus: AvailabilityStatus;
   availabilitySource: z.infer<typeof AvailabilitySourceSchema>;
   metrics: AppraisalMetrics;
   appraisedAt: string;
+  valuationBreakdown?: ValuationBreakdown;
+  namebioSnapshot?: AppraisalNameBioSnapshot;
 }
 
 export function escapeCsvCell(value: string | number | undefined | null): string {

@@ -1,67 +1,41 @@
 import {
-  GEO_CITIES,
-  GEO_JOBS,
+  detectDomainNiche,
+  extractAppraisalKeywords,
+  MULTI_PART_TLDS,
+  normalizeAppraisalDomain,
+  splitDomainWithTld,
+  CITY_WORD_SET,
+  SERVICE_WORD_SET,
+} from './domainKeywords.ts';
+import {
+  computeMarketBenchmark,
+  findComparableSales,
+  type ComparableMatch,
+  type ComparableSale,
+} from './comparableSales.ts';
+import {
   NICHE_RELATED_WORDS,
   TWO_WORD_POWER_WORDS,
   type AppraisalMetrics,
   type AppraisalTier,
   type DomainAppraisal,
+  type ValuationBreakdown,
+  type ValuationConfidence,
+  type ValuationFactor,
+  type ValuationSourceTag,
 } from './domainTypes.ts';
+import type {
+  RetailStatsResponse,
+  TldStatsResponse,
+} from './namebioTypes.ts';
 
-export const MULTI_PART_TLDS: ReadonlySet<string> = new Set([
-  '.co.uk', '.org.uk', '.me.uk', '.ltd.uk', '.plc.uk', '.ac.uk', '.gov.uk',
-  '.com.au', '.net.au', '.org.au', '.edu.au',
-  '.co.nz', '.net.nz', '.org.nz',
-  '.co.in', '.net.in', '.org.in', '.firm.in', '.gen.in', '.ind.in',
-  '.co.jp', '.ne.jp', '.or.jp', '.ac.jp',
-  '.com.br', '.net.br', '.org.br',
-  '.com.mx', '.org.mx', '.net.mx',
-  '.com.sg', '.org.sg', '.net.sg',
-  '.com.hk', '.org.hk', '.net.hk',
-  '.com.tw', '.org.tw', '.net.tw',
-  '.com.tr', '.org.tr', '.net.tr',
-  '.com.ar', '.com.co', '.com.pe', '.com.cl',
-  '.co.za', '.org.za', '.net.za',
-  '.co.il', '.org.il',
-  '.co.kr', '.or.kr',
-  '.co.id', '.or.id',
-  '.co.th', '.in.th',
-  '.com.cn', '.net.cn', '.org.cn',
-  '.com.my', '.com.ph', '.com.ua', '.com.eg', '.com.sa', '.com.ae', '.co.ae',
-  '.co.ke', '.com.ng', '.com.pk', '.com.vn', '.com.pl',
-  '.eu.com', '.uk.com', '.us.com', '.de.com',
-]);
+export { MULTI_PART_TLDS, normalizeAppraisalDomain, splitDomainWithTld };
 
-export function splitDomainWithTld(domain: string): { root: string; tld: string } {
-  const clean = normalizeAppraisalDomain(domain);
-  const parts = clean.split('.').filter(Boolean);
-  if (parts.length < 2) return { root: clean, tld: '' };
-
-  if (parts.length >= 3) {
-    const lastTwo = `.${parts[parts.length - 2]}.${parts[parts.length - 1]}`;
-    if (MULTI_PART_TLDS.has(lastTwo)) {
-      return {
-        root: parts[parts.length - 3],
-        tld: lastTwo,
-      };
-    }
-  }
-
-  return {
-    root: parts[parts.length - 2],
-    tld: `.${parts[parts.length - 1]}`,
-  };
-}
-
-export function normalizeAppraisalDomain(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/^www\./, '')
-    .replace(/\/.*$/, '')
-    .replace(/\.+$/, '')
-    .replace(/\s+/g, '');
+export interface MarketAppraisalOptions {
+  customSales?: ComparableSale[];
+  retailStatsByKeyword?: Record<string, RetailStatsResponse>;
+  tldStats?: TldStatsResponse | null;
+  comStats?: TldStatsResponse | null;
 }
 
 export function computeAppraisalMetrics(domain: string): AppraisalMetrics {
@@ -119,24 +93,8 @@ function roundAftermarketUsd(rawUsd: number): number {
   return Math.round(clamped / 1000) * 1000;
 }
 
-const CITY_SET: Set<string> = new Set(
-  Object.values(GEO_CITIES)
-    .flat()
-    .map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''))
-    .filter((w) => w.length >= 3)
-);
-
-const SERVICE_SET: Set<string> = new Set(
-  GEO_JOBS.flatMap((job) => {
-    const cleanFull = job.toLowerCase().replace(/[^a-z0-9]/g, '');
-    const tokens = job
-      .toLowerCase()
-      .split(/\s+/)
-      .map((t) => t.replace(/[^a-z0-9]/g, ''))
-      .filter((t) => t.length >= 3);
-    return [cleanFull, ...tokens];
-  }).filter((w) => w.length >= 3)
-);
+const CITY_SET = CITY_WORD_SET;
+const SERVICE_SET = SERVICE_WORD_SET;
 
 const HIGH_VALUE_KEYWORDS: Set<string> = new Set([
   ...TWO_WORD_POWER_WORDS.map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, '')),
@@ -524,35 +482,302 @@ function resolveTier(midUsd: number): AppraisalTier {
   return 'Hand-Reg / Starter';
 }
 
-export function computeDeterministicAppraisal(normalizedDomain: string): {
+function formatUsdPlain(amount: number): string {
+  return `$${Math.round(amount).toLocaleString('en-US')}`;
+}
+
+function resolveCalibratedTldMultiplier(
+  tldLower: string,
+  baseMultiplier: number,
+  tldStats?: TldStatsResponse | null,
+  comStats?: TldStatsResponse | null,
+): {
+  multiplier: number;
+  usedLiveTld: boolean;
+  tldAvg: number | null;
+  tldWholesaleAvg: number | null;
+  tld1ySales: number | null;
+  wholesaleRatio: number | null;
+} {
+  const retailAvg = tldStats?.data?.all_retail?.price_avg ?? 0;
+  const retailCount = tldStats?.data?.all_retail?.sale_count ?? 0;
+  const wholesaleAvg = tldStats?.data?.all_wholesale?.price_avg ?? 0;
+  const wholesaleCount = tldStats?.data?.all_wholesale?.sale_count ?? 0;
+  const sales1y = tldStats?.data?.['1y']?.sale_count ?? null;
+  const comAvg = comStats?.data?.all_retail?.price_avg ?? 0;
+  const comCount = comStats?.data?.all_retail?.sale_count ?? 0;
+
+  const wholesaleRatio =
+    retailAvg > 0 && wholesaleAvg > 0 && wholesaleCount >= 10
+      ? Math.min(0.45, Math.max(0.08, wholesaleAvg / retailAvg))
+      : null;
+
+  if (tldLower === '.com') {
+    return {
+      multiplier: 1.0,
+      usedLiveTld: retailCount >= 20 && retailAvg > 0,
+      tldAvg: retailCount > 0 ? Math.round(retailAvg) : null,
+      tldWholesaleAvg: wholesaleCount > 0 ? Math.round(wholesaleAvg) : null,
+      tld1ySales: sales1y,
+      wholesaleRatio,
+    };
+  }
+
+  if (retailCount >= 20 && retailAvg > 0 && comCount >= 50 && comAvg > 0) {
+    const rawRatio = retailAvg / comAvg;
+    const clampedRatio = Math.min(0.92, Math.max(0.06, rawRatio));
+    // Smooth blend prevents small luxury-skewed TLDs from producing volatile jumps
+    const confidence = Math.min(0.65, retailCount / (retailCount + 250) * 0.72);
+    const blended = clampedRatio * confidence + baseMultiplier * (1 - confidence);
+    return {
+      multiplier: Math.round(blended * 1000) / 1000,
+      usedLiveTld: true,
+      tldAvg: Math.round(retailAvg),
+      tldWholesaleAvg: wholesaleCount > 0 ? Math.round(wholesaleAvg) : null,
+      tld1ySales: sales1y,
+      wholesaleRatio,
+    };
+  }
+
+  return {
+    multiplier: baseMultiplier,
+    usedLiveTld: false,
+    tldAvg: retailCount > 0 ? Math.round(retailAvg) : null,
+    tldWholesaleAvg: wholesaleCount > 0 ? Math.round(wholesaleAvg) : null,
+    tld1ySales: sales1y,
+    wholesaleRatio,
+  };
+}
+
+function computeKeywordSignalFromNameBio(
+  keywords: string[],
+  isExactSingleWord: boolean,
+  len: number,
+  effectiveTldMult: number,
+  structureMult: number,
+  retailStatsByKeyword?: Record<string, RetailStatsResponse>,
+): {
+  estimate: number | null;
+  weight: number;
+  keywordUsed: string | null;
+  keywordAvg: number | null;
+  totalSales: number;
+  summaryNote: string | null;
+} {
+  if (!retailStatsByKeyword) {
+    return {
+      estimate: null,
+      weight: 0,
+      keywordUsed: null,
+      keywordAvg: null,
+      totalSales: 0,
+      summaryNote: null,
+    };
+  }
+
+  let bestScore = 0;
+  let bestResult: {
+    estimate: number;
+    weight: number;
+    keywordUsed: string;
+    keywordAvg: number;
+    totalSales: number;
+    summaryNote: string;
+  } | null = null;
+
+  for (const kw of keywords) {
+    const entry = retailStatsByKeyword[kw];
+    if (!entry?.data) continue;
+
+    const { exact, start, end, middle } = entry.data;
+    const totalSales =
+      exact.sale_count + start.sale_count + end.sale_count + middle.sale_count;
+    if (totalSales <= 0) continue;
+
+    // Weight buckets according to whether this domain IS the single keyword or a compound
+    const bucketCandidates = isExactSingleWord
+      ? [
+          { b: exact, w: 1.0, label: 'exact' },
+          { b: start, w: 0.45, label: 'prefix' },
+          { b: end, w: 0.45, label: 'suffix' },
+          { b: middle, w: 0.2, label: 'contains' },
+        ]
+      : [
+          { b: start, w: 0.72, label: 'prefix' },
+          { b: end, w: 0.72, label: 'suffix' },
+          { b: exact, w: 0.36, label: 'exact' },
+          { b: middle, w: 0.28, label: 'contains' },
+        ];
+
+    let logWeightedSum = 0;
+    let weightSum = 0;
+    let primaryBucketLabel = 'retail';
+    let primaryBucketMaxW = 0;
+    let primaryBucketAvg = 0;
+
+    for (const { b, w, label } of bucketCandidates) {
+      if (b.sale_count <= 0 || b.price_avg <= 0) continue;
+      // Bayesian dampening for small buckets so 1 outlier doesn't skew valuation
+      const sampleReliability = b.sale_count / (b.sale_count + 8);
+      const effectiveW = w * sampleReliability;
+      // For multi-word compounds, exact single-word averages are much higher than compound sales
+      const placementScale =
+        !isExactSingleWord && label === 'exact'
+          ? Math.max(0.14, 0.42 - Math.max(0, len - 8) * 0.025)
+          : !isExactSingleWord && label === 'contains'
+            ? 0.85
+            : 1.0;
+
+      const adjustedAvg = Math.max(50, b.price_avg * placementScale);
+      logWeightedSum += Math.log(adjustedAvg) * effectiveW;
+      weightSum += effectiveW;
+
+      if (effectiveW > primaryBucketMaxW) {
+        primaryBucketMaxW = effectiveW;
+        primaryBucketLabel = label;
+        primaryBucketAvg = Math.round(b.price_avg);
+      }
+    }
+
+    if (weightSum <= 0) continue;
+
+    // NameBio retail averages are predominantly .com-anchored; apply calibrated extension & structure multipliers
+    const comAnchoredAvg = Math.exp(logWeightedSum / weightSum);
+    // Gentle length adjustment for multi-word compounds
+    const lengthAdj = isExactSingleWord
+      ? 1.0
+      : Math.min(1.25, Math.max(0.52, Math.exp(-0.04 * (len - 9))));
+    const estimate = Math.max(
+      25,
+      comAnchoredAvg * Math.pow(effectiveTldMult, 0.88) * structureMult * lengthAdj,
+    );
+
+    const signalStrength =
+      (totalSales / (totalSales + 25)) *
+      (primaryBucketLabel === 'exact' && isExactSingleWord ? 1.2 : 1.0);
+    // Keep weight proportional to real sample depth (max 0.40)
+    const modelWeight = Math.min(0.4, Math.max(0.12, signalStrength * 0.38));
+
+    const rankScore = signalStrength * (keywords[0] === kw ? 1.15 : 1.0);
+    if (rankScore > bestScore) {
+      bestScore = rankScore;
+      bestResult = {
+        estimate,
+        weight: modelWeight,
+        keywordUsed: kw,
+        keywordAvg: primaryBucketAvg,
+        totalSales,
+        summaryNote: `"${kw}" ${primaryBucketLabel} avg ${formatUsdPlain(primaryBucketAvg)} across ${totalSales.toLocaleString('en-US')} NameBio sales`,
+      };
+    }
+  }
+
+  if (!bestResult) {
+    return {
+      estimate: null,
+      weight: 0,
+      keywordUsed: null,
+      keywordAvg: null,
+      totalSales: 0,
+      summaryNote: null,
+    };
+  }
+
+  return {
+    estimate: bestResult.estimate,
+    weight: bestResult.weight,
+    keywordUsed: bestResult.keywordUsed,
+    keywordAvg: bestResult.keywordAvg,
+    totalSales: bestResult.totalSales,
+    summaryNote: bestResult.summaryNote,
+  };
+}
+
+function normalizeComparablePrice(
+  match: ComparableMatch,
+  targetTldMult: number,
+  targetLen: number,
+  targetIsPureNumeric: boolean,
+): number {
+  const { root: compRoot, tld: compTld } = splitDomainWithTld(match.domain);
+  const compTldMult = resolveTldConfig(compTld).multiplier;
+
+  // Exact same domain sale needs zero TLD/length normalization
+  if (match.relevanceScore >= 100) {
+    return match.price;
+  }
+
+  let adjusted = match.price;
+
+  // Adjust gently for TLD difference (dampened so cross-TLD comps stay realistic)
+  if (compTldMult > 0 && targetTldMult > 0 && Math.abs(compTldMult - targetTldMult) > 0.01) {
+    const tldRatio = Math.pow(targetTldMult / compTldMult, 0.72);
+    adjusted *= Math.min(3.2, Math.max(0.28, tldRatio));
+  }
+
+  // Adjust gently for length difference (pure numeric lengths trade in step-functions)
+  if (!targetIsPureNumeric) {
+    const lenDiff = targetLen - compRoot.length;
+    if (lenDiff !== 0) {
+      const lenRatio = Math.exp(-0.045 * lenDiff);
+      adjusted *= Math.min(1.55, Math.max(0.55, lenRatio));
+    }
+  }
+
+  return Math.max(25, adjusted);
+}
+
+/**
+ * Market-calibrated, non-AI domain valuation engine combining:
+ * 1) Comparable recent niche/pattern/keyword sales (reported + user NameBio CSV)
+ * 2) Live NameBio keyword `retailstats` (exact/start/end/middle buckets)
+ * 3) Live NameBio extension `tldstats` (retail average vs .com + wholesale floor)
+ * 4) Transparent structural baseline (length, TLD tier, hyphen/digit penalties, pronounceability)
+ */
+export function computeMarketCalibratedAppraisal(
+  normalizedDomain: string,
+  options: MarketAppraisalOptions = {},
+): {
   appraisal: DomainAppraisal;
   metrics: AppraisalMetrics;
+  valuationBreakdown: ValuationBreakdown;
+  comparableMatches: ComparableMatch[];
 } {
   const cleanDomain = normalizeAppraisalDomain(normalizedDomain);
   const metrics = computeAppraisalMetrics(cleanDomain);
   const analysis = analyzeRoot(metrics.root);
+  const nicheInfo = detectDomainNiche(cleanDomain);
+  const keywordInfo = extractAppraisalKeywords(cleanDomain);
   const tldLower = metrics.tld.toLowerCase();
   const tldInfo = resolveTldConfig(tldLower);
 
+  const calibratedTld = resolveCalibratedTldMultiplier(
+    tldLower,
+    tldInfo.multiplier,
+    options.tldStats,
+    options.comStats,
+  );
+  const effectiveTldMult = calibratedTld.multiplier;
+
   const len = metrics.length;
   const twoRecognizedWords =
-    analysis.matchedParts.length === 2 &&
-    (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[0]) ||
-      CITY_SET.has(analysis.matchedParts[0]) ||
-      SERVICE_SET.has(analysis.matchedParts[0])) &&
-    (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[1]) ||
-      CITY_SET.has(analysis.matchedParts[1]) ||
-      SERVICE_SET.has(analysis.matchedParts[1]));
+    (analysis.matchedParts.length >= 2 &&
+      (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[0]) ||
+        CITY_SET.has(analysis.matchedParts[0]) ||
+        SERVICE_SET.has(analysis.matchedParts[0])) &&
+      (HIGH_VALUE_KEYWORDS.has(analysis.matchedParts[1]) ||
+        CITY_SET.has(analysis.matchedParts[1]) ||
+        SERVICE_SET.has(analysis.matchedParts[1]))) ||
+    nicheInfo.tokens.length >= 2;
 
   const isPureNumeric = /^\d+$/.test(metrics.root);
   const isRepeatingTwoLetter =
     len === 2 && /^[a-z]{2}$/.test(metrics.root) && metrics.root[0] === metrics.root[1];
 
-  // Base .com equivalent valuation before extension & penalties
+  // 1. Structural baseline (.com-equivalent before extension & penalties)
   let baseComValue = 180;
 
   if (isPureNumeric) {
-    // Numeric domains trade as liquid global assets rather than penalized mixed strings
     const hasFour = metrics.root.includes('4');
     const endsWithEight = metrics.root.endsWith('8');
     const luckFactor = (hasFour ? 0.62 : 1.12) * (endsWithEight ? 1.18 : 1.0);
@@ -577,75 +802,290 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
     }
   } else if (len <= 6 && !metrics.hasHyphen && !metrics.hasNumber) {
     if (analysis.isExactKeyword) {
-      baseComValue = 16500;
+      baseComValue = 15500;
     } else if (twoRecognizedWords) {
-      baseComValue = 4800;
+      baseComValue = 4400;
     } else if (analysis.pronounceability >= 0.72) {
-      baseComValue = 2400;
+      baseComValue = 2200;
     } else if (analysis.pronounceability >= 0.52) {
-      baseComValue = 1150;
+      baseComValue = 1050;
     } else {
-      baseComValue = 420;
+      baseComValue = 380;
     }
   } else if (len <= 10 && !metrics.hasHyphen && !metrics.hasNumber) {
     if (analysis.isExactKeyword) {
-      baseComValue = 8200;
-    } else if (analysis.isGeoService) {
-      baseComValue = 3900;
+      baseComValue = 7800;
+    } else if (analysis.isGeoService || nicheInfo.isGeoService) {
+      baseComValue = 3800;
     } else if (twoRecognizedWords) {
-      baseComValue = 3200;
+      baseComValue = 3100;
     } else if (analysis.matchedParts.length === 2 && analysis.pronounceability >= 0.6) {
-      baseComValue = 1450;
+      baseComValue = 1400;
     } else if (analysis.pronounceability >= 0.72) {
-      baseComValue = 1200;
+      baseComValue = 1150;
     } else if (analysis.pronounceability >= 0.5) {
-      baseComValue = 480;
+      baseComValue = 440;
     } else {
       baseComValue = 140;
     }
   } else if (len <= 15) {
-    if (analysis.isGeoService) {
-      baseComValue = 2900;
+    if (analysis.isGeoService || nicheInfo.isGeoService) {
+      baseComValue = 2800;
     } else if (twoRecognizedWords) {
-      baseComValue = 1950;
+      baseComValue = 1900;
     } else if (analysis.isExactKeyword) {
-      baseComValue = 2400;
+      baseComValue = 2300;
     } else if (analysis.matchedParts.length === 2) {
-      baseComValue = 750;
+      baseComValue = 720;
     } else {
       baseComValue = analysis.pronounceability >= 0.65 ? 240 : 95;
     }
   } else {
-    if (analysis.isGeoService) {
-      baseComValue = 1250;
+    if (analysis.isGeoService || nicheInfo.isGeoService) {
+      baseComValue = 1200;
     } else if (twoRecognizedWords) {
-      baseComValue = 680;
+      baseComValue = 650;
     } else {
-      baseComValue = Math.max(40, 180 - (len - 15) * 14);
+      baseComValue = Math.max(40, 175 - (len - 15) * 14);
     }
   }
 
-  // Penalties for hyphens & mixed alphanumeric numbers (pure numeric domains already calibrated above)
+  // Structural penalties for hyphens & mixed alphanumeric strings
   let structureMultiplier = 1.0;
   if (metrics.hasHyphen) structureMultiplier *= analysis.hasDoubleHyphen ? 0.14 : 0.24;
   if (metrics.hasNumber && !isPureNumeric) structureMultiplier *= analysis.digitCount > 2 ? 0.22 : 0.38;
 
-  // Deterministic tie-breaker within +/- 12% so similar domains stay differentiated yet fixed forever
-  const deterministicJitter = 0.88 + hashFraction(`alfa-val:${cleanDomain}`) * 0.24;
+  // Deterministic +/- 3% tie-breaker only (no synthetic 12% jitter overriding real data)
+  const tieBreaker = 0.97 + hashFraction(`alfa-val:${cleanDomain}`) * 0.06;
+  const baselineEstimate = Math.max(
+    15,
+    baseComValue * effectiveTldMult * structureMultiplier * tieBreaker,
+  );
 
-  const rawMid = baseComValue * tldInfo.multiplier * structureMultiplier * deterministicJitter;
-  const estimatedValueMid = roundAftermarketUsd(rawMid);
+  // 2. Comparable Niche & Pattern Sales Signal
+  const comparableMatches = findComparableSales(cleanDomain, options.customSales ?? [], 8);
+  const benchmark = computeMarketBenchmark(comparableMatches);
+
+  let compEstimate: number | null = null;
+  let compWeight = 0;
+  let hasExactSale = false;
+  let hasCsvComp = false;
+
+  if (benchmark && comparableMatches.length > 0) {
+    const exactMatch = comparableMatches.find((m) => m.relevanceScore >= 100);
+    hasCsvComp = comparableMatches.some((m) => m.source === 'namebio-csv' && m.relevanceScore >= 40);
+
+    if (exactMatch) {
+      hasExactSale = true;
+      compEstimate = exactMatch.price;
+      compWeight = 0.78;
+    } else {
+      const strongComps = comparableMatches.filter((m) => m.relevanceScore >= 46);
+      if (strongComps.length > 0) {
+        // Compute relevance-weighted geometric mean of TLD/length-normalized comps
+        let logSum = 0;
+        let wSum = 0;
+        for (const match of strongComps) {
+          const normPrice = normalizeComparablePrice(
+            match,
+            effectiveTldMult,
+            len,
+            isPureNumeric,
+          );
+          // Clamp extreme normalized values relative to baseline (0.18x .. 4.5x) so a single outlier can't explode value
+          const clampedPrice = Math.min(
+            baselineEstimate * 4.5,
+            Math.max(baselineEstimate * 0.18, normPrice),
+          );
+          const relW =
+            Math.pow(match.relevanceScore / 100, 2) * (match.source === 'namebio-csv' ? 1.4 : 1.0);
+          logSum += Math.log(clampedPrice) * relW;
+          wSum += relW;
+        }
+        if (wSum > 0) {
+          compEstimate = Math.exp(logSum / wSum);
+          // Weight grows with real niche/keyword sample count (max 0.48)
+          const nicheQuality = Math.min(1, benchmark.nicheMatchCount / 3);
+          const countFactor = Math.min(1, strongComps.length / 4);
+          compWeight =
+            metrics.hasHyphen || (metrics.hasNumber && !isPureNumeric)
+              ? 0.14
+              : 0.22 + nicheQuality * 0.14 + countFactor * 0.12;
+        }
+      }
+    }
+  }
+
+  // 3. NameBio Keyword RetailStats Signal
+  const isExactSingleWord =
+    !metrics.hasHyphen && !metrics.hasNumber && (analysis.isExactKeyword || nicheInfo.tokens.length <= 1);
+  const keywordSignal = computeKeywordSignalFromNameBio(
+    keywordInfo.keywords,
+    isExactSingleWord,
+    len,
+    effectiveTldMult,
+    structureMultiplier,
+    options.retailStatsByKeyword,
+  );
+
+  // 4. Weighted Log-Space Blend (realistic for skewed aftermarket domain prices)
+  const blendComponents: Array<{
+    id: string;
+    label: string;
+    estimate: number;
+    weight: number;
+    detail: string;
+    source: ValuationSourceTag;
+  }> = [];
+
+  if (compEstimate !== null && compWeight > 0) {
+    blendComponents.push({
+      id: hasExactSale ? 'exact-sale' : 'niche-comps',
+      label: hasExactSale
+        ? 'Verified Prior Sale'
+        : `${nicheInfo.niche} Comparable Sales`,
+      estimate: compEstimate,
+      weight: compWeight,
+      detail: hasExactSale
+        ? `Exact historical sale recorded at ${formatUsdPlain(compEstimate)}`
+        : `${benchmark?.sampleCount ?? 0} matched sales (median ${formatUsdPlain(benchmark?.medianPrice ?? compEstimate)}) normalized for ${metrics.tld} and ${len} chars`,
+      source: hasExactSale ? 'exact-sale' : hasCsvComp ? 'namebio-csv' : 'niche-comps',
+    });
+  }
+
+  if (keywordSignal.estimate !== null && keywordSignal.weight > 0) {
+    blendComponents.push({
+      id: 'namebio-keyword',
+      label: `NameBio Keyword ("${keywordSignal.keywordUsed}")`,
+      estimate: keywordSignal.estimate,
+      weight: keywordSignal.weight,
+      detail: keywordSignal.summaryNote ?? `NameBio keyword retail sales signal`,
+      source: 'namebio-keyword',
+    });
+  }
+
+  const marketWeightUsed = blendComponents.reduce((sum, c) => sum + c.weight, 0);
+  const baselineWeight = Math.max(0.22, 1 - marketWeightUsed);
+  blendComponents.push({
+    id: 'structural-baseline',
+    label: 'Structural Quality & Length',
+    estimate: baselineEstimate,
+    weight: baselineWeight,
+    detail: `${metrics.pattern} on ${metrics.tld} (${calibratedTld.usedLiveTld ? 'NameBio TLD-calibrated' : 'baseline TLD ratio'})`,
+    source: 'structural-baseline',
+  });
+
+  const totalW = blendComponents.reduce((sum, c) => sum + c.weight, 0);
+  const blendedLog = blendComponents.reduce(
+    (sum, c) => sum + Math.log(Math.max(15, c.estimate)) * (c.weight / totalW),
+    0,
+  );
+  const estimatedValueMid = roundAftermarketUsd(Math.exp(blendedLog));
+
+  // Confidence level based on real market evidence attached
+  let confidenceScore = 0;
+  if (hasExactSale) confidenceScore += 4;
+  else if ((benchmark?.nicheMatchCount ?? 0) >= 3) confidenceScore += 2;
+  else if ((benchmark?.sampleCount ?? 0) >= 1) confidenceScore += 1;
+  if (keywordSignal.estimate !== null && keywordSignal.totalSales >= 10) confidenceScore += 2;
+  else if (keywordSignal.estimate !== null) confidenceScore += 1;
+  if (calibratedTld.usedLiveTld) confidenceScore += 1;
+  if (hasCsvComp) confidenceScore += 1;
+
+  const confidenceLevel: ValuationConfidence =
+    confidenceScore >= 4 ? 'High' : confidenceScore >= 2 ? 'Medium' : 'Low';
+
+  const lowFactor = confidenceLevel === 'High' ? 0.64 : confidenceLevel === 'Medium' ? 0.56 : 0.48;
+  const highFactor = confidenceLevel === 'High' ? 1.58 : confidenceLevel === 'Medium' ? 1.78 : 2.05;
+
   const estimatedValueLow = Math.min(
     estimatedValueMid,
-    Math.max(10, roundAftermarketUsd(estimatedValueMid * 0.56))
+    Math.max(10, roundAftermarketUsd(estimatedValueMid * lowFactor)),
   );
   const estimatedValueHigh = Math.max(
     estimatedValueMid,
-    roundAftermarketUsd(estimatedValueMid * 1.82)
+    roundAftermarketUsd(estimatedValueMid * highFactor),
   );
+
+  // Realistic Wholesale (liquid auction floor) vs End-User Retail
+  const defaultWholesaleRatio = isPureNumeric && len <= 4
+    ? 0.52
+    : !metrics.hasHyphen && !metrics.hasNumber && len <= 4 && tldLower === '.com'
+      ? 0.34
+      : 0.18;
+  const effectiveWholesaleRatio = calibratedTld.wholesaleRatio
+    ? calibratedTld.wholesaleRatio * 0.55 + defaultWholesaleRatio * 0.45
+    : defaultWholesaleRatio;
+  const wholesaleFloor = Math.min(
+    estimatedValueLow,
+    Math.max(10, roundAftermarketUsd(estimatedValueMid * effectiveWholesaleRatio)),
+  );
+
   const tier = resolveTier(estimatedValueMid);
 
-  // Deterministic component scores (1-99)
+  // Factor rows with normalized integer weights summing to 100
+  const rawFactors: ValuationFactor[] = blendComponents.map((c) => ({
+    id: c.id,
+    label: c.label,
+    valueLabel: formatUsdPlain(roundAftermarketUsd(c.estimate)),
+    weightPct: Math.max(1, Math.round((c.weight / totalW) * 100)),
+    detail: c.detail,
+    source: c.source,
+  }));
+  // Correct rounding drift so percentages sum to 100
+  const pctSum = rawFactors.reduce((sum, f) => sum + f.weightPct, 0);
+  if (rawFactors.length > 0 && pctSum !== 100) {
+    rawFactors[rawFactors.length - 1].weightPct = Math.max(
+      1,
+      rawFactors[rawFactors.length - 1].weightPct + (100 - pctSum),
+    );
+  }
+
+  if (calibratedTld.usedLiveTld && calibratedTld.tldAvg) {
+    rawFactors.push({
+      id: 'namebio-tld',
+      label: `NameBio Extension (${metrics.tld})`,
+      valueLabel: `${formatUsdPlain(calibratedTld.tldAvg)} avg`,
+      weightPct: 0,
+      detail: `Calibrated ${metrics.tld} multiplier to ${Math.round(effectiveTldMult * 100)}% of .com${
+        calibratedTld.tldWholesaleAvg ? ` · wholesale avg ${formatUsdPlain(calibratedTld.tldWholesaleAvg)}` : ''
+      }${calibratedTld.tld1ySales !== null ? ` · ${calibratedTld.tld1ySales.toLocaleString('en-US')} sales/yr` : ''}`,
+      source: 'namebio-tld',
+    });
+  }
+
+  const sourcesUsed = Array.from(
+    new Set<ValuationSourceTag>([
+      ...blendComponents.map((c) => c.source),
+      ...(calibratedTld.usedLiveTld ? (['namebio-tld'] as ValuationSourceTag[]) : []),
+    ]),
+  );
+
+  const valuationBreakdown: ValuationBreakdown = {
+    method: 'market-calibrated',
+    confidenceLevel,
+    wholesaleFloor,
+    retailLow: estimatedValueLow,
+    retailMid: estimatedValueMid,
+    retailHigh: estimatedValueHigh,
+    detectedNiche: nicheInfo.niche,
+    searchedKeywords: keywordInfo.keywords,
+    primaryKeyword: keywordInfo.primary,
+    sourcesUsed,
+    compCount: benchmark?.sampleCount ?? 0,
+    compMedianPrice: benchmark?.medianPrice ?? null,
+    exactSalePrice: benchmark?.exactSale?.price ?? null,
+    namebioKeywordUsed: keywordSignal.keywordUsed,
+    namebioKeywordAvg: keywordSignal.keywordAvg,
+    namebioKeywordSales: keywordSignal.totalSales,
+    namebioTldAvg: calibratedTld.tldAvg,
+    namebioTldWholesaleAvg: calibratedTld.tldWholesaleAvg,
+    namebioTld1ySales: calibratedTld.tld1ySales,
+    tldMultiplierApplied: effectiveTldMult,
+    factors: rawFactors,
+  };
+
+  // Component scores (1-99) driven by real market signals + structure
   const lengthScore =
     len <= 4 ? 95 : len <= 6 ? 88 : len <= 9 ? 80 : len <= 12 ? 70 : len <= 15 ? 58 : 42;
   const radioTestScore = clampScore(
@@ -654,19 +1094,21 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
       : analysis.pronounceability * 72 +
           (metrics.hasHyphen ? -24 : 16) +
           (metrics.hasNumber ? -18 : 10) +
-          (len <= 10 ? 6 : -6)
+          (len <= 10 ? 6 : -6),
   );
-  const tldPowerScore = tldInfo.score;
+  const tldPowerScore = calibratedTld.usedLiveTld
+    ? clampScore(tldInfo.score * 0.55 + Math.min(98, 38 + effectiveTldMult * 62) * 0.45)
+    : tldInfo.score;
   const brandScore = clampScore(
     lengthScore * 0.34 +
       radioTestScore * 0.36 +
       tldPowerScore * 0.2 +
       (analysis.isExactKeyword || twoRecognizedWords ? 14 : isPureNumeric && len <= 4 ? 10 : 4) -
       (metrics.hasHyphen ? 18 : 0) -
-      (metrics.hasNumber && !isPureNumeric ? 14 : 0)
+      (metrics.hasNumber && !isPureNumeric ? 14 : 0),
   );
   const seoCommercialScore = clampScore(
-    (analysis.isGeoService
+    (analysis.isGeoService || nicheInfo.isGeoService
       ? 88
       : analysis.isExactKeyword
         ? 84
@@ -674,85 +1116,105 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
           ? 78
           : isPureNumeric && len <= 4
             ? 62
-            : analysis.matchedParts.length === 2
-              ? 64
+            : analysis.matchedParts.length >= 2
+              ? 66
               : 44) *
-      0.7 +
-      tldPowerScore * 0.3 -
-      (metrics.hasHyphen ? 10 : 0)
+      0.66 +
+      tldPowerScore * 0.26 +
+      (keywordSignal.totalSales >= 100 ? 8 : keywordSignal.totalSales >= 10 ? 4 : 0) -
+      (metrics.hasHyphen ? 10 : 0),
   );
   const liquidityScore = clampScore(
-    tldPowerScore * 0.42 +
-      lengthScore * 0.32 +
+    tldPowerScore * 0.38 +
+      lengthScore * 0.3 +
       (isPureNumeric && len <= 4
-        ? 26
-        : analysis.isExactKeyword || analysis.isGeoService || twoRecognizedWords
-          ? 24
-          : analysis.pronounceability * 18) -
+        ? 28
+        : analysis.isExactKeyword || analysis.isGeoService || nicheInfo.isGeoService || twoRecognizedWords
+          ? 22
+          : analysis.pronounceability * 18) +
+      (hasExactSale ? 6 : (benchmark?.nicheMatchCount ?? 0) >= 2 ? 4 : 0) +
+      ((calibratedTld.tld1ySales ?? 0) >= 5000 ? 4 : 0) -
       (metrics.hasHyphen ? 22 : 0) -
-      (metrics.hasNumber && !isPureNumeric ? 16 : 0)
+      (metrics.hasNumber && !isPureNumeric ? 16 : 0),
   );
   const overallScore = clampScore(
-    brandScore * 0.35 + seoCommercialScore * 0.3 + liquidityScore * 0.2 + tldPowerScore * 0.15
+    brandScore * 0.35 + seoCommercialScore * 0.3 + liquidityScore * 0.2 + tldPowerScore * 0.15,
   );
 
-  // Deterministic concise 1-sentence valuationSummary aligned to the exact price & tier
-  let valuationSummary = '';
-  if (isPureNumeric) {
-    valuationSummary = `Pure ${len}-digit numeric ${tldInfo.label} prized across global markets for scarcity, recall, and cross-language liquidity.`;
-  } else if (analysis.isGeoService) {
-    valuationSummary = `Exact-match local service ${metrics.tld} combining "${analysis.matchedParts.join(' + ')}" with strong buyer-intent SEO and direct lead-generation demand.`;
-  } else if (len <= 4 && !metrics.hasHyphen && !metrics.hasNumber) {
-    valuationSummary = `Scarce ${len}-character ${tldInfo.label} prized by founders and domain investors for instant recall and compact branding.`;
-  } else if (twoRecognizedWords) {
-    valuationSummary = `Clean two-word compound ("${analysis.matchedParts[0]}" + "${analysis.matchedParts[1]}") on ${tldInfo.label} with clear commercial positioning.`;
-  } else if (analysis.isExactKeyword) {
-    valuationSummary = `Direct category keyword on ${tldInfo.label} offering immediate authority, type-in trust, and strong B2B buyer appeal.`;
-  } else if (metrics.hasHyphen || metrics.hasNumber) {
-    valuationSummary = `Structurally discounted ${len}-character ${metrics.tld} domain where ${metrics.hasHyphen ? 'hyphens' : 'digits'} limit mainstream end-user liquidity.`;
-  } else if (analysis.pronounceability >= 0.65 && len <= 9) {
-    valuationSummary = `Pronounceable ${len}-character ${tldInfo.label} brandable suited for a modern startup seeking a memorable, clean identity.`;
+  // Plain-English, data-backed summary (no generic AI phrasing)
+  const summaryParts: string[] = [];
+  if (hasExactSale && benchmark?.exactSale) {
+    summaryParts.push(
+      `Anchored to its verified historical sale of ${formatUsdPlain(benchmark.exactSale.price)} (${benchmark.exactSale.venue}, ${benchmark.exactSale.date}).`,
+    );
+  } else if (benchmark && benchmark.sampleCount > 0) {
+    summaryParts.push(
+      `Priced in the ${nicheInfo.niche} niche against ${benchmark.sampleCount} comparable sale${benchmark.sampleCount === 1 ? '' : 's'} (median ${formatUsdPlain(benchmark.medianPrice)}).`,
+    );
   } else {
-    valuationSummary = `${len}-character ${tldInfo.label} name positioned in the ${tier} tier based on extension authority, readability, and commercial appeal.`;
+    summaryParts.push(
+      `${len}-character ${metrics.pattern.toLowerCase()} on ${tldInfo.label} in the ${nicheInfo.niche} niche.`,
+    );
   }
+  if (keywordSignal.keywordUsed && keywordSignal.keywordAvg) {
+    summaryParts.push(
+      `NameBio records ${keywordSignal.totalSales.toLocaleString('en-US')} retail sales for "${keywordSignal.keywordUsed}" (${formatUsdPlain(keywordSignal.keywordAvg)} avg).`,
+    );
+  } else if (calibratedTld.usedLiveTld && calibratedTld.tldAvg) {
+    summaryParts.push(
+      `Extension ratio calibrated to live ${metrics.tld} NameBio retail avg (${formatUsdPlain(calibratedTld.tldAvg)}).`,
+    );
+  } else if (metrics.hasHyphen || (metrics.hasNumber && !isPureNumeric)) {
+    summaryParts.push(
+      `Discounted for ${metrics.hasHyphen ? 'hyphens' : 'mixed digits'}, which lower end-user liquidity.`,
+    );
+  }
+  const valuationSummary = summaryParts.join(' ');
 
-  const buyerPersonas = analysis.isGeoService
+  const buyerPersonas = analysis.isGeoService || nicheInfo.isGeoService
     ? ['Local service operators seeking exact-match lead flow', 'Regional marketing agencies', 'Multi-location home/pro service franchises']
-    : ['Venture-backed startups & SaaS teams', 'Digital brand studios & product launches', 'Domain portfolio investors'];
+    : [`${nicheInfo.niche} startups & operators`, 'Digital brand studios & product launches', 'Domain portfolio investors'];
 
   const valueDrivers = [
-    tldInfo.label,
+    `${nicheInfo.niche} niche demand`,
     len <= 10 ? `Compact ${len}-character root length` : `Descriptive ${len}-character keyword footprint`,
-    radioTestScore >= 75 ? 'High spoken clarity (passes the radio test)' : 'Distinct niche positioning',
-  ];
+    ...(benchmark && benchmark.sampleCount > 0
+      ? [`${benchmark.sampleCount} comparable sale${benchmark.sampleCount === 1 ? '' : 's'} (median ${formatUsdPlain(benchmark.medianPrice)})`]
+      : [tldInfo.label]),
+    ...(keywordSignal.keywordUsed && keywordSignal.totalSales > 0
+      ? [`NameBio liquidity for "${keywordSignal.keywordUsed}" (${keywordSignal.totalSales.toLocaleString('en-US')} sales)`]
+      : []),
+  ].slice(0, 5);
 
   const valueRisks = [
-    metrics.hasHyphen || metrics.hasNumber
-      ? 'Hyphens or digits reduce type-in traffic and resale demand'
+    metrics.hasHyphen || (metrics.hasNumber && !isPureNumeric)
+      ? 'Hyphens or mixed digits reduce type-in traffic and resale demand'
       : tldLower === '.com'
-        ? 'End-user sale timeline depends on finding the right motivated buyer'
-        : `Non-.com extension (${metrics.tld}) trades at a discount relative to .com`,
+        ? `End-user retail sale requires a patient buyer; liquid wholesale floor is near ${formatUsdPlain(wholesaleFloor)}`
+        : `Non-.com extension (${metrics.tld}) trades at ~${Math.round(effectiveTldMult * 100)}% of .com`,
   ];
 
-  const monetizationAngles = analysis.isGeoService
+  const monetizationAngles = analysis.isGeoService || nicheInfo.isGeoService
     ? ['Local lead-generation site & call tracking', 'Direct outbound sale to top regional businesses']
-    : ['Primary flagship company brand', 'Outbound acquisition to funded category startups'];
+    : [`Flagship ${nicheInfo.niche} brand`, 'Outbound sale to funded niche companies'];
 
   const comparablePatterns = [
     {
-      archetype: `${metrics.pattern} (${metrics.tld})`,
-      priceBand: `$${estimatedValueLow.toLocaleString('en-US')} – $${estimatedValueHigh.toLocaleString('en-US')}`,
-      note: `Reflects typical aftermarket appetite for ${len}-character ${metrics.tld} assets of similar clarity.`,
+      archetype: `${nicheInfo.niche} (${metrics.tld})`,
+      priceBand: `${formatUsdPlain(estimatedValueLow)} – ${formatUsdPlain(estimatedValueHigh)}`,
+      note: `End-user retail target based on ${benchmark?.sampleCount ?? 0} comps and ${confidenceLevel.toLowerCase()}-confidence market signals.`,
     },
     {
-      archetype: analysis.isGeoService ? 'City + Service Lead-Gen Asset' : 'Brandable Startup Domain',
-      priceBand: `$${Math.max(250, roundAftermarketUsd(estimatedValueMid * 0.6)).toLocaleString('en-US')} – $${roundAftermarketUsd(estimatedValueMid * 1.6).toLocaleString('en-US')}`,
-      note: 'Comparable end-user pricing tier for clean, commercial naming.',
+      archetype: 'Wholesale / Liquid Auction Floor',
+      priceBand: `${formatUsdPlain(wholesaleFloor)} – ${formatUsdPlain(Math.max(wholesaleFloor, roundAftermarketUsd(estimatedValueLow * 0.65)))}`,
+      note: 'Typical investor-to-investor resale band at expired auctions or quick-sale venues.',
     },
   ];
 
   return {
     metrics,
+    valuationBreakdown,
+    comparableMatches,
     appraisal: {
       domain: cleanDomain,
       estimatedValueLow,
@@ -773,4 +1235,13 @@ export function computeDeterministicAppraisal(normalizedDomain: string): {
       comparablePatterns,
     },
   };
+}
+
+export function computeDeterministicAppraisal(normalizedDomain: string): {
+  appraisal: DomainAppraisal;
+  metrics: AppraisalMetrics;
+  valuationBreakdown: ValuationBreakdown;
+  comparableMatches: ComparableMatch[];
+} {
+  return computeMarketCalibratedAppraisal(normalizedDomain);
 }

@@ -5,39 +5,43 @@ import {
   Award,
   BadgeDollarSign,
   Check,
-  ChevronDown,
-  ChevronUp,
   Copy,
-  Database,
   ExternalLink,
   History,
+  Layers,
   Loader2,
+  Scale,
   Search,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import {
   buildRegistrarUrls,
   type AppraisalRecord,
+  type ValuationConfidence,
 } from '../../shared/domainTypes.ts';
+import type {
+  RetailStatsResponse,
+  TldStatsResponse,
+} from '../../shared/namebioTypes.ts';
 import {
   computeMarketBenchmark,
-  findComparableSales,
-  parseNameBioCsv,
   REPORTED_DOMAIN_SALES,
-  type ComparableSale,
 } from '../../shared/comparableSales.ts';
 import {
-  computeDeterministicAppraisal,
+  computeMarketCalibratedAppraisal,
   normalizeAppraisalDomain,
 } from '../../shared/domainAppraisal.ts';
+import { extractAppraisalKeywords } from '../../shared/domainKeywords.ts';
 import { humanFetch } from '../utils/humanVerify.ts';
 import {
   checkDnsAvailabilityClient,
   readJsonSafely,
 } from '../utils/safeJson.ts';
 import { getAvailabilityLabel } from './DomainTable.tsx';
-import { NameBioInlinePanel } from './NameBioInlinePanel.tsx';
+import {
+  NameBioInlinePanel,
+  type NameBioPanelSnapshot,
+} from './NameBioInlinePanel.tsx';
 
 interface AppraisalViewProps {
   initialDomain?: string;
@@ -45,14 +49,13 @@ interface AppraisalViewProps {
 }
 
 const APPRAISAL_HISTORY_KEY = 'alfaname-appraisals-v2';
-const IMPORTED_SALES_KEY = 'alfaname-namebio-comps-v1';
 
 const SAMPLE_DOMAINS = [
+  'openclub.com',
+  'aquarianhealth.com',
+  'austinplumber.com',
   '5308.com',
-  'marketx.com',
-  'bb.at',
-  'shop.co.uk',
-  'robotics.tax',
+  'revalued.com',
 ];
 
 function formatUsd(amount: number): string {
@@ -86,31 +89,6 @@ function loadSavedHistory(): AppraisalRecord[] {
   }
 }
 
-function loadImportedSales(): ComparableSale[] {
-  try {
-    const raw = localStorage.getItem(IMPORTED_SALES_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (item): item is ComparableSale =>
-          Boolean(
-            item &&
-              typeof item === 'object' &&
-              typeof item.domain === 'string' &&
-              typeof item.price === 'number' &&
-              item.price > 0 &&
-              typeof item.date === 'string' &&
-              typeof item.venue === 'string',
-          ),
-      )
-      .slice(0, 2000);
-  } catch {
-    return [];
-  }
-}
-
 function getTierBadgeClasses(tier: string): string {
   switch (tier) {
     case 'Ultra-Premium':
@@ -132,6 +110,16 @@ function getScoreBarColor(score: number): string {
   return 'bg-neutral-400 dark:bg-neutral-500';
 }
 
+function getConfidenceClasses(level: ValuationConfidence): string {
+  if (level === 'High') {
+    return 'border-emerald-500/40 bg-emerald-500/12 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300';
+  }
+  if (level === 'Medium') {
+    return 'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300';
+  }
+  return 'border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300';
+}
+
 export function AppraisalView({
   initialDomain,
   onConsumeInitialDomain,
@@ -139,20 +127,17 @@ export function AppraisalView({
   const [domainInput, setDomainInput] = useState('');
   const [currentRecord, setCurrentRecord] = useState<AppraisalRecord | null>(null);
   const [history, setHistory] = useState<AppraisalRecord[]>(loadSavedHistory);
-  const [importedSales, setImportedSales] = useState<ComparableSale[]>(loadImportedSales);
-  const [showImportPanel, setShowImportPanel] = useState(false);
-  const [csvDraft, setCsvDraft] = useState('');
-  const [importFeedback, setImportFeedback] = useState<{
-    kind: 'success' | 'error';
-    message: string;
-  } | null>(null);
   const [isAppraising, setIsAppraising] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [liveRetailByKeyword, setLiveRetailByKeyword] = useState<
+    Record<string, RetailStatsResponse>
+  >({});
+  const [liveTldStats, setLiveTldStats] = useState<TldStatsResponse | null>(null);
+  const [liveComStats, setLiveComStats] = useState<TldStatsResponse | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -168,72 +153,6 @@ export function AppraisalView({
       // Ignore storage failures
     }
   }, [history]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(IMPORTED_SALES_KEY, JSON.stringify(importedSales));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [importedSales]);
-
-  const mergeImportedCsv = useCallback((rawText: string) => {
-    const { sales, skippedCount } = parseNameBioCsv(rawText);
-    if (sales.length === 0) {
-      setImportFeedback({
-        kind: 'error',
-        message:
-          'No valid sales rows found. Expected CSV columns like Domain, Price, Date, Venue (e.g., 5308.com,21428,2026-12-20,GoDaddy).',
-      });
-      return;
-    }
-
-    setImportedSales((prev) => {
-      const merged = new Map<string, ComparableSale>();
-      for (const existing of prev) {
-        merged.set(`${existing.domain}|${existing.price}|${existing.date}`, existing);
-      }
-      for (const added of sales) {
-        merged.set(`${added.domain}|${added.price}|${added.date}`, added);
-      }
-      return Array.from(merged.values()).slice(0, 2000);
-    });
-
-    setCsvDraft('');
-    setImportFeedback({
-      kind: 'success',
-      message: `Imported ${sales.length} sale${sales.length === 1 ? '' : 's'}${
-        skippedCount > 0 ? ` (${skippedCount} skipped)` : ''
-      }. Comparable matching now includes your NameBio CSV data.`,
-    });
-  }, []);
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setImportFeedback({
-        kind: 'error',
-        message: 'CSV file is too large (max 5 MB). Export a smaller filtered set from NameBio.',
-      });
-      e.target.value = '';
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = typeof reader.result === 'string' ? reader.result : '';
-      mergeImportedCsv(text);
-      e.target.value = '';
-    };
-    reader.onerror = () => {
-      setImportFeedback({
-        kind: 'error',
-        message: 'Could not read that file. Try pasting the CSV lines instead.',
-      });
-      e.target.value = '';
-    };
-    reader.readAsText(file);
-  };
 
   const flashCopied = (key: string) => {
     setCopiedKey(key);
@@ -303,8 +222,8 @@ export function AppraisalView({
             'Please enter a valid domain name with an extension (e.g., mintflow.com, brand.co.uk, robotics.tax).',
           );
         }
-        const [{ appraisal, metrics }, availability] = await Promise.all([
-          Promise.resolve(computeDeterministicAppraisal(normalized)),
+        const [{ appraisal, metrics, valuationBreakdown }, availability] = await Promise.all([
+          Promise.resolve(computeMarketCalibratedAppraisal(normalized)),
           checkDnsAvailabilityClient(normalized, controller.signal),
         ]);
         record = {
@@ -312,10 +231,14 @@ export function AppraisalView({
           availabilityStatus: availability.status,
           availabilitySource: availability.source,
           metrics,
+          valuationBreakdown,
           appraisedAt: new Date().toISOString(),
         };
       }
 
+      setLiveRetailByKeyword(record.namebioSnapshot?.retailByKeyword ?? {});
+      setLiveTldStats(record.namebioSnapshot?.tldStats ?? null);
+      setLiveComStats(record.namebioSnapshot?.comStats ?? null);
       setCurrentRecord(record);
       setHistory((prev) => {
         const filtered = prev.filter(
@@ -333,6 +256,21 @@ export function AppraisalView({
     }
   }, []);
 
+  const handleNameBioDataUpdate = useCallback((snapshot: NameBioPanelSnapshot) => {
+    if (snapshot.keyword && snapshot.retail) {
+      setLiveRetailByKeyword((prev) => {
+        if (prev[snapshot.keyword] === snapshot.retail) return prev;
+        return { ...prev, [snapshot.keyword]: snapshot.retail! };
+      });
+    }
+    if (snapshot.tldStats) {
+      setLiveTldStats((prev) => (prev === snapshot.tldStats ? prev : snapshot.tldStats));
+    }
+    if (snapshot.comStats) {
+      setLiveComStats((prev) => (prev === snapshot.comStats ? prev : snapshot.comStats));
+    }
+  }, []);
+
   useEffect(() => {
     if (!initialDomain) return;
     setDomainInput(initialDomain);
@@ -346,9 +284,10 @@ export function AppraisalView({
   };
 
   const handleCopyResult = async () => {
-    if (!currentRecord) return;
-    const { appraisal, availabilityStatus } = currentRecord;
-    const text = `${appraisal.domain} — Estimated Value: ${formatUsd(appraisal.estimatedValueMid)} (${appraisal.tier}, ${availabilityStatus}) | Score: ${appraisal.overallScore}/100`;
+    if (!currentRecord || !effectiveValuation) return;
+    const { appraisal } = effectiveValuation;
+    const breakdown = effectiveValuation.valuationBreakdown;
+    const text = `${appraisal.domain} — Estimated Retail: ${formatUsd(appraisal.estimatedValueMid)} (Range: ${formatUsd(appraisal.estimatedValueLow)}–${formatUsd(appraisal.estimatedValueHigh)}, Wholesale Floor: ${formatUsd(breakdown.wholesaleFloor)}) | ${breakdown.detectedNiche} | Confidence: ${breakdown.confidenceLevel}`;
     try {
       await navigator.clipboard.writeText(text);
       flashCopied('report');
@@ -367,28 +306,51 @@ export function AppraisalView({
       })
     : null;
 
-  const comparableMatches = useMemo(() => {
-    if (!currentRecord) return [];
-    return findComparableSales(currentRecord.appraisal.domain, importedSales, 6);
-  }, [currentRecord, importedSales]);
+  const extractedKeywordInfo = useMemo(() => {
+    if (!currentRecord) return { primary: '', keywords: [] as string[], tokens: [] as string[] };
+    return extractAppraisalKeywords(currentRecord.appraisal.domain);
+  }, [currentRecord]);
+
+  // Live market-calibrated valuation recomputes immediately whenever live
+  // NameBio keyword/TLD stats finish loading.
+  const effectiveValuation = useMemo(() => {
+    if (!currentRecord) return null;
+    const mergedRetail = {
+      ...(currentRecord.namebioSnapshot?.retailByKeyword ?? {}),
+      ...liveRetailByKeyword,
+    };
+    const tldStats = liveTldStats ?? currentRecord.namebioSnapshot?.tldStats ?? null;
+    const comStats = liveComStats ?? currentRecord.namebioSnapshot?.comStats ?? null;
+    return computeMarketCalibratedAppraisal(currentRecord.appraisal.domain, {
+      retailStatsByKeyword: mergedRetail,
+      tldStats,
+      comStats,
+    });
+  }, [currentRecord, liveRetailByKeyword, liveTldStats, liveComStats]);
+
+  const comparableMatches = effectiveValuation?.comparableMatches ?? [];
 
   const marketBenchmark = useMemo(
     () => computeMarketBenchmark(comparableMatches),
     [comparableMatches],
   );
 
+  const activeAppraisal = effectiveValuation?.appraisal ?? currentRecord?.appraisal ?? null;
+  const activeBreakdown =
+    effectiveValuation?.valuationBreakdown ?? currentRecord?.valuationBreakdown ?? null;
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Centered Header */}
       <div className="flex flex-col items-center gap-2.5 border-b border-neutral-200 pb-6 text-center dark:border-white/10">
         <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-black underline decoration-[#E3FF00] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">
-          Domain Valuation
+          Market-Data Valuation (Non-AI)
         </p>
         <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-neutral-950 sm:text-3xl dark:text-white">
           Domain Name Appraisal
         </h1>
         <p className="max-w-xl text-sm text-neutral-600 dark:text-neutral-400">
-          Get an instant domain valuation for any extension (.com, .ai, .co.uk, .de, .tax, and all gTLDs/ccTLDs) with live RDAP/DNS status.
+          Transparent formula grounded in recent comparable niche sales, live NameBio keyword retail stats, and extension ratios — zero AI guesswork.
         </p>
       </div>
 
@@ -450,136 +412,6 @@ export function AppraisalView({
         </div>
       </form>
 
-      {/* Comparable Sales Database & NameBio CSV Importer */}
-      <section className="rounded-2xl border border-neutral-200 bg-white dark:border-[#262626] dark:bg-[#0D0D0D]">
-        <button
-          type="button"
-          onClick={() => setShowImportPanel((prev) => !prev)}
-          aria-expanded={showImportPanel}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 sm:px-5 dark:hover:bg-[#141414]"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Database className="h-4 w-4 shrink-0 text-black dark:text-[#E3FF00]" />
-            <div className="min-w-0">
-              <p className="text-xs font-semibold text-black dark:text-white">
-                Comparable Sales Data (NameBio CSV Import)
-              </p>
-              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {REPORTED_DOMAIN_SALES.length} verified 2026 public sales
-                {importedSales.length > 0
-                  ? ` · ${importedSales.length} imported from CSV`
-                  : ' · Upload or paste NameBio CSV exports'}
-              </p>
-            </div>
-          </div>
-          {showImportPanel ? (
-            <ChevronUp className="h-4 w-4 shrink-0 text-neutral-500" />
-          ) : (
-            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500" />
-          )}
-        </button>
-
-        {showImportPanel && (
-          <div className="space-y-4 border-t border-neutral-200 px-4 py-4 sm:px-5 dark:border-[#1F1F1F]">
-            <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-              NameBio prohibits automated scraping and has no free public API or RSS feed, so daily sales cannot be fetched automatically. On NameBio&apos;s free plan, open the daily $100+ sales list on{' '}
-              <a
-                href="https://namebio.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 dark:text-[#E3FF00] dark:no-underline dark:hover:underline"
-              >
-                namebio.com
-              </a>
-              , copy the table rows, and paste them below (or upload a CSV export). Saved locally in your browser.
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.tsv,.txt"
-                onChange={handleFileUpload}
-                className="hidden"
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E3FF00] px-3.5 text-xs font-bold text-black transition-colors hover:bg-[#d2ec00]"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>Upload CSV File</span>
-              </button>
-
-              <a
-                href="https://namebio.com/blog"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:hover:border-[#E3FF00]"
-              >
-                <span>Open Daily Reports</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-
-              {importedSales.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImportedSales([]);
-                    setImportFeedback({
-                      kind: 'success',
-                      message: 'Cleared imported NameBio CSV records.',
-                    });
-                  }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-700 hover:border-red-500 hover:text-red-600 dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-neutral-300 dark:hover:border-red-500 dark:hover:text-red-400"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Clear imported ({importedSales.length})</span>
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label
-                htmlFor="namebio-csv-paste"
-                className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400"
-              >
-                Or paste CSV rows
-              </label>
-              <textarea
-                id="namebio-csv-paste"
-                rows={4}
-                value={csvDraft}
-                onChange={(e) => setCsvDraft(e.target.value)}
-                placeholder={'Domain,Price,Date,Venue\n5308.com,21428,2026-12-20,GoDaddy\nmarketx.com,16050,2026-12-18,Dynadot'}
-                className="w-full rounded-xl border border-neutral-300 bg-neutral-50 p-3 font-mono text-base text-black placeholder:text-neutral-400 focus:border-black focus:outline-none sm:text-xs dark:border-[#2E2E2E] dark:bg-[#141414] dark:text-white dark:placeholder:text-neutral-500 dark:focus:border-[#E3FF00]"
-              />
-              <button
-                type="button"
-                disabled={!csvDraft.trim()}
-                onClick={() => mergeImportedCsv(csvDraft)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-black bg-black px-4 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 disabled:opacity-40 dark:border-white/20 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
-              >
-                <span>Import Pasted Rows</span>
-              </button>
-            </div>
-
-            {importFeedback && (
-              <div
-                role="status"
-                className={`rounded-xl border px-3.5 py-2.5 text-xs ${
-                  importFeedback.kind === 'success'
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300'
-                    : 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-300'
-                }`}
-              >
-                {importFeedback.message}
-              </div>
-            )}
-          </div>
-        )}
-      </section>
-
       {/* Error */}
       {error && (
         <div
@@ -604,10 +436,10 @@ export function AppraisalView({
         </div>
       )}
 
-      {/* Minimal Appraisal Result */}
-      {currentRecord && (
+      {/* Market-Data Appraisal Result */}
+      {currentRecord && activeAppraisal && activeBreakdown && (
         <section
-          aria-label={`Appraisal for ${currentRecord.appraisal.domain}`}
+          aria-label={`Appraisal for ${activeAppraisal.domain}`}
           className={`space-y-4 transition-opacity ${isAppraising ? 'opacity-60' : 'opacity-100'}`}
         >
           <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 dark:border-[#262626] dark:bg-[#0D0D0D] dark:shadow-lg">
@@ -615,10 +447,20 @@ export function AppraisalView({
               <div className="w-full min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold ${getTierBadgeClasses(currentRecord.appraisal.tier)}`}
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold ${getTierBadgeClasses(activeAppraisal.tier)}`}
                   >
                     <Award className="h-3 w-3" />
-                    <span>{currentRecord.appraisal.tier}</span>
+                    <span>{activeAppraisal.tier}</span>
+                  </span>
+
+                  <span
+                    className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold ${getConfidenceClasses(activeBreakdown.confidenceLevel)}`}
+                  >
+                    {activeBreakdown.confidenceLevel} Confidence
+                  </span>
+
+                  <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-neutral-300">
+                    {activeBreakdown.detectedNiche}
                   </span>
 
                   {activeAvailability && (
@@ -635,39 +477,49 @@ export function AppraisalView({
                 </div>
 
                 <h2 className="mt-3 break-words font-mono text-2xl font-bold tracking-tight text-black sm:text-3xl dark:text-white">
-                  {currentRecord.appraisal.domain}
+                  {activeAppraisal.domain}
                 </h2>
 
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
-                  {currentRecord.appraisal.valuationSummary}
+                  {activeAppraisal.valuationSummary}
                 </p>
               </div>
 
-              {/* Exact Estimated Value */}
-              <div className="w-full shrink-0 rounded-2xl border border-black/20 bg-[#F6FAD2] px-6 py-4 text-center sm:w-auto sm:min-w-[210px] sm:px-7 sm:py-5 dark:border-[#E3FF00]/40 dark:bg-[#121406]">
+              {/* Market-Calibrated Value Box */}
+              <div className="w-full shrink-0 rounded-2xl border border-black/20 bg-[#F6FAD2] px-6 py-4 text-center sm:w-auto sm:min-w-[230px] sm:px-7 sm:py-5 dark:border-[#E3FF00]/40 dark:bg-[#121406]">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:text-neutral-400">
-                  {marketBenchmark?.exactSale ? 'Model Estimate' : 'Appraised Value'}
+                  {marketBenchmark?.exactSale ? 'Verified Sale Benchmark' : 'End-User Retail Value'}
                 </p>
                 <p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-black sm:text-4xl dark:text-[#E3FF00]">
-                  {formatUsd(currentRecord.appraisal.estimatedValueMid)}
+                  {formatUsd(activeAppraisal.estimatedValueMid)}
                 </p>
-                {marketBenchmark?.exactSale && (
-                  <p className="mt-2 border-t border-black/15 pt-2 text-[11px] font-semibold text-black dark:border-[#E3FF00]/25 dark:text-neutral-200">
-                    {marketBenchmark.exactSale.source === 'namebio-csv'
-                      ? 'Imported Sale'
-                      : 'Reported Sale'}
-                    : <span className="font-mono">{formatUsd(marketBenchmark.exactSale.price)}</span>
-                  </p>
-                )}
+                <p className="mt-1 font-mono text-[11px] text-neutral-700 dark:text-neutral-300">
+                  Range: {formatUsd(activeAppraisal.estimatedValueLow)} – {formatUsd(activeAppraisal.estimatedValueHigh)}
+                </p>
+                <div className="mt-2.5 border-t border-black/15 pt-2 text-[11px] text-black dark:border-[#E3FF00]/25 dark:text-neutral-200">
+                  {marketBenchmark?.exactSale ? (
+                    <p className="font-semibold">
+                      Reported Sale:{' '}
+                      <span className="font-mono">{formatUsd(marketBenchmark.exactSale.price)}</span>
+                    </p>
+                  ) : (
+                    <p>
+                      Wholesale floor:{' '}
+                      <span className="font-mono font-semibold">
+                        {formatUsd(activeBreakdown.wholesaleFloor)}
+                      </span>
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
             {/* Compact 3-Metric Strip */}
             <div className="mt-5 grid grid-cols-1 gap-2.5 border-t border-neutral-200 pt-4 sm:mt-6 sm:grid-cols-3 sm:gap-3 sm:pt-5 dark:border-white/10">
               {[
-                { label: 'Brandability', score: currentRecord.appraisal.brandScore },
-                { label: 'Commercial SEO', score: currentRecord.appraisal.seoCommercialScore },
-                { label: 'Liquidity', score: currentRecord.appraisal.liquidityScore },
+                { label: 'Brandability', score: activeAppraisal.brandScore },
+                { label: 'Commercial SEO', score: activeAppraisal.seoCommercialScore },
+                { label: 'Liquidity', score: activeAppraisal.liquidityScore },
               ].map((metric) => (
                 <div
                   key={metric.label}
@@ -693,7 +545,7 @@ export function AppraisalView({
 
             {/* Minimal Quick Links */}
             <div className="mt-5 flex flex-col gap-3 border-t border-neutral-200 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between dark:border-white/10">
-              <div className="flex items-center">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleCopyResult()}
@@ -716,12 +568,12 @@ export function AppraisalView({
               {activeUrls && (
                 <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs sm:justify-start sm:gap-3">
                   <a
-                    href={`https://namebio.com/?s=${encodeURIComponent(currentRecord.metrics.root)}`}
+                    href={`https://namebio.com/?s=${encodeURIComponent(extractedKeywordInfo.primary || currentRecord.metrics.root)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex min-h-[36px] items-center gap-1 font-semibold text-black underline decoration-[#E3FF00] decoration-2 underline-offset-2 hover:bg-[#E3FF00] sm:min-h-0 dark:text-[#E3FF00] dark:no-underline dark:hover:bg-transparent dark:hover:underline"
                   >
-                    <span>NameBio</span>
+                    <span>NameBio ({extractedKeywordInfo.primary || currentRecord.metrics.root})</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </a>
                   <a
@@ -756,11 +608,83 @@ export function AppraisalView({
             </div>
           </div>
 
-          {/* Live NameBio Market Stats */}
+          {/* Transparent Market Breakdown (Zero AI) */}
+          <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 dark:border-[#262626] dark:bg-[#0D0D0D]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Scale className="h-4 w-4 text-black dark:text-[#E3FF00]" />
+                <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-black sm:text-base dark:text-white">
+                  How This Valuation Was Calculated
+                </h3>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 font-mono text-[11px] text-neutral-600 dark:border-[#2A2A2A] dark:bg-[#141414] dark:text-neutral-400">
+                <Layers className="h-3 w-3" />
+                <span>Formula · No AI</span>
+              </span>
+            </div>
+
+            <div className="mt-3.5 space-y-2.5">
+              {activeBreakdown.factors.map((factor) => (
+                <div
+                  key={factor.id}
+                  className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3 dark:border-[#222222] dark:bg-[#141414]"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-xs font-semibold text-black dark:text-white">
+                      {factor.label}
+                    </p>
+                    <div className="flex items-baseline gap-2.5 font-mono text-xs">
+                      <span className="font-bold tabular-nums text-black dark:text-[#E3FF00]">
+                        {factor.valueLabel}
+                      </span>
+                      {factor.weightPct > 0 && (
+                        <span className="rounded bg-neutral-200 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-700 dark:bg-[#222222] dark:text-neutral-300">
+                          {factor.weightPct}% weight
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="mt-1 text-[11px] text-neutral-600 dark:text-neutral-400">
+                    {factor.detail}
+                  </p>
+                  {factor.weightPct > 0 && (
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                      <div
+                        className="h-full rounded-full bg-black dark:bg-[#E3FF00]"
+                        style={{ width: `${Math.min(100, Math.max(4, factor.weightPct))}%` }}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+              <span>
+                Keywords analyzed:{' '}
+                <span className="font-mono font-medium text-black dark:text-neutral-200">
+                  {activeBreakdown.searchedKeywords.join(', ') || currentRecord.metrics.root}
+                </span>
+              </span>
+              <span>
+                Extension ratio:{' '}
+                <span className="font-mono font-medium text-black dark:text-neutral-200">
+                  {Math.round(activeBreakdown.tldMultiplierApplied * 100)}% of .com
+                </span>
+              </span>
+            </div>
+          </div>
+
+          {/* Live NameBio Market Stats (updates appraisal live when loaded) */}
           <NameBioInlinePanel
-            keyword={currentRecord.metrics.root}
+            keyword={extractedKeywordInfo.primary || currentRecord.metrics.root}
+            keywords={extractedKeywordInfo.keywords}
             tld={currentRecord.metrics.tld}
-            title={`Live NameBio Stats · ${currentRecord.metrics.root} & ${currentRecord.metrics.tld}`}
+            title={`Live NameBio Stats · ${extractedKeywordInfo.primary || currentRecord.metrics.root} & ${currentRecord.metrics.tld}`}
+            initialRetailByKeyword={currentRecord.namebioSnapshot?.retailByKeyword}
+            initialTldStats={currentRecord.namebioSnapshot?.tldStats}
+            initialComStats={currentRecord.namebioSnapshot?.comStats}
+            onDataUpdate={handleNameBioDataUpdate}
           />
 
           {/* Comparable Sales Table */}
@@ -769,11 +693,10 @@ export function AppraisalView({
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-neutral-200 px-5 py-3.5 dark:border-[#1F1F1F]">
                 <div>
                   <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-black sm:text-base dark:text-white">
-                    Comparable Sales
+                    Comparable Niche Sales
                   </h3>
                   <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                    Matched from verified 2026 reported sales
-                    {importedSales.length > 0 ? ' and your imported NameBio CSV' : ''}
+                    Matched from {REPORTED_DOMAIN_SALES.length} verified 2026 reported sales
                   </p>
                 </div>
                 {marketBenchmark && (
@@ -817,7 +740,6 @@ export function AppraisalView({
                         </td>
                         <td className="px-5 py-2.5 text-neutral-600 dark:text-neutral-400">
                           {comp.matchReason}
-                          {comp.source === 'namebio-csv' ? ' · CSV' : ''}
                         </td>
                       </tr>
                     ))}
@@ -857,6 +779,9 @@ export function AppraisalView({
                   type="button"
                   onClick={() => {
                     setDomainInput(item.appraisal.domain);
+                    setLiveRetailByKeyword(item.namebioSnapshot?.retailByKeyword ?? {});
+                    setLiveTldStats(item.namebioSnapshot?.tldStats ?? null);
+                    setLiveComStats(item.namebioSnapshot?.comStats ?? null);
                     setCurrentRecord(item);
                   }}
                   className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${

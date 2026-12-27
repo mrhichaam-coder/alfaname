@@ -27,11 +27,14 @@ import {
   type DomainIdea,
 } from './shared/domainTypes.ts';
 import {
-  computeDeterministicAppraisal,
+  computeMarketCalibratedAppraisal,
   normalizeAppraisalDomain,
   splitDomainWithTld,
 } from './shared/domainAppraisal.ts';
+import { extractAppraisalKeywords } from './shared/domainKeywords.ts';
+import type { ComparableSale } from './shared/comparableSales.ts';
 import {
+  getNameBioValuationSignals,
   getRetailStats,
   getTldStats,
   NameBioError,
@@ -2040,16 +2043,41 @@ app.post('/api/domains/appraise', requireHumanVerification, async (req, res) => 
   }
 
   try {
-    const [{ appraisal, metrics }, availability] = await Promise.all([
-      Promise.resolve(computeDeterministicAppraisal(normalizedDomain)),
+    const { tld } = splitDomainWithTld(normalizedDomain);
+    const { keywords } = extractAppraisalKeywords(normalizedDomain);
+
+    const customSales: ComparableSale[] = (parsedBody.data.importedComps ?? [])
+      .map((item) => ({
+        domain: normalizeAppraisalDomain(item.domain),
+        price: Math.round(item.price),
+        date: item.date.slice(0, 32),
+        venue: item.venue.slice(0, 64),
+        source: 'namebio-csv' as const,
+      }))
+      .filter((item) => DOMAIN_HOSTNAME_REGEX.test(item.domain) && item.price > 0);
+
+    const [namebioSignals, availability] = await Promise.all([
+      getNameBioValuationSignals(keywords, tld),
       checkDomainAvailability(normalizedDomain),
     ]);
+
+    const { appraisal, metrics, valuationBreakdown } = computeMarketCalibratedAppraisal(
+      normalizedDomain,
+      {
+        customSales,
+        retailStatsByKeyword: namebioSignals.retailByKeyword,
+        tldStats: namebioSignals.tldStats,
+        comStats: namebioSignals.comStats,
+      },
+    );
 
     res.json({
       appraisal,
       availabilityStatus: availability.status,
       availabilitySource: availability.source,
       metrics,
+      valuationBreakdown,
+      namebioSnapshot: namebioSignals,
       appraisedAt: new Date().toISOString(),
     });
   } catch (error) {

@@ -257,6 +257,77 @@ export async function getTldStats(rawExtension: string): Promise<TldStatsRespons
   return promise;
 }
 
+export function getCachedRetailStats(rawKeyword: string): RetailStatsResponse | null {
+  const keyword = normalizeNameBioKeyword(rawKeyword);
+  if (!keyword) return null;
+  const entry = retailCache.get(keyword);
+  if (!entry || entry.expiresAt <= Date.now()) return null;
+  return { ...entry.payload, cached: true };
+}
+
+export function getCachedTldStats(rawExtension: string): TldStatsResponse | null {
+  const extension = normalizeNameBioExtension(rawExtension);
+  if (!extension) return null;
+  const entry = tldCache.get(extension);
+  if (!entry || entry.expiresAt <= Date.now()) return null;
+  return { ...entry.payload, cached: true };
+}
+
+function canExecuteImmediateLiveRequest(): boolean {
+  return queuedCount === 0 && Date.now() - lastRequestTime >= MIN_REQUEST_INTERVAL_MS;
+}
+
+/**
+ * Returns immediately available cached NameBio keyword and TLD stats, plus at most
+ * one immediate live lookup if the 4 req/min serialized queue is currently idle
+ * and cooldown has elapsed. Never blocks appraisals behind a multi-second queue.
+ */
+export async function getNameBioValuationSignals(
+  keywords: string[],
+  rawExtension: string,
+): Promise<{
+  retailByKeyword: Record<string, RetailStatsResponse>;
+  tldStats: TldStatsResponse | null;
+  comStats: TldStatsResponse | null;
+}> {
+  const cleanExt = normalizeNameBioExtension(rawExtension);
+  const cleanKeywords = Array.from(
+    new Set(keywords.map((k) => normalizeNameBioKeyword(k)).filter(Boolean)),
+  ).slice(0, 4);
+
+  const retailByKeyword: Record<string, RetailStatsResponse> = {};
+  for (const kw of cleanKeywords) {
+    const hit = getCachedRetailStats(kw);
+    if (hit) retailByKeyword[kw] = hit;
+  }
+
+  let comStats = getCachedTldStats('com');
+  let tldStats = cleanExt === 'com' ? comStats : cleanExt ? getCachedTldStats(cleanExt) : null;
+
+  // At most 1 immediate non-queued live call when cooldown is satisfied
+  if (canExecuteImmediateLiveRequest()) {
+    const primaryKw = cleanKeywords.find((kw) => !retailByKeyword[kw]);
+    try {
+      if (primaryKw) {
+        retailByKeyword[primaryKw] = await getRetailStats(primaryKw);
+      } else if (cleanExt && cleanExt !== 'com' && !tldStats) {
+        tldStats = await getTldStats(cleanExt);
+      } else if (!comStats) {
+        comStats = await getTldStats('com');
+        if (cleanExt === 'com') tldStats = comStats;
+      }
+    } catch {
+      // Non-fatal: appraisal continues smoothly using cached stats and comparable sales
+    }
+  }
+
+  return {
+    retailByKeyword,
+    tldStats,
+    comStats,
+  };
+}
+
 /**
  * Pre-warms .com and .ai in the 24h server cache on boot using the same
  * serialized 16s rate-limit queue so first visitors see market stats immediately.
