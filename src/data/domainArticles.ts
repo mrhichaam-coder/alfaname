@@ -120,7 +120,7 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     ],
     excerpt:
       'A curated directory of punchy AI startup name ideas paired with RDAP-checked unregistered .com, .ai, and .io domains across AI agents, model evaluation, developer tools, and vertical SaaS.',
-    metaTitle: 'AI Startup Name Ideas & Available Domains (2026 Guide) | Alfa Name',
+    metaTitle: 'AI Startup Name Ideas & Available Domains | Alfa Name',
     metaDescription:
       'Browse curated AI startup name ideas paired with RDAP-checked available .com, .ai, and .io domains across agents, devtools, RAG, and vertical SaaS.',
     metaKeywords:
@@ -249,8 +249,8 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'verified domain transactions and weekly sales charts',
     ],
     excerpt: 'A detailed breakdown of yesterday’s top aftermarket domain sales, led by OpenClub.com at $19,800, Revalued.com at $16,888, and AquarianHealth.com at $8,888.',
-    metaTitle: 'Yesterday Domain Sales: OpenClub.com ($19,800) & Top Aftermarket Sales',
-    metaDescription: 'Explore yesterday’s top domain sales led by OpenClub.com ($19,800), Revalued.com ($16,888), AquarianHealth.com ($8,888), and 22 more verified aftermarket closings.',
+    metaTitle: 'OpenClub.com ($19.8k) & Daily Domain Sales | Alfa Name',
+    metaDescription: 'Explore yesterday’s top domain sales led by OpenClub.com ($19,800), Revalued.com ($16,888), AquarianHealth.com ($8,888), and 22 more aftermarket closings.',
     metaKeywords: 'yesterday domain sales report, OpenClub.com domain sale, Revalued.com sale, AquarianHealth.com, aftermarket domain prices, domain sales chart',
     xSharePost: 'Yesterday’s top domain aftermarket sales report is live! OpenClub.com leads at $19,800, followed by Revalued.com ($16,888) and AquarianHealth.com ($8,888). Check out all 25 reported sales:',
     featuredImageCaption: 'OpenClub.com led yesterday’s domain aftermarket sales at $19,800, followed by Revalued.com ($16,888) and AquarianHealth.com ($8,888).',
@@ -1216,7 +1216,7 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'Every obvious one-word .com is registered—yet standout startups still launch on crisp, memorable domains every day. Learn six proven naming frameworks to lock in an available domain without blowing your seed budget.',
     metaTitle: 'How to Name a Startup When All .COMs Are Taken | Alfa Name',
     metaDescription:
-      'All good .com domains taken? Use 6 proven startup naming frameworks—action prefixes, two-word blends, 5–8 letter coined names, and smart .ai/.io timing—on a seed budget.',
+      'All good .com domains taken? Use 6 startup naming frameworks—action prefixes, two-word blends, coined names, and smart .ai/.io timing—on a seed budget.',
     metaKeywords:
       'startup domain name ideas, how to name a startup when all .com domains are taken, available .com naming framework, action prefix .com domains, parked vs active domain check, Alfa Name',
     xSharePost: `With 411M+ domains registered, plain one-word .coms are gone. Use these 6 naming frameworks to claim a crisp startup domain without a $50K broker bill.`,
@@ -1311,7 +1311,7 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
       'An editorial breakdown of December 19’s $331,587 aftermarket volume across 3,490 sales—unpacking 5308.com at $21,428, FriendAI.com’s 22,453% flip, sharp resale pullbacks, and active Park.io bidding.',
     metaTitle: 'Dec 19 Domain Sales Recap: $332K Volume & 5308.com | Alfa Name',
     metaDescription:
-      'Daily domain sales report: $331,587 across 3,490 sales led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com (+22,453% ROI flip).',
+      'Daily domain sales report: $331,587 across 3,490 sales led by 5308.com ($21,428), MenuApp.com ($5,040), GoldCenters.com ($4,949), and FriendAI.com.',
     metaKeywords:
       'daily domain sales report, 5308.com $21428, FriendAI.com flip ROI, GoldCenters.com Afternic, MenuApp.com GoDaddy, domain resale price drops, Park.io auctions, Alfa Name',
     xSharePost: `Dec 19 Domain Market Recap: $331,587 across 3,490 sales—5308.com topped $21,428 while FriendAI.com turned $15 into $3,383 (+22,453%). Full historical ROI & Park.io breakdown:`,
@@ -1742,7 +1742,7 @@ export const DOMAIN_ARTICLES: DomainArticle[] = [
     ],
     excerpt:
       'A Google News industry digest covering ICANN’s 1,600 new gTLD applications, global registrations hitting 411.6 million, Team Internet’s $200M domains deal, and registrar compliance updates.',
-    metaTitle: 'ICANN 2026 New gTLD Round (1,600 Apps) & Registry News | Alfa Name',
+    metaTitle: 'ICANN 2026 New gTLD Round & Registry News | Alfa Name',
     metaDescription:
       'ICANN 2026 gTLD roundup: 1,600 new extension applications, 411.6M global domains (+8.7% YoY), Verisign .com fee shift, and stricter registrar anti-abuse rules.',
     metaKeywords:

@@ -238,5 +238,32 @@ describe('Article keyword & off-page SEO completeness', () => {
 
     expect(resolveRouteSeo('/ideas/does-not-exist', SITE_ORIGIN).statusCode).toBe(404);
   });
+
+  it('keeps exactly one JSON-LD script and zero data: image URLs across all indexable routes', () => {
+    const templateWithHardcodedLd = MIN_TEMPLATE.replace(
+      '</head>',
+      `    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage"}</script>\n  </head>`,
+    );
+
+    const allRoutes = [
+      ...CORE_PAGE_SEO.map((p) => p.path),
+      ...NICHE_PRESETS.map((p) => p.path),
+      ...SEO_IDEA_PAGES.map((p) => `/ideas/${p.slug}`),
+      ...DOMAIN_ARTICLES.map((a) => `/articles/${a.slug}`),
+    ];
+
+    for (const route of new Set(allRoutes)) {
+      const { html, statusCode } = injectRouteSeoHtml(templateWithHardcodedLd, route, SITE_ORIGIN);
+      expect(statusCode).toBe(200);
+      const ldMatches = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>/gi) ?? [];
+      expect(ldMatches.length).toBe(1);
+      expect(html).not.toContain(`${SITE_ORIGIN}/data:`);
+    }
+
+    const sitemap = generateSitemapXml(SITE_ORIGIN);
+    expect(sitemap).not.toContain('data:image/');
+    const rss = generateRssXml(SITE_ORIGIN);
+    expect(rss).not.toContain('data:image/');
+  });
 });
 

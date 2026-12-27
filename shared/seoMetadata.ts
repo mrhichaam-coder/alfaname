@@ -514,7 +514,17 @@ export function getImageMimeType(urlOrPath: string): 'image/jpeg' | 'image/png' 
   return 'image/jpeg';
 }
 
+function isHttpOrPathImageUrl(value: string | undefined): value is string {
+  if (!value) return false;
+  const trimmed = value.trim();
+  if (!trimmed || /^data:/i.test(trimmed)) return false;
+  return /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/');
+}
+
 function toAbsoluteUrl(relativeOrAbs: string, origin: string): string {
+  if (/^data:/i.test(relativeOrAbs.trim())) {
+    return toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, origin);
+  }
   if (/^https?:\/\//i.test(relativeOrAbs)) return relativeOrAbs;
   const cleanOrigin = origin.replace(/\/+$/, '');
   const cleanPath = relativeOrAbs.startsWith('/') ? relativeOrAbs : `/${relativeOrAbs}`;
@@ -553,12 +563,14 @@ export function resolveRouteSeo(rawPathname: string, origin = SITE_ORIGIN): Reso
     width?: number,
     height?: number,
   ) => {
-    const imageUrl = toAbsoluteUrl(pathOrUrl || DEFAULT_OG_IMAGE_PATH, normalizedOrigin);
+    const usable = isHttpOrPathImageUrl(pathOrUrl) ? pathOrUrl : DEFAULT_OG_IMAGE_PATH;
+    const isDefault = usable === DEFAULT_OG_IMAGE_PATH;
+    const imageUrl = toAbsoluteUrl(usable, normalizedOrigin);
     return {
       imageUrl,
       imageType: getImageMimeType(imageUrl),
-      imageWidth: width ?? DEFAULT_OG_IMAGE_WIDTH,
-      imageHeight: height ?? DEFAULT_OG_IMAGE_HEIGHT,
+      imageWidth: isDefault ? DEFAULT_OG_IMAGE_WIDTH : width ?? DEFAULT_OG_IMAGE_WIDTH,
+      imageHeight: isDefault ? DEFAULT_OG_IMAGE_HEIGHT : height ?? DEFAULT_OG_IMAGE_HEIGHT,
       imageAlt: alt || DEFAULT_OG_IMAGE_ALT,
     };
   };
@@ -1571,7 +1583,10 @@ export function injectRouteSeoHtml(
     /\s*<meta\s+name="twitter:(?:label1|data1|label2|data2)"\s+content="[^"]*"\s*\/?>/gi,
     '',
   );
-  html = html.replace(/\s*<script\s+id="nf-article-ldjson"[^>]*>[\s\S]*?<\/script>/gi, '');
+  html = html.replace(
+    /\s*<script\s+(?:[^>]*\s)?type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi,
+    '',
+  );
   html = html.replace(/\s*<noscript>[\s\S]*?<\/noscript>/gi, '');
 
   // Inject optional article tags, Twitter card data labels, & route JSON-LD before </head>
@@ -1647,7 +1662,7 @@ export function generateSitemapXml(origin = SITE_ORIGIN): string {
 
   for (const article of DOMAIN_ARTICLES) {
     const lastmod = article.isoDate ?? '2026-12-20';
-    const imageLoc = article.featuredImage
+    const imageLoc = isHttpOrPathImageUrl(article.featuredImage)
       ? escapeXml(toAbsoluteUrl(article.featuredImage, cleanOrigin))
       : defaultImgAbs;
     const imageTitle = escapeXml(article.featuredImageAlt ?? article.title);
@@ -1682,7 +1697,7 @@ export function generateRssXml(origin = SITE_ORIGIN): string {
       const descriptionBody = `${article.excerpt}\n\nKey Takeaways:\n${article.keyTakeaways
         .map((t) => `• ${t}`)
         .join('\n')}`;
-      const imageUrl = article.featuredImage
+      const imageUrl = isHttpOrPathImageUrl(article.featuredImage)
         ? toAbsoluteUrl(article.featuredImage, cleanOrigin)
         : '';
       const mediaTags = imageUrl

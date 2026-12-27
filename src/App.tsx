@@ -734,6 +734,9 @@ export default function App() {
       }
     }
 
+    document
+      .querySelectorAll('script[type="application/ld+json"]:not(#nf-article-ldjson)')
+      .forEach((el) => el.remove());
     const existingLd = document.getElementById('nf-article-ldjson');
     const serializedLd = JSON.stringify(seo.jsonLd);
     if (existingLd) {
