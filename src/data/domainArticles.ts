@@ -104,6 +104,142 @@ export interface DomainArticle {
 
 export const DOMAIN_ARTICLES: DomainArticle[] = [
   {
+    slug: 'catchy-bakery-business-name-ideas',
+    title: 'Catchy Bakery Business Name Ideas (Artisan, Cute, Modern & Home Bakery)',
+    category: 'Branding',
+    readTime: '6 min read',
+    publishedAt: 'December 28, 2026',
+    isoDate: '2026-12-28',
+    primaryKeyword: 'catchy bakery business name ideas',
+    longTailKeywords: [
+      'creative artisan sourdough bakery name ideas',
+      'cute home bakery and cottage food business names',
+      'modern minimalist patisserie and cake studio names',
+      'catchy cookie and cupcake shop name examples',
+      'how to pick a bakery domain name and avoid trademark issues',
+    ],
+    excerpt:
+      'A curated collection of 40+ catchy bakery business name ideas across artisan bread shops, modern patisseries, playful cookie bars, home bakeries, and gluten-free kitchens—plus practical domain and signage tips.',
+    metaTitle: 'Catchy Bakery Business Name Ideas & .com Tips | Alfa Name',
+    metaDescription:
+      'Discover 40+ catchy bakery business name ideas across artisan bread, cake studios, dessert cafes, and gluten-free bakeries—plus domain and trademark tips.',
+    metaKeywords:
+      'catchy bakery business name ideas, bakery name ideas, artisan bakery names, home bakery names, cupcake shop names, patisserie names, bakery domain names, Alfa Name',
+    xSharePost:
+      'Opening a bakery or home baking business? Explore 40+ catchy bakery business name ideas across artisan bread, patisseries, cookie shops, and modern cafes on Alfa Name.',
+    featuredImage: '/assets/bakery-business-names-hero.jpg',
+    featuredImageAlt:
+      'Sunlit artisan neighborhood bakery counter with golden flaky croissants, crusty scored sourdough loaves, cinnamon rolls, and pastries on wooden boards and marble slab',
+    featuredImageCaption:
+      'Great bakery names sound as warm and inviting as the morning counter smells — crisp on window lettering, cake boxes, and your .com domain.',
+    featuredImageWidth: 1376,
+    featuredImageHeight: 768,
+    marketMetrics: [
+      { label: 'Curated Ideas', value: '40+ names', detail: 'Across 5 bakery concepts' },
+      { label: 'Ideal Length', value: '1–2 words', detail: 'Fits cleanly on cake boxes' },
+      { label: 'Top Extension', value: '.com', detail: 'Trusted for local pickup & orders' },
+      { label: 'Key Test', value: 'Signage test', detail: 'Readable from across the street' },
+    ],
+    comparisonTable: {
+      title: 'Catchy Bakery Name Examples by Concept',
+      headers: ['Name Idea', 'Style', 'Best Fit', 'Why It Works'],
+      rows: [
+        ['Crumb & Hearth', 'Warm Artisan', 'Sourdough & Bread Shop', 'Evokes wood-fired ovens and rustic crusty loaves'],
+        ['Golden Fold', 'Minimalist', 'Croissant & Viennoiserie', 'Subtle lamination nod with refined patisserie polish'],
+        ['Flourhouse', 'Classic Compound', 'Neighborhood Bakery Cafe', 'Grounded, memorable single word built for local signage'],
+        ['Butter & Rye', 'Warm Artisan', 'All-Day Bread & Pastry', 'Pairs two sensory ingredients with effortless rhythm'],
+        ['Loaf Society', 'Modern Playful', 'Urban Bakery & Subscription', 'Community-forward identity ideal for merch and drops'],
+        ['Sunlit Oven', 'Cozy Editorial', 'Morning Cafe & Brunch Bakery', 'Warm visual mood inviting repeat weekday visits'],
+        ['Whisk Theory', 'Clever Modern', 'Custom Cakes & Macarons', 'Smart boutique tone that stands out on Instagram'],
+        ['Velvet Frost', 'Elegant', 'Wedding & Celebration Cakes', 'Luxurious texture cue suited to high-ticket orders'],
+        ['Sugar & Bloom', 'Soft Boutique', 'Floral Cake Studio', 'Photogenic pairing made for bridal and event clients'],
+        ['Sweet Crumb Co.', 'Friendly Classic', 'Home & Cottage Bakery', 'Approachable, family-friendly, and easy to spell'],
+        ['Midnight Batter', 'Bold & Catchy', 'Late-Night Cookie Bar', 'High-recall hook built for delivery apps and social'],
+        ['Bake Street', 'Short Punchy', 'High-Foot-Traffic Shop', 'Clean two-syllable anchor ideal for corner storefronts'],
+        ['Rolling Pin Club', 'Playful Retro', 'Cinnamon Rolls & Pies', 'Nostalgic charm with strong gift-box branding'],
+        ['Warm Batch', 'Short Punchy', 'Cookie & Brownie Delivery', 'Triggers fresh-from-the-oven craving in two words'],
+        ['Crust & Honey', 'Warm Artisan', 'Retail Bakery & Jam Pantry', 'Natural sweetness cue adaptable to retail shelves'],
+        ['Pure Grain Bakehouse', 'Wellness', 'Gluten-Free & Heritage Flour', 'Signals wholesome ingredients without sounding clinical'],
+        ['Kind Crumb', 'Wellness', 'Vegan & Allergen-Friendly', 'Warm inclusive identity welcoming every dietary need'],
+        ['Morningside Bake', 'Neighborhood', 'Local Pickup & Coffee Bar', 'Feels like a cherished corner institution from day one'],
+      ],
+    },
+    keyTakeaways: [
+      'The catchiest bakery names appeal to the senses — texture, warmth, aroma, or time of day — rather than leaning solely on generic words like "Best" or "Delicious."',
+      'Keep your name to 1–2 short words (ideally 14 characters or fewer before the dot) so it looks crisp stamped onto kraft pastry bags, window gold leaf, and Instagram bios.',
+      'Pair abstract or clever names with a clear descriptor on your storefront sign and Google Business Profile (for example, "Golden Fold — Artisan Bakery") to capture local search traffic.',
+      'Check live domain availability, Instagram handles, and local trademark records before ordering custom cake boxes, aprons, or exterior signage.',
+    ],
+    sections: [
+      {
+        heading: 'Artisan sourdough & rustic bread bakery names',
+        paragraphs: [
+          'If your bakery centers on naturally leavened boules, laminated croissants, and heritage grains, lean into tactile craft words like Hearth, Crumb, Crust, Fold, Mill, Grain, Rye, and Levain. Standout pairings include Crumb & Hearth, Butter & Rye, Stone & Loaf, Hearthside Bake, Golden Fold, Wild Flour Mill, Grain & Ember, and Crust & Honey.',
+          'Rustic artisan names age gracefully because they celebrate technique rather than a passing dessert trend. They also transition smoothly into wholesale bread accounts, coffee pairings, and packaged pantry goods like granola or jam.',
+        ],
+      },
+      {
+        heading: 'Cute & playful cookie, cupcake, and donut shop names',
+        paragraphs: [
+          'Dessert bars, late-night cookie counters, and weekend farmers market booths thrive on personality and instant smile appeal. Try upbeat, punchy names such as Midnight Batter, Warm Batch, Sprinkle Studio, Dough & Joy, Rolling Pin Club, Frosting Hour, Sugar Rush Bake, Buttercream Room, and Cookie Parade.',
+          'When picking a playful name, run the quick verbal test: say it out loud on a noisy phone line. Short real-word mashups beat tricky puns or creative misspellings (like "Kookeez" or "Bakkery") that make customers mistype your website when ordering a birthday box.',
+        ],
+      },
+      {
+        heading: 'Modern minimalist patisserie & custom cake studio names',
+        paragraphs: [
+          'High-end pastry shops and bespoke wedding cake studios benefit from calm, editorial restraint. Strong choices include Velvet Frost, Sugar & Bloom, Whisk Theory, Maison Butter, Pale Flour, Petit Oven, Tart & Linen, White Whisk, and Silken Crumb.',
+          'These names photograph effortlessly on minimalist white cake boxes, ribbon tags, and portfolio websites. If you want room to expand from custom cakes into pastry classes or a brick-and-mortar cafe, skip locking the brand strictly to "Wedding Cakes" in the primary name.',
+        ],
+      },
+      {
+        heading: 'Cozy home bakery & cottage food business names',
+        paragraphs: [
+          'Home bakers building loyal neighborhood followings through pre-order drops and Instagram DMs need warmth, trustworthiness, and memorable simplicity. Consider Sweet Crumb Co., Porchlight Bakery, Sunday Oven, Apron & Whisk, Cottage Crumb, First Light Bakes, Kitchen Table Bread, and Warm Tin Bakery.',
+          'Because home bakeries often grow from weekend porch pickups into commercial kitchens, pick a name that sounds equally credible at a local market stall and on a future corner storefront awning.',
+        ],
+      },
+      {
+        heading: 'Gluten-free, vegan & wholesome bakery names',
+        paragraphs: [
+          'Health-conscious shoppers still want indulgence — avoid sterile or overly medical wording. Uplifting, appetizing ideas include Kind Crumb, Pure Grain Bakehouse, Oat & Honey, Seed & Hearth, Good Batter, Honest Oven, Whole Morning, and Meadow Flour.',
+          'You can always highlight dietary specialties ("100% Gluten-Free" or "Plant-Based Patisserie") clearly in your tagline, menu headers, and website meta description without boxing in your brand identity.',
+        ],
+      },
+      {
+        heading: 'How to lock in the matching domain name and signage',
+        paragraphs: [
+          'Before printing labels or painting your storefront window, verify that the matching .com domain is available (adding "bakery", "bakes", or "co" works cleanly if the bare word is taken, e.g., goldenfoldbakery.com). Avoid hyphens and numbers so neighbors can type your online order link directly from a paper bag.',
+          'Finally, check Google Maps for similarly named bakeries in your city, claim matching Instagram and TikTok handles right away, and run a quick trademark search in food and bakery classes so your business is protected as word of mouth grows.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: 'What makes a bakery business name catchy and memorable?',
+        answer:
+          'Catchy bakery names blend a sensory or emotional word (Golden, Warm, Velvet, Midnight, Honey) with a simple baking anchor (Crumb, Oven, Loaf, Batter, Hearth) in one or two easy-to-spell words.',
+      },
+      {
+        question: 'Should my bakery name include the word "Bakery"?',
+        answer:
+          'Adding "Bakery," "Bakehouse," or "Patisserie" makes Google Maps listings and passing foot traffic instantly clear. If you pick a shorter abstract name like Golden Fold, keep "Artisan Bakery" as your signage subtitle.',
+      },
+      {
+        question: 'Should I avoid creative misspellings in a bakery name?',
+        answer:
+          'Usually yes. Misspellings look cute on chalkboards but cause lost orders when customers search your business name on Google or type your .com domain from memory.',
+      },
+      {
+        question: 'What domain extension is best for a local bakery?',
+        answer:
+          '.com is the strongest choice because local customers trust it automatically when placing catering inquiries, holiday pre-orders, and pickup orders.',
+      },
+    ],
+    ctaLabel: 'Generate Bakery Names',
+    ctaTarget: 'description',
+  },
+  {
     slug: 'ai-startup-name-ideas-and-available-domains',
     title: 'AI Startup Name Ideas and Available Domains (RDAP-Checked .com, .ai & .io)',
     category: 'Branding',

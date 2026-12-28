@@ -29,6 +29,7 @@ Allow: /ideas/podcast-names
 Allow: /ideas/ecommerce-store-names
 Allow: /ideas/fitness-studio-names
 Allow: /articles
+Allow: /articles/catchy-bakery-business-name-ideas
 Allow: /articles/ai-startup-name-ideas-and-available-domains
 Allow: /articles/yesterday-domain-sales-openclub-revalued-aquarian-health
 Allow: /articles/good-domain-name-length-for-seo

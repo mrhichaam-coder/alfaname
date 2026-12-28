@@ -47,8 +47,8 @@ const MIN_TEMPLATE = `<!doctype html>
 </html>`;
 
 describe('Article keyword & off-page SEO completeness', () => {
-  it('covers all 20 articles with head keywords, long-tail keywords, FAQs, and meta tags', () => {
-    expect(DOMAIN_ARTICLES.length).toBe(20);
+  it('covers all articles with head keywords, long-tail keywords, FAQs, and meta tags', () => {
+    expect(DOMAIN_ARTICLES.length).toBeGreaterThanOrEqual(21);
 
     for (const article of DOMAIN_ARTICLES) {
       expect(article.isoDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
