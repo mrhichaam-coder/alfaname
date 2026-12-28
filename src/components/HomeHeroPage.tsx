@@ -14,6 +14,7 @@ import {
 import type { WorkspaceTab } from './Header.tsx';
 import { FOR_SALE_DOMAINS } from './ForSaleBanner.tsx';
 import { TurnstileWidget } from './TurnstileWidget.tsx';
+import { NewYear2027Motion } from './NewYear2027Motion.tsx';
 
 interface HomeHeroPageProps {
   theme: 'light' | 'dark';
@@ -170,6 +171,7 @@ export function HomeHeroPage({
   const [activeStudio, setActiveStudio] = useState<StudioShowcaseId>('two-words');
   const [forSaleIndex, setForSaleIndex] = useState(0);
   const [isSpecimenPaused, setIsSpecimenPaused] = useState(false);
+  const [celebrationBurst, setCelebrationBurst] = useState(0);
 
   useEffect(() => {
     if (activeStudio !== 'two-words' || isSpecimenPaused || FOR_SALE_SPECIMENS.length <= 1) {
@@ -224,12 +226,24 @@ export function HomeHeroPage({
       {/* Atmospheric black-to-lime radial aura (dark mode only) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden dark:block"
+        className="nf-2027-aura pointer-events-none absolute inset-0 hidden dark:block"
         style={{
           background:
-            'radial-gradient(58% 64% at 50% 40%, rgba(227, 255, 0, 0.24) 0%, rgba(124, 145, 0, 0.16) 36%, rgba(18, 20, 4, 0.92) 70%, #000000 100%)',
+            'radial-gradient(58% 64% at 50% 38%, rgba(227, 255, 0, 0.24) 0%, rgba(245, 197, 66, 0.1) 28%, rgba(124, 145, 0, 0.14) 44%, rgba(18, 20, 4, 0.92) 72%, #000000 100%)',
         }}
       />
+      {/* Subtle warm champagne & lime glow (light mode only) */}
+      <div
+        aria-hidden="true"
+        className="nf-2027-aura pointer-events-none absolute inset-0 dark:hidden"
+        style={{
+          background:
+            'radial-gradient(48% 52% at 50% 32%, rgba(227, 255, 0, 0.16) 0%, rgba(245, 197, 66, 0.08) 38%, transparent 74%)',
+        }}
+      />
+      {/* New Year 2027 Fireworks & Ambient Celebration Canvas */}
+      <NewYear2027Motion theme={theme} burstTrigger={celebrationBurst} />
+
       {/* Subtle architectural dark framing vignettes (dark mode only) */}
       <div
         aria-hidden="true"
@@ -246,13 +260,58 @@ export function HomeHeroPage({
 
       {/* Centered Hero Content */}
       <div className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center">
-        <h1 className="font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-balance text-neutral-950 sm:text-5xl lg:text-[56px] lg:leading-[1.08] dark:text-white">
+        {/* Clean Unboxed Welcome 2027 Kicker & Interactive Replay */}
+        <div
+          className="nf-2027-rise mb-4 flex flex-col items-center gap-1.5"
+          style={{ animationDelay: '40ms' }}
+        >
+          <div className="flex items-center gap-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              className="nf-2027-star h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-[#E3FF00]"
+            >
+              <path
+                d="M8 1v14M1 8h14M3.2 3.2l9.6 9.6M12.8 3.2l-9.6 9.6"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="font-[family-name:var(--font-display)] font-semibold tracking-tight text-neutral-900 dark:text-white">
+              Welcome <span className="tabular-nums text-neutral-950 underline decoration-[#D8F200] decoration-2 underline-offset-4 dark:text-[#E3FF00] dark:no-underline">2027</span>
+            </span>
+            <span aria-hidden="true" className="text-neutral-300 dark:text-white/25">
+              ·
+            </span>
+            <button
+              type="button"
+              onClick={() => setCelebrationBurst((count) => count + 1)}
+              className="whitespace-nowrap shrink-0 text-xs font-medium text-neutral-600 underline decoration-neutral-300 underline-offset-4 transition-colors hover:text-neutral-950 hover:decoration-[#D8F200] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black dark:text-neutral-300 dark:decoration-white/25 dark:hover:text-[#E3FF00] dark:hover:decoration-[#E3FF00] dark:focus-visible:outline-[#E3FF00]"
+            >
+              Launch fireworks
+            </button>
+          </div>
+          <div
+            aria-hidden="true"
+            className="nf-2027-shimmer-bar h-px w-36 bg-neutral-200 dark:bg-white/15"
+          />
+        </div>
+
+        <h1
+          className="nf-2027-rise font-[family-name:var(--font-display)] text-4xl font-bold tracking-tight text-balance text-neutral-950 sm:text-5xl lg:text-[56px] lg:leading-[1.08] dark:text-white"
+          style={{ animationDelay: '100ms' }}
+        >
           Name your next{' '}
           <span className="inline-block rounded-lg bg-[#E3FF00] px-2.5 py-0.5 text-black dark:bg-transparent dark:p-0 dark:text-[#E3FF00]">
             brand
           </span>
         </h1>
-        <p className="mt-3 text-sm font-medium text-neutral-600 sm:text-base dark:text-neutral-300">
+        <p
+          className="nf-2027-rise mt-3 text-sm font-medium text-neutral-600 sm:text-base dark:text-neutral-300"
+          style={{ animationDelay: '160ms' }}
+        >
           Live availability checks, instant brandability scoring
         </p>
 
